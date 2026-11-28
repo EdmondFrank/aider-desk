@@ -871,6 +871,10 @@ export const groupAssistantMessages = (messages: Message[]): Message[] => {
 };
 
 export const areMessagesEqual = (prevMessage: Message, nextMessage: Message): boolean => {
+  // Message objects are immutable once published, so identical references are guaranteed equal
+  if (prevMessage === nextMessage) {
+    return true;
+  }
   // Check basic message properties
   if (prevMessage.id !== nextMessage.id) {
     return false;

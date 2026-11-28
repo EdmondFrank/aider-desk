@@ -141,4 +141,14 @@ describe('tool-only assistant groups', () => {
     expect(areMessagesEqual(group, withResponse)).toBe(false);
     expect(areMessagesEqual(withResponse, group)).toBe(false);
   });
+
+  it('short-circuits on identical message references', () => {
+    const response = createResponseMessage('response');
+    expect(areMessagesEqual(response, response)).toBe(true);
+    expect(areMessagesEqual(group, group)).toBe(true);
+
+    const user = createUserMessage('user');
+    expect(areMessagesEqual(user, user)).toBe(true);
+    expect(areMessagesEqual(createUserMessage('user'), user)).toBe(true);
+  });
 });

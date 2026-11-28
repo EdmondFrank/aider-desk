@@ -67,4 +67,16 @@ describe('AssistantMessageBlock', () => {
     expect(bar.content).toBe('Thinking\n\nAnswer\n\nFirst result\n\nSecond result');
     expect(bar.usageReport?.messageCost).toBeCloseTo(0.3);
   });
+
+  it('skips re-render when the message reference is unchanged', () => {
+    const view = render(<AssistantMessageBlock baseDir="/project" taskId="task" message={message} allFiles={[]} renderMarkdown />);
+    const callsAfterFirstRender = vi.mocked(MessageBar).mock.calls.length;
+
+    view.rerender(<AssistantMessageBlock baseDir="/project" taskId="task" message={message} allFiles={[]} renderMarkdown />);
+    expect(vi.mocked(MessageBar)).toHaveBeenCalledTimes(callsAfterFirstRender);
+
+    const updatedMessage = { ...message, toolMessages: [{ ...tools[0], content: 'changed' }] };
+    view.rerender(<AssistantMessageBlock baseDir="/project" taskId="task" message={updatedMessage} allFiles={[]} renderMarkdown />);
+    expect(vi.mocked(MessageBar).mock.calls.length).toBeGreaterThan(callsAfterFirstRender);
+  });
 });

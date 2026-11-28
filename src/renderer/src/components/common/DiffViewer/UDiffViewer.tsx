@@ -1,4 +1,6 @@
 import { useMemo, MouseEvent, useCallback } from 'react';
+// fork: see docs/lite-fork.md — keeps refractor tokenization off the streaming render path
+import { useDebounce } from '@reactuses/core';
 import { Diff, Hunk, parseDiff, getChangeKey } from 'react-diff-view';
 import { DiffViewMode } from '@common/types';
 import { clsx } from 'clsx';
@@ -20,6 +22,9 @@ export type LineClickInfo = {
   lineNumber: number;
   content: string;
 };
+
+// fork: one refractor pass over a diff costs 10-35 ms, so it must not run while the diff streams
+const UDIFF_SETTLE_MS = 300;
 
 type Props = {
   udiff: string;
@@ -62,7 +67,18 @@ export const UDiffViewer = ({ udiff, language, viewMode = DiffViewMode.SideBySid
     [handleCodeClick],
   );
 
-  useRefractorLanguage(language);
+  const isLanguageRegistered = useRefractorLanguage(language);
+
+  // fork: tokenize once the diff has settled; while it streams, the plain-text rendering is shown
+  // (the same trade-off CodeBlock already makes for live code blocks).
+  const settledUdiff = useDebounce(udiff, UDIFF_SETTLE_MS);
+  const isSettled = settledUdiff === udiff;
+  const tokensByFile = useMemo(() => {
+    if (!isSettled || !isLanguageRegistered) {
+      return undefined;
+    }
+    return parsedFiles.map((file) => createTokens(file.hunks, language));
+  }, [isSettled, isLanguageRegistered, parsedFiles, language]);
 
   if (parsedFiles.length === 0) {
     return <span>{udiff}</span>;
@@ -71,7 +87,7 @@ export const UDiffViewer = ({ udiff, language, viewMode = DiffViewMode.SideBySid
   return (
     <div className="flex flex-col gap-4">
       {parsedFiles.map((file, index) => {
-        const tokens = createTokens(file.hunks, language);
+        const tokens = tokensByFile?.[index];
 
         return (
           <div key={index} className="diff-viewer-container">

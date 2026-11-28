@@ -1,20 +1,15 @@
-import { useMemo } from 'react';
+// fork: see docs/lite-fork.md — the implementation lives in
+// src/renderer/src/fork/stream-render/useParsedContent.tsx so this upstream file stays a stub.
+import type { ReactNode } from 'react';
 
-import { parseMessageContent } from '@/components/message/utils';
+import { useParsedContent as useParsedContentIncremental } from '@/fork/stream-render/useParsedContent';
 
 export const useParsedContent = (
   baseDir: string,
   content: string | null | undefined,
   allFiles: string[],
-  renderMarkdown?: boolean,
-  renderThinking?: boolean,
+  renderMarkdown = false,
+  renderThinking = true,
   reasoning?: string | null,
   taskId?: string,
-) => {
-  return useMemo(() => {
-    if (!content && !reasoning) {
-      return null;
-    }
-    return parseMessageContent(baseDir, content || '', allFiles, renderMarkdown, renderThinking, reasoning, taskId);
-  }, [baseDir, content, reasoning, renderMarkdown, renderThinking, allFiles, taskId]);
-};
+): ReactNode => useParsedContentIncremental(baseDir, content, allFiles, renderMarkdown, renderThinking, reasoning, taskId);

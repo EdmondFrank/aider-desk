@@ -35,6 +35,9 @@ export const EMPTY_MESSAGES: Message[] = [];
 const taskPendingMessages = new Map<string, Message[]>();
 const lastActiveAtThrottleMap = new Map<string, number>();
 const TOUCH_THROTTLE_MS = 60_000;
+// fork: coalesce message updates to ~30 fps — a streaming message currently re-renders (and
+// re-lays out) on every animation frame, which is what makes long answers feel janky.
+const MESSAGE_FLUSH_INTERVAL_MS = 32;
 
 interface TaskStore {
   taskStateMap: Map<string, TaskState>;
@@ -85,7 +88,7 @@ export const useTaskStore = createWithEqualityFn<TaskStore>()(
           // we are already in a pending state, no need to update
           return;
         }
-        requestAnimationFrame(() => {
+        setTimeout(() => {
           set((state) => {
             if (!taskPendingMessages.has(taskId)) {
               return state;
@@ -96,7 +99,7 @@ export const useTaskStore = createWithEqualityFn<TaskStore>()(
             taskPendingMessages.delete(taskId);
             return { taskMessagesMap: newMessagesMap };
           });
-        });
+        }, MESSAGE_FLUSH_INTERVAL_MS);
       },
 
       setTodoItems: (taskId, updateTodoItems) =>

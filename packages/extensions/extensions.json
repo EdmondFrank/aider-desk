@@ -39,7 +39,7 @@
         "commands",
         "security"
       ],
-      "installCount": 0
+      "installCount": 1
     },
     {
       "id": "opencode-free",
@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 151
+      "installCount": 152
     },
     {
       "id": "protected-paths",
@@ -242,7 +242,7 @@
       "capabilities": [
         "notifications"
       ],
-      "installCount": 49
+      "installCount": 50
     },
     {
       "id": "sandbox",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 107
+      "installCount": 108
     },
     {
       "id": "kanban",

@@ -54,6 +54,7 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `vite.config.renderer.ts` | Standalone renderer build (replaces `electron-vite`) so the SPA can be served without any Electron tooling. Mirrors the 0.93.0 `renderer` config: startup-loader plugin, `progress.html` entry, esbuild minify and the `/api` + `/socket.io` dev proxy, plus the `__LITE_FORK__` define. |
 | `dist-lite/` | Reproducible distribution: `build.sh` compiles `out/server/runner-lite.js` into a standalone executable with Bun embedded, `package.sh` stages assets + tarball + sha256, `install.sh` installs it. See `dist-lite/README.md`. |
 | `src/main/fork/bun-fetch.ts` | Bun-native `fetch` wrapper: per-request proxy/TLS, 120 s stream watchdog, leak-free cancellation. Inert outside Bun. |
+| `src/renderer/src/fork/stream-render/` | Incremental rendering for streaming answers. `stableBoundary.ts` finds offsets that are safe to split at (blank lines outside fenced/special blocks, lists, tables and indented continuations); `useParsedContent.tsx` renders every slice through the *upstream* `parseMessageContent` inside a memoized `MarkdownSlice`, so only the trailing (growing) slice is re-parsed. Measured: a 30 KB answer went from ~26 ms of markdown parsing per animation frame to ~1–2 ms. Guarded by boundary unit tests, a parsed-bytes regression test and an upstream-parity test. |
 | `docs/lite-fork.md` | This document. |
 
 ### Modified files (small, isolated — review on upstream merge)
@@ -69,7 +70,7 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `src/main/utils/probe.ts` | Throws a clear error when the `probe` binary is absent instead of an opaque shell `ENOENT`. |
 | `src/main/server/cloudflare-tunnel-manager.ts` | Imports `cloudflared` lazily at `start()` (with a local type) and throws a clear error when the package is missing, so the dependency can be optional. |
 | `src/main/store/store.ts` | Aider-backed modes (`code`/`ask`/`architect`/`context`) are mapped to `agent` **when read** while `AIDER_DESK_LITE=true`. Nothing is written, so the same data dir opened with the full build still shows the user's own choice. |
-| `src/main/task/task.ts` | `shouldStartAider()` refuses to spawn the connector in the lite profile and explains why once per project (warning level) instead of failing later; `getCurrentMode()` reads a task persisted in an aider mode as `agent` (read-time only, nothing written); `restartAiderConnector()` stays inert with a log message; the aider spawn in `updateTask()`'s mode-change path is skipped. |
+| `src/main/task/task.ts` | `shouldStartAider()` refuses to spawn the connector in the lite profile and explains why once per project (warning level) instead of failing later; `getCurrentMode()` reads a task persisted in an aider mode as `agent` (read-time only, nothing written); `restartAiderConnector()` stays inert with a log message; the aider spawn in `updateTask()`'s mode-change path is skipped. `RESPONSE_CHUNK_FLUSH_INTERVAL_MS` is 30 ms instead of 10 ms: every flush is a socket.io event plus an awaited `onResponseChunk` extension dispatch, and the renderer coalesces message updates at 32 ms anyway, so 10 ms only tripled transport work without changing what the user sees. Marked `// fork:`. |
 | `src/main/agent/mcp-manager.ts` | `${projectDir}` / `${taskDir}` are also substituted in `command`, `url` and `headers`, not just `env` / `args`, so a scoped server no longer receives the literal placeholder. 0.93.0 moved interpolation into a private `interpolateServerConfig` method; the fork only extends that method (upstream still resolves `env` / `args` alone), so the merge stays shallow. Building the toolset also waits at most `AIDER_DESK_MCP_INIT_TIMEOUT_MS` (20 s) per connector and evicts a connector that failed or timed out instead of caching its rejected promise for the rest of the session, and reports the missing servers to the task log. Both are generic upstream-worthy fixes inside `createToolset` / `initMcpConnectors`. |
 | `vite.config.renderer.ts`, `src/renderer/src/utils/lite-fork.ts` | `__LITE_FORK__` is defined from `process.env.AIDER_DESK_LITE === 'true'`; the UI then hides aider modes, hides the Aider onboarding path and pre-selects the agent path. |
 | `.gitignore` | Also ignores top-level `resources/probe-*` archives (upstream only ignored `resources/*/probe*`). |
@@ -87,6 +88,9 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `src/renderer/src/components/common/DiffViewer/PierreDiffViewer.tsx`, `DiffViewer/index.tsx`, `src/renderer/src/App.tsx` | The worker-pool provider moved from the app root into `PierreDiffViewer`, and the barrel exports the lazy wrapper. `@pierre/diffs`/shiki leaves the entry chunk. `PierreDiffViewer` also forces the unified style on phones (upstream's modal already does this; kept as a safety net for other callers). |
 | `src/renderer/src/components/project/TaskView.tsx` | `TerminalView`/`ghostty-web` are `React.lazy`-loaded, so the terminal module loads with the task view instead of the entry chunk. |
 | `src/renderer/src/components/message/utils.tsx` | `MermaidDiagram`/`pele` are `React.lazy`-loaded, so the diagram renderer loads only when a mermaid block is shown. |
+| `src/renderer/src/hooks/useParsedContent.ts` | Now a stub that delegates to `src/renderer/src/fork/stream-render/useParsedContent.tsx` (identical signature). It is the single funnel for every message body — `parseMessageContent` has no other production caller — so the streaming fix needs no change in the five message components. Marked `// fork:`. |
+| `src/renderer/src/stores/taskStore.ts` | Message updates are coalesced with a 32 ms `setTimeout` instead of `requestAnimationFrame`: a streaming message now renders at ~30 fps instead of 60 fps, which cuts the per-frame React commit + layout work roughly in half without any visible difference. Marked `// fork:`. |
+| `src/renderer/src/components/common/DiffViewer/UDiffViewer.tsx` | Refractor tokenization (`createTokens`, measured at ~10–35 ms per pass) no longer runs inside the render body: tokens are memoized per file and computed only once the diff has been stable for 300 ms, so a streaming diff renders as plain text until it settles (the same trade-off `CodeBlock` already makes for live code blocks). Marked `// fork:`. |
 
 ### Superseded by upstream
 
@@ -297,6 +301,9 @@ itself). See *Optional next steps*.
    conflict resolutions are remembered.
 2. Merge `origin/main` periodically. Conflicts are expected only in the files
    listed under *Modified files* above — everything else is additive.
+   Every fork edit inside an upstream file starts with a `// fork:` comment, so
+   `grep -rn '// fork:' src/` lists the complete fork surface, and
+   `git log -S'// fork:'` shows what moved in a merge.
 3. Reinstall after every upstream bump — `npm run install:lite`. Pinned versions move with
    upstream, and a `node_modules` left over from the previous version fails `typecheck` on the
    SDK types (see *Troubleshooting*).

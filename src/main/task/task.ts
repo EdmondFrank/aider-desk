@@ -134,7 +134,10 @@ import { getNetworkEnvVars } from '@/network-manager';
 import { CompactionLevel, extractSummary, smartCompactMessages } from '@/agent/compaction';
 
 export const INTERNAL_TASK_ID = 'internal';
-export const RESPONSE_CHUNK_FLUSH_INTERVAL_MS = 10;
+// fork: 10 ms flushed ~100 socket.io events per second per task, and every flush also waits for
+// the extension `onResponseChunk` handlers. The renderer coalesces message updates at 32 ms, so
+// flushing faster only adds transport work with no visible difference.
+export const RESPONSE_CHUNK_FLUSH_INTERVAL_MS = 30;
 export const TOOL_INPUT_FLUSH_INTERVAL_MS = 50;
 
 export const EMPTY_TASK_DATA: TaskData = {

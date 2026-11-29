@@ -14,6 +14,7 @@
 - fixed imported extension helper modules (.mjs, .cjs, plain .js) staying cached after an extension was edited and reloaded
 - fixed dropped files being silently ignored in browser mode by showing a warning that local file drops are not supported there
 - fixed projects failing to load with a context-save-internal lock timeout by scoping context save locks per project and retrying task loading after a failure
+- improved thinking section rendering performance by deferring thinking markdown parsing and mounting until the section is first expanded
 
 ## [0.93.0]
 

@@ -381,7 +381,11 @@ export class ConnectorManager {
           .getTask(connector.taskId)
           ?.addRoleContextMessage(message.role, message.content, message.usageReport);
       } else if (isSubscribeEventsMessage(message)) {
-        logger.info('Subscribing to events', { eventTypes: message.eventTypes, baseDirs: message.baseDirs });
+        logger.info('Subscribing to events', {
+          socketId: socket.id,
+          eventTypes: message.eventTypes,
+          baseDirs: message.baseDirs,
+        });
         this.eventManager.subscribe(socket, {
           eventTypes: message.eventTypes,
           baseDirs: message.baseDirs,

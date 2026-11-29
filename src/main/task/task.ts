@@ -1070,54 +1070,74 @@ export class Task {
       return [];
     }
 
-    await this.ensureWorktreeCreated();
-
-    let skillsToActivate: string[] | undefined;
-    let inputHistoryOverride: string | undefined;
-    const skillCommand = parseSkillCommand(prompt);
-    if (skillCommand) {
-      try {
-        await this.validateUserInvocableSkill(skillCommand.skillName);
-      } catch (error) {
-        logger.error('Failed to activate skill from prompt', { baseDir: this.project.baseDir, taskId: this.taskId, error });
-        this.addLogMessage('error', error instanceof Error ? error.message : String(error));
-        return [];
+    // Mark the task as InProgress before any setup work so every task-updated event emitted from
+    // here on (worktree setup, extension hooks, profile saving) already carries the running state
+    // instead of briefly reverting the UI's optimistic in-progress state.
+    const stateBeforePrompt = this.task.state;
+    const revertEarlyInProgress = async () => {
+      if (stateBeforePrompt !== DefaultTaskState.InProgress && this.task.state === DefaultTaskState.InProgress) {
+        await this.saveTask({ state: stateBeforePrompt });
       }
-
-      skillsToActivate = [skillCommand.skillName];
-      inputHistoryOverride = prompt;
-      prompt = skillCommand.prompt || `Execute ${skillCommand.skillName} skill`;
+    };
+    if (stateBeforePrompt !== DefaultTaskState.InProgress) {
+      await this.saveTask({ state: DefaultTaskState.InProgress });
     }
 
+    let skillsToActivate: string[] | undefined;
     let promptContext: PromptContext = {
       id: AIDER_MODES.includes(mode) ? userMessageId : uuidv4(),
       userMessageId,
     };
 
-    const extensionResult = await this.extensionManager.dispatchEvent('onPromptStarted', { prompt, mode, promptContext }, this.project, this);
-    if (extensionResult.blocked) {
-      logger.debug('Prompt blocked by extension');
-      return [];
+    try {
+      await this.ensureWorktreeCreated();
+
+      let inputHistoryOverride: string | undefined;
+      const skillCommand = parseSkillCommand(prompt);
+      if (skillCommand) {
+        try {
+          await this.validateUserInvocableSkill(skillCommand.skillName);
+        } catch (error) {
+          logger.error('Failed to activate skill from prompt', { baseDir: this.project.baseDir, taskId: this.taskId, error });
+          this.addLogMessage('error', error instanceof Error ? error.message : String(error));
+          await revertEarlyInProgress();
+          return [];
+        }
+
+        skillsToActivate = [skillCommand.skillName];
+        inputHistoryOverride = prompt;
+        prompt = skillCommand.prompt || `Execute ${skillCommand.skillName} skill`;
+      }
+
+      const extensionResult = await this.extensionManager.dispatchEvent('onPromptStarted', { prompt, mode, promptContext }, this.project, this);
+      if (extensionResult.blocked) {
+        logger.debug('Prompt blocked by extension');
+        await revertEarlyInProgress();
+        return [];
+      }
+      prompt = extensionResult.prompt;
+      mode = extensionResult.mode;
+      promptContext = extensionResult.promptContext;
+
+      logger.info('Running prompt:', {
+        baseDir: this.project.baseDir,
+        prompt: prompt.substring(0, 100),
+        mode,
+        promptContext,
+      });
+
+      if (addToInputHistory) {
+        await this.project.addToInputHistory(inputHistoryOverride ?? prompt);
+      }
+
+      this.addUserMessage(userMessageId, prompt, promptContext, images);
+      this.addLogMessage('loading');
+
+      await this.telemetryManager.captureRunPrompt(this, mode);
+    } catch (error) {
+      await revertEarlyInProgress();
+      throw error;
     }
-    prompt = extensionResult.prompt;
-    mode = extensionResult.mode;
-    promptContext = extensionResult.promptContext;
-
-    logger.info('Running prompt:', {
-      baseDir: this.project.baseDir,
-      prompt: prompt.substring(0, 100),
-      mode,
-      promptContext,
-    });
-
-    if (addToInputHistory) {
-      await this.project.addToInputHistory(inputHistoryOverride ?? prompt);
-    }
-
-    this.addUserMessage(userMessageId, prompt, promptContext, images);
-    this.addLogMessage('loading');
-
-    await this.telemetryManager.captureRunPrompt(this, mode);
 
     let responses: ResponseCompletedData[] = [];
     if (!AIDER_MODES.includes(mode)) {
@@ -1125,6 +1145,7 @@ export class Task {
       logger.debug('AgentProfile:', profile);
 
       if (!profile) {
+        await revertEarlyInProgress();
         throw new Error('No active Agent profile found');
       }
 
@@ -1225,8 +1246,22 @@ export class Task {
     sendNotification = true,
     skillsToActivate?: string[],
   ): Promise<ResponseCompletedData[]> {
+    const stateAtEntry = this.task.state;
+
     await this.waitForCurrentPromptToFinish();
     await this.ensureWorktreeCreated();
+
+    if (this.task.state !== stateAtEntry) {
+      // The task state changed while preparing the prompt (e.g. the user interrupted during
+      // worktree setup) - don't flip the state back to InProgress.
+      logger.info('Task state changed while preparing the prompt, skipping aider run:', {
+        baseDir: this.project.baseDir,
+        taskId: this.taskId,
+        stateAtEntry,
+        currentState: this.task.state,
+      });
+      return [];
+    }
 
     await this.saveTask({
       name: this.task.name || this.getTaskNameFromPrompt(prompt),
@@ -1281,6 +1316,17 @@ export class Task {
     promptContext = extensionResult.promptContext;
     messages = extensionResult.messages;
     files = extensionResult.files;
+
+    if (this.task.state !== stateAtEntry) {
+      // The task was interrupted while preparing the aider prompt - don't send it.
+      logger.info('Task state changed while preparing the aider prompt, skipping it:', {
+        baseDir: this.project.baseDir,
+        taskId: this.taskId,
+        stateAtEntry,
+        currentState: this.task.state,
+      });
+      return [];
+    }
 
     const effectiveAutonomyMode = extensionResult.autonomyMode ?? this.task.autonomyMode ?? DEFAULT_AUTONOMY_MODE;
     let responses = await this.sendPromptToAider(prompt, promptContext, mode, messages, files, {
@@ -1349,6 +1395,8 @@ export class Task {
     images?: string[],
     skillsToActivate?: string[],
   ): Promise<ResponseCompletedData[]> {
+    const stateAtEntry = this.task.state;
+
     if (waitForCurrentAgentToFinish) {
       await this.waitForCurrentAgentToFinish();
     }
@@ -1358,6 +1406,18 @@ export class Task {
     }
 
     await this.ensureWorktreeCreated();
+
+    if (this.task.state !== stateAtEntry) {
+      // The task state changed while preparing the prompt (e.g. the user interrupted during
+      // worktree setup) - don't start the agent and don't flip the state back to InProgress.
+      logger.info('Task state changed while preparing the prompt, skipping agent run:', {
+        baseDir: this.project.baseDir,
+        taskId: this.taskId,
+        stateAtEntry,
+        currentState: this.task.state,
+      });
+      return [];
+    }
 
     await this.saveTask({
       name: this.task.name || this.getTaskNameFromPrompt(prompt || ''),
@@ -3628,8 +3688,27 @@ export class Task {
     }
 
     if (!AIDER_MODES.includes(mode)) {
-      const profile = await this.getTaskAgentProfile();
+      // Mark the task as InProgress before loading the profile so no stale task-updated event is
+      // emitted with the old state while resuming.
+      const stateBeforeResume = this.task.state;
+      const revertEarlyInProgress = async () => {
+        if (stateBeforeResume !== DefaultTaskState.InProgress && this.task.state === DefaultTaskState.InProgress) {
+          await this.saveTask({ state: stateBeforeResume });
+        }
+      };
+      if (stateBeforeResume !== DefaultTaskState.InProgress) {
+        await this.saveTask({ state: DefaultTaskState.InProgress });
+      }
+
+      let profile: AgentProfile | null;
+      try {
+        profile = await this.getTaskAgentProfile();
+      } catch (error) {
+        await revertEarlyInProgress();
+        throw error;
+      }
       if (!profile) {
+        await revertEarlyInProgress();
         throw new Error('No active Agent profile found for resume');
       }
 

@@ -15,6 +15,7 @@
 - fixed dropped files being silently ignored in browser mode by showing a warning that local file drops are not supported there
 - fixed projects failing to load with a context-save-internal lock timeout by scoping context save locks per project and retrying task loading after a failure
 - improved thinking section rendering performance by deferring thinking markdown parsing and mounting until the section is first expanded
+- fixed thinking indicator and in-progress state briefly flickering after sending a prompt or resuming a task
 
 ## [0.93.0]
 

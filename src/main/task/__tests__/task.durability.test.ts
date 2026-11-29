@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ToolRecoveryMode } from '@common/types';
+import { DefaultTaskState, ToolRecoveryMode } from '@common/types';
 
 import { Task } from '../task';
 
@@ -69,6 +69,7 @@ const createFixture = () => {
     ensureWorktreeCreated: vi.fn(async () => undefined),
     getTaskAgentProfile: vi.fn(async () => profile),
     runPromptInAgent: vi.fn(async () => []),
+    saveTask: vi.fn(async () => undefined),
     persistDurableMessages: vi.fn(async () => undefined),
     store: { getSettings: () => ({ language: 'en', resumeAgentAfterRestart: true }) },
   };
@@ -265,7 +266,7 @@ it('uses fresh execution attempts when rerunning the same user message and rejec
   manager.clear();
   const attempts: import('@common/types').PromptContext[] = [];
   Object.assign(fake, {
-    task: { name: 'Existing task', agentProfileId: profile.id },
+    task: { name: 'Existing task', agentProfileId: profile.id, state: DefaultTaskState.ReadyForReview },
     queuedPrompts: [],
     isPromptRunning: vi.fn(() => false),
     getTaskAgentProfile: vi.fn(async () => profile),

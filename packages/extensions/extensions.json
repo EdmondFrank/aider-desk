@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 144
+      "installCount": 146
     },
     {
       "id": "verifier",
@@ -751,7 +751,7 @@
         "ui"
       ],
       "iconUrl": "https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/model-fallback/icon.png",
-      "installCount": 3
+      "installCount": 4
     }
   ]
 }

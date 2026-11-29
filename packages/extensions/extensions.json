@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 152
+      "installCount": 154
     },
     {
       "id": "protected-paths",
@@ -242,7 +242,7 @@
       "capabilities": [
         "notifications"
       ],
-      "installCount": 50
+      "installCount": 51
     },
     {
       "id": "sandbox",
@@ -324,7 +324,7 @@
         "context",
         "commands"
       ],
-      "installCount": 97
+      "installCount": 98
     },
     {
       "id": "context-autocompletion-words",
@@ -349,7 +349,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 109
+      "installCount": 110
     },
     {
       "id": "plannotator",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 142
+      "installCount": 144
     },
     {
       "id": "verifier",

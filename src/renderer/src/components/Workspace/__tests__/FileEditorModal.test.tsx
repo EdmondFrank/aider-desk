@@ -205,7 +205,7 @@ describe('FileEditorModal', () => {
     setTaskAllFiles('main-task', '/project', ['src/main.ts']);
     useFileEditorStore.setState({
       projectsMap: new Map([
-        ['/project', { openFiles: [{ path: 'src/worktree.ts', taskId: 'worktree-task' }], activeFilePath: 'src/worktree.ts', isEditorOpen: true }],
+        ['/project', { openFiles: [{ path: 'src/worktree.ts', taskId: 'worktree-task' }], activeTabKey: 'worktree-task::src/worktree.ts', isEditorOpen: true }],
       ]),
     });
 

@@ -14,7 +14,7 @@ describe('fileEditorStore', () => {
     useFileEditorStore.getState().openEditor(PROJECT_DIR);
     expect(useFileEditorStore.getState().projectsMap.get(PROJECT_DIR)).toEqual({
       openFiles: [],
-      activeFilePath: null,
+      activeTabKey: null,
       isEditorOpen: true,
     });
 
@@ -26,33 +26,32 @@ describe('fileEditorStore', () => {
     const store = useFileEditorStore.getState();
     store.openFile(PROJECT_DIR, 'file.ts', 'task-1');
     if (action === 'closeTab') {
-      store.closeTab(PROJECT_DIR, 'file.ts');
+      store.closeTab(PROJECT_DIR, 'task-1::file.ts');
     } else {
-      store.closeTabs(PROJECT_DIR, ['file.ts']);
+      store.closeTabs(PROJECT_DIR, ['task-1::file.ts']);
     }
     expect(useFileEditorStore.getState().projectsMap.get(PROJECT_DIR)).toEqual({
       openFiles: [],
-      activeFilePath: null,
+      activeTabKey: null,
       isEditorOpen: true,
     });
   });
 
-  it('selects an existing file without moving or replacing its tab', () => {
+  it('adds a separate tab when the same file is opened from another task', () => {
     const { openFile, closeEditor } = useFileEditorStore.getState();
     openFile(PROJECT_DIR, 'first.ts', 'task-1');
     openFile(PROJECT_DIR, 'second.ts', 'task-1');
-    const openFiles = useFileEditorStore.getState().projectsMap.get(PROJECT_DIR)?.openFiles;
     closeEditor(PROJECT_DIR);
 
     openFile(PROJECT_DIR, 'first.ts', 'task-2');
 
     const projectState = useFileEditorStore.getState().projectsMap.get(PROJECT_DIR);
-    expect(projectState?.openFiles).toBe(openFiles);
     expect(projectState?.openFiles).toEqual([
       { path: 'first.ts', taskId: 'task-1' },
       { path: 'second.ts', taskId: 'task-1' },
+      { path: 'first.ts', taskId: 'task-2' },
     ]);
-    expect(projectState?.activeFilePath).toBe('first.ts');
+    expect(projectState?.activeTabKey).toBe('task-2::first.ts');
     expect(projectState?.isEditorOpen).toBe(true);
   });
 
@@ -66,7 +65,34 @@ describe('fileEditorStore', () => {
       { path: 'first.ts', taskId: 'task-1' },
       { path: 'second.ts', taskId: 'task-2' },
     ]);
-    expect(projectState?.activeFilePath).toBe('second.ts');
+    expect(projectState?.activeTabKey).toBe('task-2::second.ts');
     expect(projectState?.isEditorOpen).toBe(true);
+  });
+
+  it('keeps the active tab selection stable when reopening the same file', () => {
+    const { openFile } = useFileEditorStore.getState();
+    openFile(PROJECT_DIR, 'first.ts', 'task-1');
+    openFile(PROJECT_DIR, 'second.ts', 'task-1');
+    useFileEditorStore.getState().setActiveFile(PROJECT_DIR, 'task-1::first.ts');
+
+    openFile(PROJECT_DIR, 'first.ts', 'task-1');
+
+    const projectState = useFileEditorStore.getState().projectsMap.get(PROJECT_DIR);
+    expect(projectState?.openFiles).toEqual([
+      { path: 'first.ts', taskId: 'task-1' },
+      { path: 'second.ts', taskId: 'task-1' },
+    ]);
+    expect(projectState?.activeTabKey).toBe('task-1::first.ts');
+  });
+
+  it('falls back to the last tab after closing the active tab', () => {
+    const { openFile, closeTab } = useFileEditorStore.getState();
+    openFile(PROJECT_DIR, 'first.ts', 'task-1');
+    openFile(PROJECT_DIR, 'second.ts', 'task-1');
+
+    closeTab(PROJECT_DIR, 'task-1::first.ts');
+
+    const projectState = useFileEditorStore.getState().projectsMap.get(PROJECT_DIR);
+    expect(projectState?.activeTabKey).toBe('task-1::second.ts');
   });
 });

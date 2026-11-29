@@ -16,7 +16,7 @@
 - fixed projects failing to load with a context-save-internal lock timeout by scoping context save locks per project and retrying task loading after a failure
 - improved thinking section rendering performance by deferring thinking markdown parsing and mounting until the section is first expanded
 - fixed thinking indicator and in-progress state briefly flickering after sending a prompt or resuming a task
-- fixed intermittent Alibaba (Qwen) "The content field is a required field" errors when a tool call has no text, by patching @ai-sdk/alibaba to send an empty content string instead of null
+- fixed file editor showing stale content when the same file was opened from a different worktree by keying editor tabs per task and refreshing clean tabs on updates
 
 ## [0.93.0]
 

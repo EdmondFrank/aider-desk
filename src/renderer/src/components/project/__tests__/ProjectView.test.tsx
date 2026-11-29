@@ -152,8 +152,8 @@ vi.mock('@/components/Workspace/FileEditorModal', async () => {
   return {
     FileEditorModal: ({ baseDir }: { baseDir: string }) => {
       const openFiles = useFileEditorStore((state) => state.projectsMap.get(baseDir)?.openFiles ?? []);
-      const activeFilePath = useFileEditorStore((state) => state.projectsMap.get(baseDir)?.activeFilePath ?? null);
-      const activeFile = openFiles.find((file) => file.path === activeFilePath) ?? null;
+      const activeTabKey = useFileEditorStore((state) => state.projectsMap.get(baseDir)?.activeTabKey ?? null);
+      const activeFile = openFiles.find((file) => `${file.taskId}::${file.path}` === activeTabKey) ?? null;
       return <div data-testid="file-editor-modal" data-base-dir={baseDir} data-file-path={activeFile?.path} data-task-id={activeFile?.taskId} />;
     },
   };

@@ -425,7 +425,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 48
+      "installCount": 49
     },
     {
       "id": "fff",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 146
+      "installCount": 147
     },
     {
       "id": "verifier",
@@ -573,7 +573,7 @@
         "providers",
         "agent-loop"
       ],
-      "installCount": 16
+      "installCount": 17
     },
     {
       "id": "checkpoints",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 108
+      "installCount": 109
     },
     {
       "id": "kanban",
@@ -674,7 +674,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 71
+      "installCount": 72
     },
     {
       "id": "skill-gallery",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 186
+      "installCount": 187
     },
     {
       "id": "dbx",
@@ -751,7 +751,7 @@
         "ui"
       ],
       "iconUrl": "https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/model-fallback/icon.png",
-      "installCount": 4
+      "installCount": 6
     }
   ]
 }

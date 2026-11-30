@@ -51,7 +51,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 14
+      "installCount": 15
     },
     {
       "id": "jev",
@@ -336,7 +336,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 35
+      "installCount": 36
     },
     {
       "id": "lsp",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 203
+      "installCount": 205
     },
     {
       "id": "task-scheduler",

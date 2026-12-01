@@ -3,6 +3,7 @@
 ## [UNRELEASED]
 
 - reduced chat scroll jumps after sending a prompt by updating the user message in place when the server confirms it
+- improved task opening by showing the latest messages first and rendering older history in the background
 
 ## [0.94.0]
 

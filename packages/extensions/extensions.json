@@ -413,7 +413,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 11
+      "installCount": 12
     },
     {
       "id": "openai-codex",
@@ -425,7 +425,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 49
+      "installCount": 50
     },
     {
       "id": "fff",
@@ -523,7 +523,7 @@
         "providers",
         "agent-loop"
       ],
-      "installCount": 36
+      "installCount": 37
     },
     {
       "id": "auggie-sdk",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 109
+      "installCount": 110
     },
     {
       "id": "kanban",
@@ -611,7 +611,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 68
+      "installCount": 69
     },
     {
       "id": "doom",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 205
+      "installCount": 207
     },
     {
       "id": "task-scheduler",
@@ -700,7 +700,7 @@
         "commands",
         "events"
       ],
-      "installCount": 40
+      "installCount": 42
     },
     {
       "id": "reasoning-selector",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 187
+      "installCount": 188
     },
     {
       "id": "dbx",
@@ -737,7 +737,7 @@
         "ui",
         "commands"
       ],
-      "installCount": 33
+      "installCount": 34
     },
     {
       "id": "model-fallback",

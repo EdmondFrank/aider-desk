@@ -398,7 +398,6 @@ const VirtualizedMessagesComponent = forwardRef<VirtualizedMessagesRef, Props>(
           estimatedItemSize={490}
           onScroll={handleScrollState}
           initialScrollAtEnd
-          maintainVisibleContentPosition={{ data: true }}
           drawDistance={250}
           className="absolute inset-0 scrollbar-thin scrollbar-track-bg-primary-light scrollbar-thumb-bg-tertiary hover:scrollbar-thumb-bg-fourth px-4"
         />

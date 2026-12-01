@@ -2,6 +2,7 @@ import { createContext, useEffect, useMemo, ReactNode, useContext } from 'react'
 import { ApplicationAPI } from '@common/api';
 
 import { BrowserApi } from '@/api/browser-api';
+import { subscribeToExtensionComponentReloads } from '@/stores/extensionUIStore';
 
 export const ApiContext = createContext<ApplicationAPI | undefined>(undefined);
 export const ReadonlyViewContext = createContext(false);
@@ -17,7 +18,9 @@ export const ApiProvider = ({ children }: Props) => {
   }, []);
 
   useEffect(() => {
+    const unsubscribe = subscribeToExtensionComponentReloads(api);
     return () => {
+      unsubscribe();
       if (api instanceof BrowserApi) {
         api.destroy();
       }

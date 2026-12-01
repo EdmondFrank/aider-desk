@@ -21,10 +21,15 @@ export const useTaskMessageHandlers = (baseDir: string, taskId: string) => {
       };
 
       setMessages(taskId, (prevMessages) => {
+        const existingIndex = prevMessages.findIndex((message) => message.type === 'user' && message.id === userMessage.id);
+        if (existingIndex !== -1) {
+          const nextMessages = [...prevMessages];
+          nextMessages[existingIndex] = userMessage;
+          return nextMessages;
+        }
+
         const loadingMessages = prevMessages.filter((message) => message.type === 'loading');
-        const nonLoadingMessages = prevMessages.filter(
-          (message) => message.type !== 'loading' && message.id !== data.id && !(message.type === 'user' && (message as UserMessage).isOptimistic),
-        );
+        const nonLoadingMessages = prevMessages.filter((message) => message.type !== 'loading');
         return [...nonLoadingMessages, userMessage, ...loadingMessages];
       });
     },

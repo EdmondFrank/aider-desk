@@ -38,8 +38,8 @@ export const setupIpcHandlers = (eventsHandler: EventsHandler, serverController:
     return eventsHandler.saveSettings(newSettings);
   });
 
-  ipcMain.on('run-prompt', async (_, baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[]) => {
-    void eventsHandler.runPrompt(baseDir, taskId, prompt, mode, images);
+  ipcMain.on('run-prompt', (_, baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string) => {
+    void eventsHandler.runPrompt(baseDir, taskId, prompt, mode, images, userMessageId);
   });
 
   ipcMain.handle('save-prompt', async (_, baseDir: string, taskId: string, prompt: string) => {

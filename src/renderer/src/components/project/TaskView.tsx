@@ -402,11 +402,12 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
           api.redoUserPrompt(projectDir, task.id, editedMessageId, currentMode, prompt, images);
         }
       } else {
-        if (!question && !inProgress) {
+        const userMessageId = !question && !inProgress ? uuidv4() : undefined;
+        if (userMessageId) {
           startTransition(() => {
             // OPTIMISTIC: Add user message immediately before backend response
             const optimisticUserMessage = {
-              id: uuidv4(),
+              id: userMessageId,
               type: 'user',
               content: prompt,
               images,
@@ -423,7 +424,7 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
             setDisplayedMessages([...displayedMessages, optimisticUserMessage, optimisticLoadingMessage]);
           });
         }
-        api.runPrompt(projectDir, task.id, prompt, currentMode, images);
+        api.runPrompt(projectDir, task.id, prompt, currentMode, images, userMessageId);
       }
     });
 

@@ -319,7 +319,7 @@ describe('TaskView', () => {
     await act(async () => {
       fireEvent.click(screen.getByText('Run Prompt'));
     });
-    expect(mockApi.runPrompt).toHaveBeenCalledWith(projectDir, mockTask.id, 'hello', 'code', undefined);
+    expect(mockApi.runPrompt).toHaveBeenCalledWith(projectDir, mockTask.id, 'hello', 'code', undefined, expect.any(String));
   });
 
   it('saves an edited sole saved prompt without running it', async () => {

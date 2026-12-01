@@ -1,5 +1,9 @@
 # Changelog
 
+## [UNRELEASED]
+
+- reduced chat scroll jumps after sending a prompt by updating the user message in place when the server confirms it
+
 ## [0.94.0]
 
 - added animated typing placeholder with workflow-based examples to the prompt field

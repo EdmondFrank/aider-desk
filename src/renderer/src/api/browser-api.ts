@@ -439,8 +439,8 @@ export class BrowserApi implements ApplicationAPI {
     }
   }
 
-  runPrompt(baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[]): void {
-    void this.submitTaskOperation('/run-prompt', baseDir, taskId, { prompt, mode, images });
+  runPrompt(baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string): void {
+    void this.submitTaskOperation('/run-prompt', baseDir, taskId, { prompt, mode, images, userMessageId });
   }
   savePrompt(baseDir: string, taskId: string, prompt: string): Promise<void> {
     return this.post('/save-prompt', { projectDir: baseDir, taskId, prompt });

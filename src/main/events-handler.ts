@@ -460,9 +460,9 @@ export class EventsHandler {
     this.projectManager.getProject(baseDir).getTask(taskId)?.applyEdits(edits);
   }
 
-  async runPrompt(baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[]): Promise<ResponseCompletedData[]> {
+  async runPrompt(baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string): Promise<ResponseCompletedData[]> {
     await Promise.all([this.modelManager.waitForInit(), this.extensionManager.waitForInit()]);
-    return this.projectManager.getProject(baseDir).getTask(taskId)?.runPrompt(prompt, mode, true, undefined, true, images) || [];
+    return this.projectManager.getProject(baseDir).getTask(taskId)?.runPrompt(prompt, mode, true, userMessageId, true, images) || [];
   }
 
   async waitForTaskIdle(baseDir: string, taskId: string): Promise<void> {

@@ -5,6 +5,7 @@ import {
   FileWatchMode,
   MemoryEmbeddingProvider,
   MessageViewMode,
+  MessageStyle,
   ProjectData,
   ProjectSettings,
   ProjectStartMode,
@@ -54,6 +55,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   fullMessageRendering: false,
   aiderDeskAutoUpdate: true,
   messageViewMode: MessageViewMode.Compact,
+  messageStyle: MessageStyle.Full,
   showMessageMap: true,
   diffViewMode: DiffViewMode.SideBySide,
   aider: {

@@ -7,6 +7,7 @@ import {
   isToolMessage,
   isGroupMessage,
   isAssistantGroupMessage,
+  isZenGroupMessage,
   Message,
   ResponseMessage,
   ToolMessage,
@@ -787,6 +788,9 @@ export const parseToolContent = (rawContent: string): ToolContentResult => {
 };
 
 export const includeMessageProperty = (message: Message): boolean => {
+  if (isZenGroupMessage(message)) {
+    return message.children.every(includeMessageProperty);
+  }
   if (isAssistantGroupMessage(message)) {
     return message.responseMessage
       ? message.responseMessage.finished === true
@@ -883,6 +887,17 @@ export const areMessagesEqual = (prevMessage: Message, nextMessage: Message): bo
     return false;
   }
   if (prevMessage.type !== nextMessage.type) {
+    return false;
+  }
+
+  if (isZenGroupMessage(prevMessage) && isZenGroupMessage(nextMessage)) {
+    return (
+      prevMessage.children.length === nextMessage.children.length &&
+      prevMessage.children.every((child, index) => areMessagesEqual(child, nextMessage.children[index]))
+    );
+  }
+
+  if (isResponseMessage(prevMessage) && isResponseMessage(nextMessage) && prevMessage.finished !== nextMessage.finished) {
     return false;
   }
 

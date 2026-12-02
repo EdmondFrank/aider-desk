@@ -20,7 +20,10 @@ export const ReflectedMessageBlock = ({ baseDir, message, allFiles }: Props) => 
   const parsedContent = useParsedContent(baseDir, message.content, allFiles);
 
   return (
-    <div className="rounded-md p-3 max-w-full text-xs bg-bg-primary-light-strong border border-border-dark-light-strong text-text-muted-light  relative group break-words whitespace-pre-wrap">
+    <div
+      data-message-block
+      className="rounded-md p-3 max-w-full text-xs bg-bg-primary-light-strong border border-border-dark-light-strong text-text-muted-light  relative group break-words whitespace-pre-wrap"
+    >
       <div className="flex items-center cursor-pointer select-none" onClick={() => setIsExpanded(!isExpanded)}>
         {isExpanded ? <MdKeyboardArrowDown className="mr-2" /> : <MdKeyboardArrowRight className="mr-2" />}
         <span className="opacity-70 text-xs">{t('reflectedMessage.title')}</span>

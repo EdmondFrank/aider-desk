@@ -151,6 +151,12 @@ export enum UpdatedFilesGroupMode {
 export enum MessageViewMode {
   Full = 'full',
   Compact = 'compact',
+  Zen = 'zen',
+}
+
+export enum MessageStyle {
+  Full = 'full',
+  Clean = 'clean',
 }
 
 export enum ReasoningEffort {
@@ -492,6 +498,7 @@ export interface ReadonlyDisplaySettings {
   renderMarkdown: boolean;
   fullMessageRendering: boolean;
   messageViewMode?: MessageViewMode;
+  messageStyle?: MessageStyle;
   showMessageMap?: boolean;
   enableExtensionUi: boolean;
 }
@@ -828,6 +835,7 @@ export interface SettingsData {
   aiderDeskAutoUpdate: boolean;
   diffViewMode?: DiffViewMode;
   messageViewMode?: MessageViewMode;
+  messageStyle?: MessageStyle;
   showMessageMap?: boolean;
   aider: AiderSettingsData;
   preferredModels: string[];

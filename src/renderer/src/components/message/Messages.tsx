@@ -2,10 +2,11 @@ import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo,
 import { toPng } from 'html-to-image';
 import { MdKeyboardDoubleArrowDown } from 'react-icons/md';
 import { useTranslation } from 'react-i18next';
-import { GroupMessage, isUserMessage, Message, MessageViewMode } from '@common/types';
+import { GroupMessage, isUserMessage, Message, MessageStyle, MessageViewMode } from '@common/types';
 
 import { MessageBlockWrapper } from './MessageBlockWrapper';
 import { MessageMap } from './MessageMap';
+import { groupZenMessages } from './zenMessages';
 
 import { IconButton } from '@/components/common/IconButton';
 import { groupAssistantMessages, groupMessagesByPromptContext } from '@/components/message/utils';
@@ -57,17 +58,20 @@ const MessagesComponent = forwardRef<MessagesRef, Props>(
   ) => {
     const { t } = useTranslation();
     const messageViewMode = useSettingsStore((state) => state.settings?.messageViewMode);
+    const messageStyle = useSettingsStore((state) => state.settings?.messageStyle ?? MessageStyle.Full);
     const showMessageMap = useSettingsStore((state) => state.settings?.showMessageMap ?? true);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const messagesContainerRef = useRef<HTMLDivElement>(null);
     const [visibleIndex, setVisibleIndex] = useState(0);
-    const isCompactMode = messageViewMode === MessageViewMode.Compact;
 
     // Group messages by promptContext.group.id, then optionally group assistant messages for compact mode
     const processedMessages = useMemo(() => {
       const grouped = groupMessagesByPromptContext(messages);
-      return isCompactMode ? groupAssistantMessages(grouped) : grouped;
-    }, [messages, isCompactMode]);
+      if (messageViewMode === MessageViewMode.Zen) {
+        return groupZenMessages(grouped);
+      }
+      return messageViewMode === MessageViewMode.Compact ? groupAssistantMessages(grouped) : grouped;
+    }, [messages, messageViewMode]);
 
     const { scrollingPaused, setScrollingPaused, scrollToBottom, eventHandlers } = useScrollingPaused({
       onAutoScroll: () => messagesEndRef.current?.scrollIntoView(),
@@ -197,10 +201,12 @@ const MessagesComponent = forwardRef<MessagesRef, Props>(
       <div className="relative flex flex-col h-full">
         <div
           ref={messagesContainerRef}
+          data-messages-area
+          data-message-style={messageStyle}
           className="flex flex-col flex-grow overflow-y-auto max-h-full p-4 pb-2 scrollbar-thin scrollbar-track-bg-primary-light scrollbar-thumb-bg-tertiary hover:scrollbar-thumb-bg-fourth space-y-2"
           {...eventHandlers}
         >
-          {processedMessages.map((message) => (
+          {processedMessages.map((message, index) => (
             <MessageBlockWrapper
               key={message.id}
               baseDir={baseDir}
@@ -209,6 +215,7 @@ const MessagesComponent = forwardRef<MessagesRef, Props>(
               allFiles={allFiles}
               renderMarkdown={renderMarkdown}
               inProgress={inProgress}
+              isLast={index === processedMessages.length - 1}
               removeMessage={removeMessage}
               removeGroup={removeGroup}
               redoUserPrompt={redoUserPrompt}

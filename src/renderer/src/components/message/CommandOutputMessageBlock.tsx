@@ -28,7 +28,11 @@ export const CommandOutputMessageBlock = ({ message, compact = false }: Props) =
   }
 
   return (
-    <div className={`${baseClasses} bg-bg-primary-light border-border-dark-light text-text-tertiary relative group`}>
+    <div
+      data-message-block
+      data-message-role="tool"
+      className={`${baseClasses} bg-bg-primary-light border-border-dark-light text-text-tertiary relative group`}
+    >
       <div className="flex items-center space-x-3">{renderLabel()}</div>
       {message.content && <div className="mt-2 p-2 bg-bg-primary-light border border-border-dark-light text-xs whitespace-pre-wrap">{message.content}</div>}
       <div className="absolute top-2 right-2">

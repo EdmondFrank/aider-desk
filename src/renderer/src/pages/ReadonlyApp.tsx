@@ -97,6 +97,7 @@ export const ReadonlyApp = ({ bootstrap }: Props) => {
       renderMarkdown: display.renderMarkdown,
       fullMessageRendering: display.fullMessageRendering,
       messageViewMode: display.messageViewMode,
+      messageStyle: display.messageStyle,
     };
     useSettingsStore.getState().setSettingsState(settings as SettingsData);
     useSettingsStore.setState({ readonlyExtensionUi: display.enableExtensionUi });

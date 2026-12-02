@@ -1,5 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import { Font, FONTS, SettingsData, ProjectStartMode, SuggestionMode, Theme, THEMES, DiffViewMode, MessageViewMode, FileWatchMode } from '@common/types';
+import {
+  Font,
+  FONTS,
+  SettingsData,
+  ProjectStartMode,
+  SuggestionMode,
+  Theme,
+  THEMES,
+  DiffViewMode,
+  MessageViewMode,
+  MessageStyle,
+  FileWatchMode,
+} from '@common/types';
 import { ChangeEvent } from 'react';
 
 import { Checkbox } from '../common/Checkbox';
@@ -72,7 +84,17 @@ export const GeneralSettings = ({ settings, setSettings, onLanguageChange, onZoo
   const messageViewOptions: Option[] = [
     { label: t('settings.messages.viewModeFull'), value: MessageViewMode.Full },
     { label: t('settings.messages.viewModeCompact'), value: MessageViewMode.Compact },
+    { label: t('settings.messages.viewModeZen'), value: MessageViewMode.Zen },
   ];
+
+  const messageStyleOptions: Option[] = [
+    { label: t('settings.messages.styleFull'), value: MessageStyle.Full },
+    { label: t('settings.messages.styleClean'), value: MessageStyle.Clean },
+  ];
+
+  const handleMessageStyleChange = (value: string) => {
+    setSettings({ ...settings, messageStyle: value as MessageStyle });
+  };
 
   const handleStartupModeChange = (mode: ProjectStartMode) => {
     setSettings({
@@ -335,6 +357,13 @@ export const GeneralSettings = ({ settings, setSettings, onLanguageChange, onZoo
               options={messageViewOptions}
               value={settings.messageViewMode ?? MessageViewMode.Full}
               onChange={handleMessageViewModeChange}
+              size="sm"
+            />
+            <Select
+              label={<span className="text-xs">{t('settings.messages.style')}</span>}
+              options={messageStyleOptions}
+              value={settings.messageStyle ?? MessageStyle.Full}
+              onChange={handleMessageStyleChange}
               size="sm"
             />
             <Select

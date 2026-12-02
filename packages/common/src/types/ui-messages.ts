@@ -3,7 +3,19 @@ import { PromptContext, UsageReportData, Group } from './context';
 
 export interface Message {
   id: string;
-  type: 'user' | 'response' | 'loading' | 'reflected-message' | 'command-output' | 'log' | 'tokens-info' | 'tool' | 'group' | 'task-info' | 'assistant-group';
+  type:
+    | 'user'
+    | 'response'
+    | 'loading'
+    | 'reflected-message'
+    | 'command-output'
+    | 'log'
+    | 'tokens-info'
+    | 'tool'
+    | 'group'
+    | 'task-info'
+    | 'assistant-group'
+    | 'zen-group';
   content: string;
   promptContext?: PromptContext;
   timestamp?: number;
@@ -119,4 +131,13 @@ export interface AssistantGroupMessage extends Message {
 
 export const isAssistantGroupMessage = (message: Message): message is AssistantGroupMessage => {
   return message.type === 'assistant-group';
+};
+
+export interface ZenGroupMessage extends Message {
+  type: 'zen-group';
+  children: Message[];
+}
+
+export const isZenGroupMessage = (message: Message): message is ZenGroupMessage => {
+  return message.type === 'zen-group';
 };

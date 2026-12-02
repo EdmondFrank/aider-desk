@@ -21,6 +21,7 @@ import { MessageBlock } from './MessageBlock';
 import { MessageBlockWrapper } from './MessageBlockWrapper';
 import { MessageBar } from './MessageBar';
 import { areMessagesEqual, groupAssistantMessages } from './utils';
+import { groupZenMessages } from './zenMessages';
 
 import { Accordion } from '@/components/common/Accordion';
 import { Button } from '@/components/common/Button';
@@ -60,11 +61,13 @@ const GroupMessageBlockComponent = ({
   const [isOpen, setIsOpen] = useState(false);
 
   const messageViewMode = useSettingsStore((state) => state.settings?.messageViewMode);
-  const isCompactMode = messageViewMode === MessageViewMode.Compact;
 
   const processedChildren = useMemo(() => {
-    return isCompactMode ? groupAssistantMessages(message.children) : message.children;
-  }, [message.children, isCompactMode]);
+    if (messageViewMode === MessageViewMode.Zen) {
+      return groupZenMessages(message.children);
+    }
+    return messageViewMode === MessageViewMode.Compact ? groupAssistantMessages(message.children) : message.children;
+  }, [message.children, messageViewMode]);
 
   const previewMessage = useMemo(() => {
     const messages = message.children.filter((msg) => isResponseMessage(msg) || isToolMessage(msg) || isUserMessage(msg)).reverse();
@@ -191,7 +194,7 @@ const GroupMessageBlockComponent = ({
   );
 
   return (
-    <div className={clsx('bg-bg-secondary border border-border-dark-light rounded-md relative')}>
+    <div data-message-block data-message-role="tool" className={clsx('bg-bg-secondary border border-border-dark-light rounded-md relative')}>
       {/* Color Bar */}
       <div
         className={clsx('absolute left-0 top-0 h-full w-1 rounded-tl-md rounded-bl-md z-10', !message.group.finished && 'animate-pulse')}
@@ -210,7 +213,7 @@ const GroupMessageBlockComponent = ({
         scrollToVisibleWhenExpanded={true}
         onOpenChange={setIsOpen}
       >
-        <div className="p-2 pl-3 bg-bg-primary-light space-y-2">
+        <div data-message-chrome className="p-2 pl-3 bg-bg-primary-light space-y-2">
           {processedChildren.map((child, index) => (
             <MessageBlockWrapper
               key={child.id || index}

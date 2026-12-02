@@ -6,7 +6,7 @@ import { GroupMessage, isResponseMessage, Message, ResponseMessage, ZenGroupMess
 
 import { MessageBlockWrapper } from './MessageBlockWrapper';
 import { ZenReasoningBlock } from './ZenReasoningBlock';
-import { getZenCurrentActivity, hasZenActivityError, isZenActivityRunning, splitZenResponse, summarizeZenActivity, ZenCurrentActivity } from './zenMessages';
+import { getZenCurrentActivity, isZenActivityRunning, splitZenResponse, summarizeZenActivity, ZenCurrentActivity } from './zenMessages';
 
 import { Accordion } from '@/components/common/Accordion';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -75,7 +75,6 @@ export const ZenMessageBlock = ({ message, ...messageProps }: Props) => {
 
   const activityMessages: Message[] = [];
   const activityEntries: ZenActivityEntry[] = [];
-  const errors: Message[] = [];
 
   for (const child of message.children) {
     if (isResponseMessage(child)) {
@@ -100,8 +99,6 @@ export const ZenMessageBlock = ({ message, ...messageProps }: Props) => {
           running: child.finished === false,
         });
       }
-    } else if (hasZenActivityError(child)) {
-      errors.push(child);
     } else {
       activityMessages.push(child);
       activityEntries.push({
@@ -195,9 +192,6 @@ export const ZenMessageBlock = ({ message, ...messageProps }: Props) => {
         </div>
       )}
       {visibleResponse && <MessageBlockWrapper key={visibleResponse.id} {...messageProps} message={visibleResponse} />}
-      {errors.map((error) => (
-        <MessageBlockWrapper key={error.id} {...messageProps} message={error} />
-      ))}
     </div>
   );
 };

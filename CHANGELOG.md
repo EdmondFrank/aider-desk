@@ -11,6 +11,7 @@
 - fixed dollar amounts like "$500 at $1k" being rendered as broken math formulas while keeping single-dollar LaTeX inline math working
 - added files outside the project to file autocompletion when they are added to context
 - added Spanish locale
+- fixed double border shown at the top of the tasks list when there are no pinned tasks
 
 ## [0.94.0]
 

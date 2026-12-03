@@ -989,6 +989,7 @@ const TaskSidebarComponent = (
                           }}
                         >
                           <TaskSectionHeader
+                            showBorder={virtualRow.index !== 0}
                             title={
                               item.title === 'today'
                                 ? t('taskSidebar.today')

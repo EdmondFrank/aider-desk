@@ -53,6 +53,7 @@ export const DEFAULT_HOTKEY_CONFIG = {
   dialogHotkeys: {
     browseFolder: 'mod+b',
     commandPalette: 'mod+shift+p',
+    commandPaletteFiles: 'ctrl+n',
   },
 } satisfies HotkeyConfig;
 
@@ -140,6 +141,7 @@ export const getHotkeys = (config?: HotkeyConfig) => {
     DIALOG_HOTKEYS: {
       BROWSE_FOLDER: dk.browseFolder || dkDef.browseFolder,
       COMMAND_PALETTE: dk.commandPalette || dkDef.commandPalette,
+      COMMAND_PALETTE_FILES: dk.commandPaletteFiles ?? dkDef.commandPaletteFiles,
     },
   };
 };

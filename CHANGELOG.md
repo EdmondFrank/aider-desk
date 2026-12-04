@@ -13,6 +13,7 @@
 - added Spanish locale
 - fixed double border shown at the top of the tasks list when there are no pinned tasks
 - added Morse as first-class provider
+- added opening the file editor in a separate window and a Ctrl+N shortcut opening the command palette on the Files tab, restricted to files while the editor is open
 
 ## [0.94.0]
 

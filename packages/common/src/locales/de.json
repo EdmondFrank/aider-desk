@@ -786,6 +786,7 @@
       "closeTask": "Aufgabe schließen",
       "browseFolder": "Ordner durchsuchen",
       "commandPalette": "Befehlspalette",
+      "commandPaletteFiles": "Befehlspalette (Dateien)",
       "enterHotkey": "Tastenkürzel eingeben...",
       "resetToDefaults": "Auf Standard zurücksetzen",
       "hotkeyFormat": "Tastenkürzel-Format:",

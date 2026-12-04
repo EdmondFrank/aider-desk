@@ -790,6 +790,7 @@
       "closeTask": "关闭任务",
       "browseFolder": "浏览文件夹",
       "commandPalette": "命令面板",
+      "commandPaletteFiles": "命令面板（文件）",
       "enterHotkey": "输入快捷键...",
       "resetToDefaults": "重置为默认值",
       "hotkeyFormat": "快捷键格式：",

@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 
 import { CommandPaletteContent } from '../CommandPaletteContent';
 
-import { PaletteItem, PaletteItemType, useCommandPaletteStore } from '@/stores/commandPaletteStore';
+import { PaletteItem, PaletteItemType, PaletteTab, useCommandPaletteStore } from '@/stores/commandPaletteStore';
 
 const ITEM_COUNT = 45;
 
@@ -216,5 +216,57 @@ describe('CommandPaletteContent keyboard pagination', () => {
     fireEvent.click(screen.getByRole('button', { name: 'commandPalette.tabs.action' }));
 
     expect(provider).not.toHaveBeenCalled();
+  });
+});
+
+describe('CommandPaletteContent open options', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const renderPaletteWithFiles = (openOptions?: { initialTab?: PaletteTab; filesOnly?: boolean }) => {
+    const items = new Map<string, PaletteItem>([
+      ['file.one', { id: 'file.one', label: 'first.ts', description: 'src/first.ts', type: PaletteItemType.File, action: vi.fn() }],
+      ['action.one', { id: 'action.one', label: 'Some action', type: PaletteItemType.Action, action: vi.fn() }],
+    ]);
+    useCommandPaletteStore.setState({
+      isOpen: true,
+      openOptions: openOptions ?? null,
+      providersByScope: new Map([['test', () => Array.from(items.values())]]),
+      recentlyUsed: [],
+    });
+    render(<CommandPaletteContent />);
+
+    return {
+      fileAction: items.get('file.one')!.action,
+      input: screen.getByPlaceholderText('commandPalette.placeholder'),
+    };
+  };
+
+  it('opens on the initial tab without overwriting the persisted default tab', () => {
+    localStorage.setItem('command-palette-active-tab', JSON.stringify(PaletteTab.Actions));
+    const { fileAction, input } = renderPaletteWithFiles({ initialTab: PaletteTab.Files });
+
+    expect(screen.getByRole('button', { name: /first\.ts/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Some action' })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(fileAction).toHaveBeenCalledOnce();
+    expect(localStorage.getItem('command-palette-active-tab')).toBe(JSON.stringify(PaletteTab.Actions));
+  });
+
+  it('renders only the Files tab in files-only mode and ignores other item types', () => {
+    renderPaletteWithFiles({ initialTab: PaletteTab.Files, filesOnly: true });
+
+    expect(screen.getByRole('button', { name: /first\.ts/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Some action' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'commandPalette.tabs.file' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'commandPalette.tabs.action' })).not.toBeInTheDocument();
   });
 });

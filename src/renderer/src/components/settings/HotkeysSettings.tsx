@@ -137,6 +137,7 @@ export const HotkeysSettings = ({ settings, setSettings }: Props) => {
           <div className="px-5 py-3 space-y-1">
             {renderHotkeyConfig('dialogHotkeys', 'browseFolder', t('settings.hotkeys.browseFolder'))}
             {renderHotkeyConfig('dialogHotkeys', 'commandPalette', t('settings.hotkeys.commandPalette'))}
+            {renderHotkeyConfig('dialogHotkeys', 'commandPaletteFiles', t('settings.hotkeys.commandPaletteFiles'))}
           </div>
         </Section>
       </div>

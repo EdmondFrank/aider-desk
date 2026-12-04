@@ -790,6 +790,7 @@
       "closeTask": "Закрыть задачу",
       "browseFolder": "Просмотреть папку",
       "commandPalette": "Палитра команд",
+      "commandPaletteFiles": "Палитра команд (файлы)",
       "enterHotkey": "Введите горячую клавишу...",
       "resetToDefaults": "Сбросить до значений по умолчанию",
       "hotkeyFormat": "Формат горячей клавиши:",

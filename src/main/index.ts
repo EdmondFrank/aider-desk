@@ -38,7 +38,6 @@ const setupCustomMenu = (createWindowFn: () => void): void => {
       submenu: [
         {
           label: 'New Window',
-          accelerator: 'CmdOrCtrl+N',
           click: createWindowFn,
         },
         { type: 'separator' },

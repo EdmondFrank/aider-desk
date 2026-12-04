@@ -42,6 +42,7 @@ import { useActiveAgentProfile } from '@/utils/agents';
 import { PaletteItem, PaletteItemType, useCommandPaletteStore } from '@/stores/commandPaletteStore';
 import { invokeAction, registerAction, unregisterAction } from '@/stores/actionsStore';
 import { FileEditorModal } from '@/components/Workspace/FileEditorModal';
+import { URL_PARAMS, encodeBaseDir, ROUTES } from '@/utils/routes';
 
 const MAX_MOUNTED_TASKS = 5;
 
@@ -1026,7 +1027,13 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
           </div>
           {(isEditorOpen || editorOpenFiles.length > 0) && (
             <Activity mode={isEditorOpen ? 'visible' : 'hidden'}>
-              <FileEditorModal baseDir={projectDir} activeTaskId={activeTaskId ?? undefined} onClose={() => closeEditor(projectDir)} />
+              <FileEditorModal
+                baseDir={projectDir}
+                activeTaskId={activeTaskId ?? undefined}
+                onClose={() => closeEditor(projectDir)}
+                openInWindowUrl={`#${ROUTES.FileEditor}?${URL_PARAMS.PROJECT}=${encodeBaseDir(projectDir)}`}
+                openInWindowTitle={t('fileEditor.title')}
+              />
             </Activity>
           )}
         </div>

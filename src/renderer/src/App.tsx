@@ -22,6 +22,7 @@ import { McpServersProvider } from '@/contexts/McpServersContext';
 import { ModalOverlayUrlViewer } from '@/components/common/ModalOverlayUrlViewer';
 import { InputPromptDialog } from '@/components/common/InputPromptDialog';
 import { UpdatedFilesDiff } from '@/pages/UpdatedFilesDiff';
+import { FileEditor } from '@/pages/FileEditor';
 import { ExtensionsProvider } from '@/contexts/ExtensionsContext';
 import { DiffsWorkerPoolProvider } from '@/contexts/DiffsWorkerPoolContext';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -133,6 +134,7 @@ const AnimatedRoutes = () => {
               <Route path={ROUTES.Home} element={<Home />} />
               <Route path={ROUTES.Logs} element={<Logs />} />
               <Route path={ROUTES.Diff} element={<UpdatedFilesDiff />} />
+              <Route path={ROUTES.FileEditor} element={<FileEditor />} />
               <Route path="/" element={settings.onboardingFinished ? <Navigate to={ROUTES.Home} replace /> : <Navigate to={ROUTES.Onboarding} replace />} />
             </Routes>
           )}

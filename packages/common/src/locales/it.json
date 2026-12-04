@@ -786,6 +786,7 @@
       "closeTask": "Chiudi compito",
       "browseFolder": "Sfoglia cartella",
       "commandPalette": "Tastiera rapida",
+      "commandPaletteFiles": "Tastiera rapida (File)",
       "enterHotkey": "Inserisci combinazione di tasti...",
       "resetToDefaults": "Reimposta su valori predefiniti",
       "hotkeyFormat": "Formato combinazione di tasti:",

@@ -789,6 +789,7 @@
       "closeTask": "작업 닫기",
       "browseFolder": "폴더 찾아보기",
       "commandPalette": "명령 팔레트",
+      "commandPaletteFiles": "명령 팔레트 (파일)",
       "enterHotkey": "단축키 입력...",
       "resetToDefaults": "기본값으로 재설정",
       "hotkeyFormat": "단축키 형식:",

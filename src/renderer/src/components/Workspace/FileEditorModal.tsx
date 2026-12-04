@@ -30,10 +30,12 @@ import { DiffLineCommentPanel } from '@/components/common/DiffViewer';
 import { ModalOverlayLayout } from '@/components/common/ModalOverlayLayout';
 import { useFileEditorStore } from '@/stores/fileEditorStore';
 import { setTaskAllFiles, useTaskAllFiles, useTaskFilesStore } from '@/stores/taskFilesStore';
+import { PaletteTab, useCommandPaletteStore } from '@/stores/commandPaletteStore';
 import { useProjectStore } from '@/stores/projectStore';
 import { getTaskDir } from '@/utils/task-utils';
 import { getPathBasename } from '@/utils/path-utils';
 import { useApi } from '@/contexts/ApiContext';
+import { useConfiguredHotkeys } from '@/hooks/useConfiguredHotkeys';
 import { useOS } from '@/hooks/useOS';
 import { showErrorNotification, showSuccessNotification, showWarningNotification } from '@/utils/notifications';
 
@@ -392,11 +394,15 @@ type Props = {
   baseDir: string;
   activeTaskId?: string;
   onClose: () => void;
+  openInWindowUrl?: string;
+  openInWindowTitle?: string;
 };
 
-export const FileEditorModal = ({ baseDir, activeTaskId, onClose }: Props) => {
+export const FileEditorModal = ({ baseDir, activeTaskId, onClose, openInWindowUrl, openInWindowTitle }: Props) => {
   const { t } = useTranslation();
   const api = useApi();
+  const { DIALOG_HOTKEYS } = useConfiguredHotkeys();
+  const openFilePalette = useCommandPaletteStore((state) => state.openPalette);
   const openFiles = useFileEditorStore((state) => state.projectsMap.get(baseDir)?.openFiles ?? []);
   const activeTabKey = useFileEditorStore((state) => state.projectsMap.get(baseDir)?.activeTabKey ?? null);
   const closeTab = useFileEditorStore((state) => state.closeTab);
@@ -1195,6 +1201,21 @@ export const FileEditorModal = ({ baseDir, activeTaskId, onClose }: Props) => {
     [activeKey, handleCloseTab],
   );
 
+  // Opens the command palette restricted to the Files tab; usable while the editor
+  // is open to switch to another file (the 'home' scope is disabled here)
+  useHotkeys(
+    DIALOG_HOTKEYS.COMMAND_PALETTE_FILES,
+    (event) => {
+      event.preventDefault();
+      openFilePalette({ initialTab: PaletteTab.Files, filesOnly: true });
+    },
+    {
+      enableOnFormTags: true,
+      enableOnContentEditable: true,
+    },
+    [DIALOG_HOTKEYS.COMMAND_PALETTE_FILES, openFilePalette],
+  );
+
   useHotkeys(
     ['ctrl+shift+w', 'meta+shift+w'],
     (event) => {
@@ -1225,7 +1246,13 @@ export const FileEditorModal = ({ baseDir, activeTaskId, onClose }: Props) => {
   );
 
   return (
-    <ModalOverlayLayout title={t('fileEditor.title')} onClose={handleClose} closeOnEscape={!activeLineInfo && !editCommentInfo && !showDiscardConfirm}>
+    <ModalOverlayLayout
+      title={t('fileEditor.title')}
+      onClose={handleClose}
+      closeOnEscape={!activeLineInfo && !editCommentInfo && !showDiscardConfirm}
+      openInWindowUrl={openInWindowUrl}
+      openInWindowTitle={openInWindowTitle}
+    >
       <FileEditorTabs
         baseDir={baseDir}
         openFiles={openFiles}

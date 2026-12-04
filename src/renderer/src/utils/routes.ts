@@ -3,6 +3,7 @@ export const ROUTES = {
   Home: '/home',
   Logs: '/logs',
   Diff: '/diff',
+  FileEditor: '/file-editor',
   Readonly: '/readonly',
 } as const;
 

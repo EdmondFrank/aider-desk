@@ -13,6 +13,8 @@ The Command Palette gives you keyboard-first access to everything in AiderDesk: 
 
 Use the **Command Palette** hotkey — `Ctrl+Shift+P` (macOS: `Cmd+Shift+P`) by default. You can rebind it under **Settings > Hotkeys**.
 
+To jump straight to the Files tab, use the **Command Palette (Files)** hotkey — `Ctrl+N` by default (also rebindable under **Settings > Hotkeys**). Inside the File editor the same hotkey opens the palette restricted to files only, so you can switch to another file without leaving the editor.
+
 ## What You Can Find
 
 | Tab | Contents |

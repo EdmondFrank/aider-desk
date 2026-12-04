@@ -790,6 +790,7 @@
       "closeTask": "Close Task",
       "browseFolder": "Browse Folder",
       "commandPalette": "Command Palette",
+      "commandPaletteFiles": "Command Palette (Files)",
       "enterHotkey": "Enter hotkey...",
       "resetToDefaults": "Reset to Defaults",
       "hotkeyFormat": "Hotkey Format:",

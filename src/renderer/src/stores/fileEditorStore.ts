@@ -4,6 +4,7 @@ import { createWithEqualityFn } from 'zustand/traditional';
 import type { OpenEditorFile } from '@/components/Workspace/FileEditorTabs';
 
 import { getTabKey } from '@/components/Workspace/FileEditorTabs';
+import { isFileEditorWindowOpen } from '@/utils/fileEditorWindow';
 
 type ProjectEditorState = {
   openFiles: OpenEditorFile[];
@@ -85,6 +86,32 @@ const initialProjectsMap = new Map<string, ProjectEditorState>(
   ]),
 );
 
+// Keep open files in sync across windows: the `storage` event only fires in windows
+// other than the writer, so this never echoes local changes back
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== PERSIST_KEY) {
+      return;
+    }
+
+    const persisted = loadPersistedState();
+    useFileEditorStore.setState((state) => {
+      const nextMap = new Map<string, ProjectEditorState>();
+      for (const [projectDir, entry] of Object.entries(persisted)) {
+        nextMap.set(
+          projectDir,
+          normalizeState({
+            openFiles: entry.openFiles ?? [],
+            activeTabKey: entry.activeTabKey ?? entry.activeFilePath ?? null,
+            isEditorOpen: state.projectsMap.get(projectDir)?.isEditorOpen ?? false,
+          }),
+        );
+      }
+      return { projectsMap: nextMap };
+    });
+  });
+}
+
 const DEVTOOLS_OPTIONS = {
   name: 'FileEditorStore',
   enabled: import.meta.env.DEV,
@@ -112,7 +139,7 @@ export const useFileEditorStore = createWithEqualityFn<FileEditorStore>()(
             projectsMap: withProjectState(
               state.projectsMap,
               projectDir,
-              normalizeState({ ...projectState, openFiles, activeTabKey: tabKey, isEditorOpen: true }),
+              normalizeState({ ...projectState, openFiles, activeTabKey: tabKey, isEditorOpen: !isFileEditorWindowOpen(projectDir) }),
             ),
           };
         }),
@@ -157,7 +184,11 @@ export const useFileEditorStore = createWithEqualityFn<FileEditorStore>()(
         set((state) => {
           const projectState = getProjectState(state.projectsMap, projectDir);
           return {
-            projectsMap: withProjectState(state.projectsMap, projectDir, { ...projectState, activeTabKey: tabKey, isEditorOpen: true }),
+            projectsMap: withProjectState(state.projectsMap, projectDir, {
+              ...projectState,
+              activeTabKey: tabKey,
+              isEditorOpen: projectState.isEditorOpen || !isFileEditorWindowOpen(projectDir),
+            }),
           };
         }),
 

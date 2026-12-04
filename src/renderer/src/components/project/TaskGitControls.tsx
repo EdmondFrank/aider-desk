@@ -18,6 +18,7 @@ import { useApi } from '@/contexts/ApiContext';
 import { useTaskGitStatus } from '@/hooks/useTaskGitStatus';
 import { useCommitChanges } from '@/hooks/useCommitChanges';
 import { useProjectTasks } from '@/stores/projectStore';
+import { getTaskDir } from '@/utils/task-utils';
 import { showErrorNotification } from '@/utils/notifications';
 
 enum LocalSwitchOption {
@@ -72,7 +73,7 @@ export const TaskGitControls = ({
   const [worktreeOption, setWorktreeOption] = useState<WorktreeSwitchOption>(WorktreeSwitchOption.JustSwitch);
   const [localUncommittedFiles, setLocalUncommittedFiles] = useState<UncommittedFiles | null>(null);
   const isWorktree = task.workingMode === 'worktree';
-  const { taskGitStatus } = useTaskGitStatus(task.baseDir, task.id);
+  const { taskGitStatus } = useTaskGitStatus(task.baseDir, task.id, getTaskDir(task));
   const { isCommitting, cancelCommit } = useCommitChanges(task.baseDir, task.id);
 
   const [isGitRepo, setIsGitRepo] = useState<boolean | null>(null);

@@ -4744,7 +4744,7 @@ ${error.stderr}`,
   private async sendTaskGitStatusUpdated() {
     // These methods are often invoked fire-and-forget (void); never let them produce unhandled rejections
     try {
-      this.eventManager.sendTaskGitStatusUpdated(this.project.baseDir, this.taskId, await this.getTaskGitStatus());
+      this.eventManager.sendTaskGitStatusUpdated(this.project.baseDir, this.taskId, this.getTaskDir(), await this.getTaskGitStatus());
     } catch (error) {
       logger.error('Failed to send task git status update:', error);
     }

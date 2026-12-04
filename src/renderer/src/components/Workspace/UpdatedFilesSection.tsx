@@ -21,6 +21,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useApi } from '@/contexts/ApiContext';
 import { useProjectSettings } from '@/contexts/ProjectSettingsContext';
+import { fetchTaskUpdatedFiles, setTaskUpdatedFiles, updateTaskUpdatedFiles, useTaskUpdatedFiles } from '@/stores/taskFilesStore';
 import { encodeBaseDir, ROUTES, URL_PARAMS } from '@/utils/routes';
 
 interface CommitGroup {
@@ -127,7 +128,8 @@ export const UpdatedFilesSectionComponent = ({
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
-  const [updatedFiles, setUpdatedFiles] = useState<UpdatedFile[]>([]);
+  const updatedFiles = useTaskUpdatedFiles(taskDir);
+
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [groupExpandedItems, setGroupExpandedItems] = useState<Record<string, string[]>>({});
   const [flatExpandedItems, setFlatExpandedItems] = useState<string[]>([]);
@@ -244,18 +246,17 @@ export const UpdatedFilesSectionComponent = ({
     }
   }, [commitGroups, commitGroups.length]);
 
-  const fetchUpdatedFiles = useCallback(async () => {
-    setIsLoadingUpdated(true);
-    try {
-      const files = await api.getUpdatedFiles(baseDir, taskId);
-      setUpdatedFiles(files);
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error('Failed to fetch updated files:', error);
-    } finally {
-      setIsLoadingUpdated(false);
-    }
-  }, [api, baseDir, taskId]);
+  const fetchUpdatedFiles = useCallback(
+    async (force = false) => {
+      setIsLoadingUpdated(true);
+      try {
+        await fetchTaskUpdatedFiles(api, baseDir, taskId, taskDir, force);
+      } finally {
+        setIsLoadingUpdated(false);
+      }
+    },
+    [api, baseDir, taskId, taskDir],
+  );
 
   useEffect(() => {
     void fetchUpdatedFiles();
@@ -263,17 +264,17 @@ export const UpdatedFilesSectionComponent = ({
 
   useEffect(() => {
     const unsubscribe = api.addUpdatedFilesUpdatedListener(baseDir, taskDir, (data) => {
-      setUpdatedFiles(data.files);
+      setTaskUpdatedFiles(data.taskId ?? taskId, taskDir, data.files);
     });
     return () => {
       unsubscribe();
     };
-  }, [api, baseDir, taskDir]);
+  }, [api, baseDir, taskDir, taskId]);
 
   const handleRefreshUpdatedFiles = useCallback(async () => {
     setIsRefreshingUpdated(true);
     try {
-      await fetchUpdatedFiles();
+      await fetchUpdatedFiles(true);
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Failed to refresh updated files:', error);
@@ -286,7 +287,7 @@ export const UpdatedFilesSectionComponent = ({
     const newMode = isGrouped ? UpdatedFilesGroupMode.Flat : UpdatedFilesGroupMode.Grouped;
     try {
       await saveProjectSettings({ updatedFilesGroupMode: newMode });
-      await fetchUpdatedFiles();
+      await fetchUpdatedFiles(true);
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Failed to update group mode:', error);
@@ -302,7 +303,9 @@ export const UpdatedFilesSectionComponent = ({
     async (filePath: string) => {
       // Optimistically mark the file as tracked; authoritative data arrives via the updatedFilesUpdated event
       const previousFile = updatedFiles.find((file) => normalizePath(file.path) === normalizePath(filePath));
-      setUpdatedFiles((prev) => prev.map((file) => (normalizePath(file.path) === normalizePath(filePath) ? { ...file, isUntracked: false } : file)));
+      updateTaskUpdatedFiles(taskDir, (prev) =>
+        prev.map((file) => (normalizePath(file.path) === normalizePath(filePath) ? { ...file, isUntracked: false } : file)),
+      );
       setAddingFilesToGit((prev) => new Set(prev).add(filePath));
       try {
         await api.addFileToGit(baseDir, taskId, filePath);
@@ -310,7 +313,7 @@ export const UpdatedFilesSectionComponent = ({
         // eslint-disable-next-line no-console
         console.error('Failed to add file to Git:', error);
         if (previousFile) {
-          setUpdatedFiles((prev) => prev.map((file) => (normalizePath(file.path) === normalizePath(filePath) ? previousFile : file)));
+          updateTaskUpdatedFiles(taskDir, (prev) => prev.map((file) => (normalizePath(file.path) === normalizePath(filePath) ? previousFile : file)));
         }
       } finally {
         setAddingFilesToGit((prev) => {
@@ -320,7 +323,7 @@ export const UpdatedFilesSectionComponent = ({
         });
       }
     },
-    [api, baseDir, taskId, updatedFiles],
+    [api, baseDir, taskId, taskDir, updatedFiles],
   );
 
   const handleRevertFile = useCallback((filePath: string) => {

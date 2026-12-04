@@ -6,6 +6,7 @@ import { setMessages, setTodoItems, setAiderModelsData, updateTaskState, unloadT
 import { setProjectTasks, useProjectStore } from '@/stores/projectStore';
 import { useApi } from '@/contexts/ApiContext';
 import { releaseTaskFiles } from '@/stores/taskFilesStore';
+import { releaseTaskGitState } from '@/stores/gitStateStore';
 import { cleanupTaskCache } from '@/stores/extensionUIStore';
 import { cleanupProcessingResponseMessage, useTaskResponseHandlers } from '@/hooks/useTaskResponseHandlers';
 import { useTaskToolHandlers } from '@/hooks/useTaskToolHandlers';
@@ -131,6 +132,7 @@ export const TasksProvider = ({ baseDir, tasks, activeTaskId, showArchived = fal
       if (inactiveTime >= TASK_INACTIVITY_TIMEOUT_MS) {
         unloadTask(taskId);
         releaseTaskFiles(taskId);
+        releaseTaskGitState(taskId);
         cleanupTaskCache(baseDir, taskId);
         cleanupProcessingResponseMessage(taskId);
       }

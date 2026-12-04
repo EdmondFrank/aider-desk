@@ -14,6 +14,7 @@
 - fixed double border shown at the top of the tasks list when there are no pinned tasks
 - added Morse as first-class provider
 - added opening the file editor in a separate window and a Ctrl+N shortcut opening the command palette on the Files tab, restricted to files while the editor is open
+- improved performance when multiple tasks of the same worktree or project are open by sharing git branch, sync status, task git status and updated files state between them
 
 ## [0.94.0]
 

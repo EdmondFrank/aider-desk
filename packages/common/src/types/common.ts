@@ -99,6 +99,7 @@ export interface TaskGitStatus {
 export interface TaskGitStatusUpdatedData {
   baseDir: string;
   taskId: string;
+  taskDir: string;
   status: TaskGitStatus | null;
 }
 

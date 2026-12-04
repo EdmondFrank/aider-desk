@@ -138,6 +138,7 @@ import { execWithShellPath } from '@/utils';
 
 describe('Task - git actions', () => {
   const baseDir = '/test/project';
+  const taskDir = baseDir;
   const worktreePath = '/test/worktrees/task-1';
   const worktreeBranch = 'aider-desk/task/worktree-branch';
   const mockPromptsManager = {
@@ -338,6 +339,7 @@ describe('Task - git actions', () => {
         expect(mockEventManager.sendTaskGitStatusUpdated).toHaveBeenCalledWith(
           baseDir,
           'test-task-id',
+          taskDir,
           expect.objectContaining({ currentBranch: 'main', worktree: undefined }),
         );
       });
@@ -353,6 +355,7 @@ describe('Task - git actions', () => {
         expect(mockEventManager.sendTaskGitStatusUpdated).toHaveBeenCalledWith(
           baseDir,
           'test-task-id',
+          taskDir,
           expect.objectContaining({ currentBranch: 'main', worktree: undefined }),
         );
       });

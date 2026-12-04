@@ -407,6 +407,8 @@ export interface UIComponentProps {
   icons: Record<string, unknown>;
   libraries: Record<string, Record<string, unknown>>;
   activateTask?: (taskId: string) => void;
+  /** Opens a file in the built-in file editor. Provided by the renderer host; may be undefined in other hosts. */
+  openFileInEditor?: (path: string) => void;
 }
 
 /**

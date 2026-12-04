@@ -2044,6 +2044,7 @@
     "commit": "Commit unstaged changes to the repo",
     "context": "Switch to context mode. Ask for changes and Aider will add relevant files to the context",
     "compact": "Summarize the conversation",
+    "smart-compact": "Compacts the conversation deterministically using rule-based passes, without an LLM: summarizes tool results, file reads and edits to free up context space",
     "copy-context": "Copy the current chat context as markdown, suitable to paste into a web UI",
     "drop": "Remove files from the context to free up context space",
     "edit-last": "Edits the last user message",

@@ -623,6 +623,7 @@
     "lmstudio": "LM Studio",
     "litellm": "LiteLLM",
     "llmapi": "API LLM",
+    "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
     "neuralwatt": "Neuralwatt",
@@ -1062,7 +1063,10 @@
     },
     "common": {
       "showSecrets": "Mostra i segreti",
-      "learnMore": "Scopri di più"
+      "learnMore": "Scopri di più",
+      "scopeGlobal": "Globale",
+      "previousContext": "Contesto precedente",
+      "nextContext": "Contesto successivo"
     },
     "notificationsEnabled": "Notifiche abilitate",
     "zoom": "Livello di zoom",
@@ -1209,6 +1213,10 @@
       "viewMode": "Modalità di visualizzazione messaggi",
       "viewModeFull": "Completa",
       "viewModeCompact": "Compatto",
+      "viewModeZen": "Zen",
+      "style": "Stile dei messaggi",
+      "styleFull": "Completo",
+      "styleClean": "Pulito",
       "fullMessageRendering": "Utilizza il rendering completo dei messaggi (Legacy)",
       "fullMessageRenderingTooltip": "Renderizza tutti i messaggi nel DOM senza virtualizzazione. Potrebbe impattare le prestazioni con cronologie di conversazione lunghe.",
       "messageMap": "Mostra mappa dei messaggi"
@@ -1285,6 +1293,23 @@
     "cancelEdit": "Annulla",
     "group": "Raggruppa",
     "scrollToBottom": "Scorri in fondo",
+    "zenActivity": "Attività",
+    "zenActivityRunning": "In esecuzione…",
+    "zenActivitySteps_one": "{{count}} passaggio",
+    "zenActivitySteps_other": "{{count}} passaggi",
+    "zenActivityEdited_one": "{{count}} file modificato",
+    "zenActivityEdited_other": "{{count}} file modificati",
+    "zenActivityThinking": "Pensiero",
+    "zenRunningThinking": "Pensiero...",
+    "zenRunningReading": "Lettura di {{target}}...",
+    "zenRunningEditing": "Modifica di {{target}}...",
+    "zenRunningWriting": "Scrittura di {{target}}...",
+    "zenRunningRunning": "Esecuzione di {{target}}...",
+    "zenRunningCommand": "Esecuzione comando per {{target}}...",
+    "zenRunningSearching": "Ricerca di {{target}}...",
+    "zenRunningFinding": "Individuazione di {{target}}...",
+    "zenRunningFetching": "Recupero di {{target}}...",
+    "zenRunningTool": "{{target}}...",
     "previousUserMessage": "Messaggio utente precedente",
     "nextUserMessage": "Messaggio utente successivo",
     "map": {
@@ -1944,7 +1969,8 @@
     "tools": "Strumenti",
     "model": "Modello",
     "selectProfile": "Seleziona...",
-    "useAsProjectDefault": "Usa come predefinito per il progetto"
+    "useAsProjectDefault": "Usa come predefinito per il progetto",
+    "infoTooltip": "Gli agenti controllano quale modello e quali strumenti l'IA utilizza per le tue attività: passa da uno all'altro o impostane uno come predefinito del progetto. Puoi anche chiedere direttamente all'IA di creare un nuovo profilo agente."
   },
   "projectBar": {
     "editFormatTooltip": "Questo è il formato utilizzato per la modifica del codice. Modificarlo potrebbe far sì che il modello non si comporti come previsto.",
@@ -2014,6 +2040,7 @@
     "commit": "Effettua il commit delle modifiche non tracciate nel repository",
     "context": "Passa alla modalità contesto. Richiedi modifiche e Aider aggiungerà i file pertinenti al contesto",
     "compact": "Riassumi la conversazione",
+    "smart-compact": "Compatta la conversazione in modo deterministico tramite passaggi basati su regole, senza LLM: riassume risultati degli strumenti, letture e modifiche dei file per liberare spazio di contesto",
     "copy-context": "Copia il contesto della chat corrente in formato markdown, adatto per incollarlo in un'interfaccia web",
     "drop": "Rimuovi i file dal contesto per liberare spazio di contesto",
     "edit-last": "Modifica l'ultimo messaggio dell'utente",
@@ -2455,5 +2482,9 @@
       "noOutput": "Non è stato conservato nessun altro risultato."
     },
     "missingProfile": "Impossibile ripristinare il compito: il profilo dell'agente non è disponibile."
+  },
+  "atlasCloud": {
+    "getApiKeyLink": "Ottieni chiave API Atlas Cloud",
+    "apiKey": "Chiave API"
   }
 }

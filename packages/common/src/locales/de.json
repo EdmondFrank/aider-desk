@@ -623,6 +623,7 @@
     "lmstudio": "LM Studio",
     "litellm": "LiteLLM",
     "llmapi": "LLM API",
+    "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
     "neuralwatt": "Neuralwatt",
@@ -823,8 +824,12 @@
     },
     "startup": {
       "title": "Start",
+      "taskMode": "Beim Start",
+      "recovery": "Wiederherstellung",
       "emptyTask": "Mit leerer Aufgabe starten",
-      "lastTask": "Letzte Aufgabe laden"
+      "lastTask": "Letzte Aufgabe laden",
+      "resumeAgentAfterRestart": "Unterbrochenen Agenten nach Neustart fortsetzen",
+      "resumeAgentAfterRestartTooltip": "Wenn aktiviert, wird ein Agentenlauf, der durch Schließen oder Absturz der App unterbrochen wurde, beim nächsten Öffnen des Projekts automatisch fortgesetzt. Wiedergabesichere Tools können erneut ausgeführt werden; Tools mit Seiteneffekten werden nicht wiederholt. Bei Deaktivierung bleiben unterbrochene Läufe unverändert."
     },
     "tasks": {
       "title": "Aufgaben",
@@ -1058,7 +1063,10 @@
     },
     "common": {
       "showSecrets": "Geheimnisse anzeigen",
-      "learnMore": "Mehr erfahren"
+      "learnMore": "Mehr erfahren",
+      "scopeGlobal": "Global",
+      "previousContext": "Vorheriger Kontext",
+      "nextContext": "Nächster Kontext"
     },
     "notificationsEnabled": "Benachrichtigungen aktiviert",
     "zoom": "Zoomstufe",
@@ -1620,6 +1628,18 @@
       "never": "Nie",
       "always": "Immer",
       "ask": "Fragen"
+    },
+    "recovery": {
+      "forget": "Unvollständige verwerfen",
+      "safe": "Sicher wiederholen",
+      "notify": "Unterbrochene benachrichtigen",
+      "label": "Wiederherstellungsmodus",
+      "description": "Steuert, wie nicht abgeschlossene Tool-Aufrufe behandelt werden, wenn eine Aufgabe nach einer unerwarteten Unterbrechung fortgesetzt wird, z. B. nach einem Absturz der App.",
+      "descriptions": {
+        "forget": "Nicht abgeschlossene Aufrufe verwerfen, wenn die Aufgabe fortgesetzt wird.",
+        "safe": "Nicht abgeschlossene Aufrufe beim Fortsetzen erneut ausführen. Das Tool muss Wiederholungen tolerieren.",
+        "notify": "Ein unbekanntes Ergebnis melden, damit das Modell vor dem erneuten Versuch den Zustand prüft."
+      }
     }
   },
   "autocompletion": {
@@ -1668,6 +1688,11 @@
     "answer": "ANTWORT"
   },
   "toolMessage": {
+    "truncatedResult": {
+      "notice": "Tool-Ergebnis gekürzt. Nur eine Vorschau ist verfügbar.",
+      "originalLength": "Ursprüngliches Ergebnis: {{length}} Zeichen",
+      "unavailable": "Das Ergebnis konnte nicht serialisiert werden; keine Vorschau verfügbar."
+    },
     "toolLabel": "{{server}}: {{tool}}",
     "arguments": "Argumente:",
     "executing": "Werkzeug wird ausgeführt...",
@@ -1944,7 +1969,8 @@
     "tools": "Werkzeuge",
     "model": "Modell",
     "selectProfile": "Auswählen...",
-    "useAsProjectDefault": "Als Projektstandard verwenden"
+    "useAsProjectDefault": "Als Projektstandard verwenden",
+    "infoTooltip": "Agenten steuern, welches Modell und welche Tools die KI für Ihre Aufgaben verwendet – wechseln Sie zwischen ihnen oder legen Sie eines als Projektstandard fest. Sie können die KI auch direkt bitten, ein neues Agentenprofil für Sie zu erstellen."
   },
   "projectBar": {
     "editFormatTooltip": "Dies ist das Format, das zum Bearbeiten von Code verwendet wird. Eine Änderung kann dazu führen, dass das Modell nicht wie erwartet funktioniert.",
@@ -2014,6 +2040,7 @@
     "commit": "Nicht gestagete Änderungen im Repo committen",
     "context": "In den Kontext-Modus wechseln. Fordern Sie Änderungen an, und Aider fügt relevante Dateien zum Kontext hinzu",
     "compact": "Die Konversation zusammenfassen",
+    "smart-compact": "Komprimiert die Konversation deterministisch über regelbasierte Durchläufe, ohne ein LLM: fasst Werkzeugergebnisse, Datei-Lese- und Bearbeitungsvorgänge zusammen, um Kontextplatz freizugeben",
     "copy-context": "Den aktuellen Chat-Kontext als Markdown kopieren, geeignet zum Einfügen in eine Web-UI",
     "drop": "Dateien aus dem Kontext entfernen, um Kontextplatz freizugeben",
     "edit-last": "Bearbeitet die letzte Benutzernachricht",
@@ -2432,5 +2459,32 @@
     "actionNotAvailableInWorktree": "Diese Aktion ist im Worktree-Modus nicht verfügbar",
     "updateFromRemote": "Von '{{upstream}}' aktualisieren",
     "branchUpdated": "Zweig '{{branch}}' vom Remote aktualisiert"
+  },
+  "atlasCloud": {
+    "getApiKeyLink": "Atlas Cloud API-Schlüssel erhalten",
+    "apiKey": "API-Schlüssel"
+  },
+  "durability": {
+    "notices": {
+      "interrupted": "Die Tool-Ausführung wurde unterbrochen. Ihr Ergebnis ist unbekannt. Prüfen Sie den Zustand, bevor Sie es erneut versuchen.",
+      "finalizationInterrupted": "Die Tool-Ausführung wurde abgeschlossen, aber ihre finalisierte Ausgabe ist nicht verfügbar. Wiederholen Sie sie nicht nur, um die Ausgabe wiederherzustellen.",
+      "unavailable": "Das unterbrochene Tool ist nicht mehr verfügbar oder nicht mehr erlaubt.",
+      "argumentsChanged": "Die Wiederherstellung wurde gestoppt, da sich die Tool-Argumente geändert haben oder die Validierung fehlgeschlagen ist.",
+      "ownerChanged": "Die Wiederherstellung wurde gestoppt, da sich der Besitzer des Tools geändert hat.",
+      "identityConflict": "Ausführung verweigert: Diese Aufruf-Identität gehört zu einem anderen Vorgang."
+    },
+    "labels": {
+      "interrupted": "Unterbrochen",
+      "finalizationInterrupted": "Finalisierung unterbrochen",
+      "unavailable": "Nicht verfügbar",
+      "argumentsChanged": "Argumente geändert",
+      "ownerChanged": "Besitzer geändert",
+      "identityConflict": "Identitätskonflikt"
+    },
+    "recovery": {
+      "detailsTitle": "Bewahrte Ausgabe",
+      "noOutput": "Es wurde keine zusätzliche Ausgabe bewahrt."
+    },
+    "missingProfile": "Aufgabe kann nicht wiederhergestellt werden: Agentenprofil ist nicht verfügbar."
   }
 }

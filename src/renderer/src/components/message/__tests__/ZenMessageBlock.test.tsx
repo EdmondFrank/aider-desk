@@ -182,11 +182,17 @@ describe('Zen messages and independent styling', () => {
     expect(screen.getByText(tool.content)).toBeVisible();
   });
 
-  it('keeps failed tools visible without opening activity', () => {
+  it('keeps failed tools inside activity until expanded', () => {
     const failed = { ...tool, content: '{"exitCode":1,"stderr":"Failure"}' };
     render(<MessageBlockWrapper {...props} message={zenGroup([response, failed])} />);
+    expect(screen.queryByText(failed.content)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /zenActivitySteps/ }));
     expect(screen.getByText(failed.content)).toBeVisible();
     expect(screen.queryByText('Hidden reasoning')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /zenActivitySteps/ }));
+    expect(screen.queryByText(failed.content)).not.toBeInTheDocument();
   });
 
   it('forwards actions to original message IDs, and disables removal during generation', () => {

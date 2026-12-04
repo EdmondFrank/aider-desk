@@ -23,6 +23,15 @@ Use the **Command Palette** hotkey — `Ctrl+Shift+P` (macOS: `Cmd+Shift+P`) by 
 | **Tasks** | Switch between tasks of the active project (archived tasks hidden by default) |
 | **Projects** | Jump to another open project |
 
+## Message Display
+
+Use **Actions** to select a message view mode (**Full**, **Compact**, or **Zen**) or message style (**Full** or **Clean**). These are the same preferences as in General Settings and apply across tasks.
+
+- **Cycle Message View Mode:** `Ctrl+Alt+V` (macOS: `Cmd+Option+V`) cycles Full → Compact → Zen → Full.
+- **Toggle Message Style:** `Ctrl+Alt+S` (macOS: `Cmd+Option+S`) switches between Full and Clean.
+
+Rebind or clear these shortcuts under **Settings > Hotkeys**.
+
 ## Tips
 
 - Results are **fuzzy-matched** — type a few distinctive characters instead of full names

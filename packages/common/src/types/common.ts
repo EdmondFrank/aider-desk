@@ -734,6 +734,8 @@ export interface HotkeyConfig {
     focusPrompt: string;
     newTask: string;
     closeTask: string;
+    cycleMessageViewMode?: string;
+    toggleMessageStyle?: string;
   };
   gitHotkeys: {
     pull: string;

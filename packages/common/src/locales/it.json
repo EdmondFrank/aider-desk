@@ -49,6 +49,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "Visualizzazione messaggi: Completa",
+    "messageViewModeCompact": "Visualizzazione messaggi: Compatta",
+    "messageViewModeZen": "Visualizzazione messaggi: Zen",
+    "messageStyleFull": "Stile dei messaggi: Completo",
+    "messageStyleClean": "Stile dei messaggi: Essenziale",
+    "cycleMessageViewMode": "Scorri le modalità di visualizzazione dei messaggi",
+    "toggleMessageStyle": "Cambia lo stile dei messaggi",
     "openModelSelector": "Apri selettore modello",
     "changeAgentProfile": "Cambia profilo agente",
     "setAutonomyMode": "Cambia modalità autonomia",

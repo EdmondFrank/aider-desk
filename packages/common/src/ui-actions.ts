@@ -29,6 +29,15 @@ export const UI_ACTIONS = [
   { id: 'task.showArchived', labelKey: 'uiActions.showArchivedTasks' },
   { id: 'task.hideArchived', labelKey: 'uiActions.hideArchivedTasks' },
 
+  // Message display
+  { id: 'view.messageViewMode.full', labelKey: 'uiActions.messageViewModeFull' },
+  { id: 'view.messageViewMode.compact', labelKey: 'uiActions.messageViewModeCompact' },
+  { id: 'view.messageViewMode.zen', labelKey: 'uiActions.messageViewModeZen' },
+  { id: 'view.messageStyle.full', labelKey: 'uiActions.messageStyleFull' },
+  { id: 'view.messageStyle.clean', labelKey: 'uiActions.messageStyleClean' },
+  { id: 'view.messageViewMode.cycle', labelKey: 'uiActions.cycleMessageViewMode' },
+  { id: 'view.messageStyle.toggle', labelKey: 'uiActions.toggleMessageStyle' },
+
   // Task
   { id: 'task.new', labelKey: 'uiActions.createNewTask' },
   { id: 'task.newSubtask', labelKey: 'uiActions.createNewSubtask' },

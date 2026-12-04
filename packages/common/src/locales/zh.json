@@ -49,6 +49,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "消息视图模式：完整",
+    "messageViewModeCompact": "消息视图模式：紧凑",
+    "messageViewModeZen": "消息视图模式：禅模式",
+    "messageStyleFull": "消息样式：完整",
+    "messageStyleClean": "消息样式：简洁",
+    "cycleMessageViewMode": "循环切换消息视图模式",
+    "toggleMessageStyle": "切换消息样式",
     "openModelSelector": "打开模型选择器",
     "changeAgentProfile": "更改代理配置",
     "setAutonomyMode": "切换自主模式",

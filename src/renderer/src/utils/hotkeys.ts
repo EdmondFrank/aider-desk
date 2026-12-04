@@ -1,6 +1,6 @@
 import { HotkeyConfig } from '@common/types';
 
-export const DEFAULT_HOTKEY_CONFIG: HotkeyConfig = {
+export const DEFAULT_HOTKEY_CONFIG = {
   projectHotkeys: {
     closeProject: 'mod+w',
     newProject: 'mod+t',
@@ -33,6 +33,8 @@ export const DEFAULT_HOTKEY_CONFIG: HotkeyConfig = {
     focusPrompt: 'mod+l',
     newTask: 'mod+shift+t',
     closeTask: 'mod+shift+w',
+    cycleMessageViewMode: 'mod+alt+v',
+    toggleMessageStyle: 'mod+alt+s',
   },
   gitHotkeys: {
     pull: 'mod+shift+u',
@@ -52,7 +54,7 @@ export const DEFAULT_HOTKEY_CONFIG: HotkeyConfig = {
     browseFolder: 'mod+b',
     commandPalette: 'mod+shift+p',
   },
-};
+} satisfies HotkeyConfig;
 
 export const getHotkeys = (config?: HotkeyConfig) => {
   const mergedConfig: HotkeyConfig = {
@@ -118,6 +120,8 @@ export const getHotkeys = (config?: HotkeyConfig) => {
       FOCUS_PROMPT: tk.focusPrompt || tkDef.focusPrompt,
       NEW_TASK: tk.newTask || tkDef.newTask,
       CLOSE_TASK: tk.closeTask || tkDef.closeTask,
+      CYCLE_MESSAGE_VIEW_MODE: tk.cycleMessageViewMode ?? tkDef.cycleMessageViewMode,
+      TOGGLE_MESSAGE_STYLE: tk.toggleMessageStyle ?? tkDef.toggleMessageStyle,
     },
     GIT_HOTKEYS: {
       PULL: gh.pull || ghDef.pull,

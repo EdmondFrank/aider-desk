@@ -7,6 +7,7 @@
 - reduced extension UI requests when opening tasks by loading task-view components together
 - added Zen view mode showing condensed assistant activity
 - added clean message style option for a minimal look
+- added command palette actions and rebindable shortcuts for message display, with notifications showing the new mode or style
 
 ## [0.94.0]
 

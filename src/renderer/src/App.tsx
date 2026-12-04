@@ -29,6 +29,7 @@ import { ReadonlyApp } from '@/pages/ReadonlyApp';
 import { loadBrowserBootstrap } from '@/api/readonly-browser-api';
 import { CommandPalette } from '@/components/common/CommandPalette';
 import { useCommandPaletteHotkeys } from '@/hooks/useCommandPaletteHotkeys';
+import { useMessageDisplayActions } from '@/hooks/useMessageDisplayActions';
 import { usePaletteCommands } from '@/hooks/usePaletteCommands';
 import { finishStartup } from '@/utils/startup';
 
@@ -141,14 +142,19 @@ const AnimatedRoutes = () => {
   );
 };
 
-const AppContent = () => {
+const PaletteActionHandlers = () => {
   useCommandPaletteHotkeys();
   usePaletteCommands();
+  useMessageDisplayActions();
+  return null;
+};
 
+const AppContent = () => {
   return (
     <Router useTransitions={false}>
       <TooltipProvider>
         <ApiProvider>
+          <PaletteActionHandlers />
           <IconContext.Provider value={ICON_CONTEXT_DEFAULT_VALUE}>
             <ModelProviderProvider>
               <SettingsInitializer />

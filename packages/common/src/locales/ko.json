@@ -49,6 +49,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "메시지 보기 모드: 전체",
+    "messageViewModeCompact": "메시지 보기 모드: 간략히",
+    "messageViewModeZen": "메시지 보기 모드: 젠",
+    "messageStyleFull": "메시지 스타일: 전체",
+    "messageStyleClean": "메시지 스타일: 깔끔하게",
+    "cycleMessageViewMode": "메시지 보기 모드 순환",
+    "toggleMessageStyle": "메시지 스타일 전환",
     "openModelSelector": "모델 선택기 열기",
     "changeAgentProfile": "에이전트 프로필 변경",
     "setAutonomyMode": "자율 모드 전환",

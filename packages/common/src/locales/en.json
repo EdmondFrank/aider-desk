@@ -49,6 +49,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "Message View Mode: Full",
+    "messageViewModeCompact": "Message View Mode: Compact",
+    "messageViewModeZen": "Message View Mode: Zen",
+    "messageStyleFull": "Message Style: Full",
+    "messageStyleClean": "Message Style: Clean",
+    "cycleMessageViewMode": "Cycle Message View Mode",
+    "toggleMessageStyle": "Toggle Message Style",
     "openModelSelector": "Open Model Selector",
     "changeAgentProfile": "Change Agent Profile",
     "setAutonomyMode": "Switch autonomy mode",

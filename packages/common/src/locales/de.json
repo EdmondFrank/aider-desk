@@ -49,6 +49,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "Nachrichtenansicht: Vollständig",
+    "messageViewModeCompact": "Nachrichtenansicht: Kompakt",
+    "messageViewModeZen": "Nachrichtenansicht: Zen",
+    "messageStyleFull": "Nachrichtenstil: Vollständig",
+    "messageStyleClean": "Nachrichtenstil: Schlicht",
+    "cycleMessageViewMode": "Nachrichtenansicht durchschalten",
+    "toggleMessageStyle": "Nachrichtenstil umschalten",
     "openModelSelector": "Modellauswahl öffnen",
     "changeAgentProfile": "Agent-Profil ändern",
     "setAutonomyMode": "Autonomiemodus wechseln",

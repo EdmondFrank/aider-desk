@@ -49,6 +49,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "Режим отображения сообщений: полный",
+    "messageViewModeCompact": "Режим отображения сообщений: компактный",
+    "messageViewModeZen": "Режим отображения сообщений: дзен",
+    "messageStyleFull": "Стиль сообщений: полный",
+    "messageStyleClean": "Стиль сообщений: минималистичный",
+    "cycleMessageViewMode": "Переключить режим отображения сообщений по кругу",
+    "toggleMessageStyle": "Переключить стиль сообщений",
     "openModelSelector": "Открыть выбор модели",
     "changeAgentProfile": "Сменить профиль агента",
     "setAutonomyMode": "Переключить режим автономности",

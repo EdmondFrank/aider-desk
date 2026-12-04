@@ -1,0 +1,8 @@
+{
+  "name": "aiderdesk-scratches-extension",
+  "version": "1.0.0",
+  "description": "JetBrains-style scratch files: create via shortcut, open and delete from the workspace sidebar",
+  "main": "index.ts",
+  "author": "AiderDesk",
+  "license": "MIT"
+}

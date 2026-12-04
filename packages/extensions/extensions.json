@@ -740,6 +740,17 @@
       "installCount": 37
     },
     {
+      "id": "scratches",
+      "name": "Scratches",
+      "description": "JetBrains-style scratch files: create with Ctrl+Shift+Alt+Insert via a searchable language selector, open and delete from the workspace sidebar; stored per project in .aider-desk/scratches/",
+      "folder": "scratches",
+      "type": "folder",
+      "hasDependencies": false,
+      "capabilities": [
+        "ui"
+      ]
+    },
+    {
       "id": "model-fallback",
       "name": "Model Fallback",
       "description": "Continue the current agent run with a secondary model after quota or rate-limit errors",

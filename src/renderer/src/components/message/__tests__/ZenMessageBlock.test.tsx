@@ -7,6 +7,8 @@ import { MessageBlockWrapper } from '../MessageBlockWrapper';
 import { groupZenMessages } from '../zenMessages';
 import { groupAssistantMessages } from '../utils';
 
+import { useMessageExpansionStore } from '@/stores/messageExpansionStore';
+
 const settings = vi.hoisted(() => ({ messageStyle: undefined as string | undefined }));
 
 vi.mock('@/stores/settingsStore', () => ({
@@ -58,6 +60,7 @@ const zenGroup = (children: Message[]) => groupZenMessages(children)[0];
 describe('Zen messages and independent styling', () => {
   beforeEach(() => {
     settings.messageStyle = undefined;
+    useMessageExpansionStore.setState({ expandedGroups: new Set() });
   });
 
   it('shows text immediately and expands reasoning and tools on demand', () => {
@@ -118,6 +121,41 @@ describe('Zen messages and independent styling', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
     expect(screen.queryByText(tool.content)).not.toBeInTheDocument();
+  });
+
+  it('preserves expanded activity across unmounts and remembers explicit collapse', () => {
+    const message = zenGroup([response, tool]);
+    const first = render(<MessageBlockWrapper {...props} message={message} />);
+    fireEvent.click(screen.getByRole('button', { name: /zenActivitySteps/ }));
+    first.unmount();
+
+    const second = render(<MessageBlockWrapper {...props} message={message} />);
+    expect(screen.getByRole('button', { name: /zenActivitySteps/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(tool.content)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+    second.unmount();
+
+    render(<MessageBlockWrapper {...props} message={message} />);
+    expect(screen.getByRole('button', { name: /zenActivitySteps/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(tool.content)).not.toBeInTheDocument();
+  });
+
+  it('isolates activity expansion by project, task and group when items are reused', () => {
+    const message = zenGroup([response, tool]);
+    const { rerender } = render(<MessageBlockWrapper {...props} message={message} />);
+    fireEvent.click(screen.getByRole('button', { name: /zenActivitySteps/ }));
+
+    rerender(<MessageBlockWrapper {...props} taskId="other-task" message={message} />);
+    expect(screen.getByRole('button', { name: /zenActivitySteps/ })).toHaveAttribute('aria-expanded', 'false');
+
+    rerender(<MessageBlockWrapper {...props} baseDir="/other-project" message={message} />);
+    expect(screen.getByRole('button', { name: /zenActivitySteps/ })).toHaveAttribute('aria-expanded', 'false');
+
+    rerender(<MessageBlockWrapper {...props} message={{ ...message, id: 'other-group' }} />);
+    expect(screen.getByRole('button', { name: /zenActivitySteps/ })).toHaveAttribute('aria-expanded', 'false');
+
+    rerender(<MessageBlockWrapper {...props} message={message} />);
+    expect(screen.getByRole('button', { name: /zenActivitySteps/ })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('does not leak reasoning-only content into the conversation', () => {

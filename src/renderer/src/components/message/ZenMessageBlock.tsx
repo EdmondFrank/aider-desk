@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { CgSpinner } from 'react-icons/cg';
@@ -10,6 +10,7 @@ import { getZenCurrentActivity, isZenActivityRunning, splitZenResponse, summariz
 
 import { Accordion } from '@/components/common/Accordion';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { useMessageExpansionStore } from '@/stores/messageExpansionStore';
 
 type ZenActivityEntry =
   | { kind: 'reasoning'; id: string; content: string; running: boolean }
@@ -32,7 +33,10 @@ type Props = {
 
 export const ZenMessageBlock = ({ message, ...messageProps }: Props) => {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const expansionKey = JSON.stringify([messageProps.baseDir, messageProps.taskId, message.id]);
+  const isOpen = useMessageExpansionStore((state) => state.expandedGroups.has(expansionKey));
+  const setExpanded = useMessageExpansionStore((state) => state.setExpanded);
+  const setIsOpen = useCallback((open: boolean) => setExpanded(expansionKey, open), [expansionKey, setExpanded]);
   const currentActivity = getZenCurrentActivity(message.children, !!messageProps.inProgress);
   const running = !!currentActivity || message.children.some(isZenActivityRunning);
 

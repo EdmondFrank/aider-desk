@@ -493,6 +493,10 @@
     "getApiKeyLink": "Mistral-API-Schlüssel abrufen",
     "apiKey": "API-Schlüssel"
   },
+  "morse": {
+    "getApiKeyLink": "Morse-API-Schlüssel abrufen",
+    "apiKey": "API-Schlüssel"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Kimi Coding Plan API-Schlüssel abrufen",
     "apiKey": "API-Schlüssel"
@@ -626,6 +630,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",

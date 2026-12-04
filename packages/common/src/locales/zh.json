@@ -551,6 +551,10 @@
     "getApiKeyLink": "获取 Mistral API 密钥",
     "apiKey": "API 密钥"
   },
+  "morse": {
+    "getApiKeyLink": "获取 Morse API 密钥",
+    "apiKey": "API 密钥"
+  },
   "kimiPlan": {
     "getApiKeyLink": "获取 Kimi Coding Plan API 密钥",
     "apiKey": "API 密钥"
@@ -634,6 +638,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "Minimax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",

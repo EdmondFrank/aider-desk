@@ -497,6 +497,10 @@
     "getApiKeyLink": "Получить API-ключ Mistral",
     "apiKey": "API-ключ"
   },
+  "morse": {
+    "getApiKeyLink": "Получить API-ключ Morse",
+    "apiKey": "API-ключ"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Получить API-ключ Kimi Coding Plan",
     "apiKey": "API-ключ"
@@ -634,6 +638,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "ollama": "Ollama",
     "openai": "OpenAI",
     "opencode": "OpenCode ZEN",

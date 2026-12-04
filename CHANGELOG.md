@@ -12,6 +12,7 @@
 - added files outside the project to file autocompletion when they are added to context
 - added Spanish locale
 - fixed double border shown at the top of the tasks list when there are no pinned tasks
+- added Morse as first-class provider
 
 ## [0.94.0]
 

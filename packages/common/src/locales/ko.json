@@ -497,6 +497,10 @@
     "getApiKeyLink": "Mistral API 키 받기",
     "apiKey": "API 키"
   },
+  "morse": {
+    "getApiKeyLink": "Morse API 키 받기",
+    "apiKey": "API 키"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Kimi Coding Plan API 키 받기",
     "apiKey": "API 키"
@@ -634,6 +638,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",

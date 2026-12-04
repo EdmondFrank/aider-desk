@@ -493,6 +493,10 @@
     "getApiKeyLink": "Get Mistral API key",
     "apiKey": "API Key"
   },
+  "morse": {
+    "getApiKeyLink": "Get Morse API key",
+    "apiKey": "API Key"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Get Kimi Coding Plan API Key",
     "apiKey": "API Key"
@@ -630,6 +634,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",

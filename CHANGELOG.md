@@ -8,6 +8,7 @@
 - added Zen view mode showing condensed assistant activity
 - added clean message style option for a minimal look
 - added command palette actions and rebindable shortcuts for message view mode and style
+- fixed dollar amounts like "$500 at $1k" being rendered as broken math formulas while keeping single-dollar LaTeX inline math working
 
 ## [0.94.0]
 

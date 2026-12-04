@@ -5,20 +5,25 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 
+import { upgradeInlineMath } from './inline-math';
 import { MarkdownLink } from './MarkdownLink';
 import { MarkdownImage } from './MarkdownImage';
 import { messageUrlTransform } from './markdown-url';
 
+import type { PluggableList } from 'unified';
+
 import { CodeInline } from '@/components/common/CodeInline';
 import { MermaidDiagram } from '@/components/common/MermaidDiagram';
 
-export const REMARK_PLUGINS = [remarkGfm, remarkMath];
-export const REHYPE_PLUGINS = [rehypeKatex];
-export const BASE_REMARK_PLUGINS: typeof REMARK_PLUGINS = [remarkGfm];
-export const EMPTY_REHYPE_PLUGINS: typeof REHYPE_PLUGINS = [];
+export const REMARK_PLUGINS: PluggableList = [remarkGfm, [remarkMath, { singleDollarTextMath: false }]];
+export const REHYPE_PLUGINS: PluggableList = [rehypeKatex];
+export const BASE_REMARK_PLUGINS: PluggableList = [remarkGfm];
+export const EMPTY_REHYPE_PLUGINS: PluggableList = [];
 
-export const getMarkdownPlugins = (content: string): { remarkPlugins: typeof REMARK_PLUGINS; rehypePlugins: typeof REHYPE_PLUGINS } => {
-  const hasMath = content.includes('$');
+const MATH_HINT_REGEX = /\$\$|\\\(|\\\[|\\\]/;
+
+export const getMarkdownPlugins = (content: string): { remarkPlugins: PluggableList; rehypePlugins: PluggableList } => {
+  const hasMath = MATH_HINT_REGEX.test(content);
   return {
     remarkPlugins: hasMath ? REMARK_PLUGINS : BASE_REMARK_PLUGINS,
     rehypePlugins: hasMath ? REHYPE_PLUGINS : EMPTY_REHYPE_PLUGINS,
@@ -108,7 +113,8 @@ type Props = {
 };
 
 const MarkdownBlockInner = ({ content, baseDir, taskId }: Props) => {
-  const { remarkPlugins, rehypePlugins } = getMarkdownPlugins(content);
+  const upgradedContent = upgradeInlineMath(content);
+  const { remarkPlugins, rehypePlugins } = getMarkdownPlugins(upgradedContent);
   return (
     <ReactMarkdown
       urlTransform={messageUrlTransform}
@@ -116,7 +122,7 @@ const MarkdownBlockInner = ({ content, baseDir, taskId }: Props) => {
       rehypePlugins={rehypePlugins}
       components={getMarkdownComponents(baseDir, taskId)}
     >
-      {content}
+      {upgradedContent}
     </ReactMarkdown>
   );
 };

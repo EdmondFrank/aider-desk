@@ -68,6 +68,13 @@ describe('LaTeX rendering in messages', () => {
     expect(container).toHaveTextContent('The price is $5.00, not $10.00. A single price is $20.');
   });
 
+  it('treats single-dollar spans as plain text, not formulas', () => {
+    const { container } = renderMessage('Bonuses ($500 at $1k first invoice, $3,500 at $10k/mo) cost $1,000+/month.');
+
+    expect(container.querySelector('.katex')).not.toBeInTheDocument();
+    expect(container).toHaveTextContent('Bonuses ($500 at $1k first invoice, $3,500 at $10k/mo) cost $1,000+/month.');
+  });
+
   it('does not allow trusted HTML commands in formulas', () => {
     const { container } = renderMessage('$\\href{javascript:alert(1)}{click}$');
 

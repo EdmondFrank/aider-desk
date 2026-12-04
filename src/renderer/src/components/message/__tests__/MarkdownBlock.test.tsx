@@ -146,8 +146,8 @@ describe('streaming updates inside an active MarkdownBlock', () => {
 });
 
 describe('getMarkdownPlugins', () => {
-  it('returns base plugins without katex for blocks without $', () => {
-    const plugins = getMarkdownPlugins('Plain prose with **formatting**');
+  it('returns base plugins without katex for blocks without math delimiters', () => {
+    const plugins = getMarkdownPlugins('Plain prose with **formatting** and a price of $5');
 
     expect(plugins.remarkPlugins).toBe(BASE_REMARK_PLUGINS);
     expect(plugins.rehypePlugins).toBe(EMPTY_REHYPE_PLUGINS);
@@ -155,20 +155,20 @@ describe('getMarkdownPlugins', () => {
     expect(plugins.rehypePlugins).toHaveLength(0);
   });
 
-  it('returns full math plugins for any block containing $', () => {
-    const plugins = getMarkdownPlugins('Inline $x^2$ and a price of $5');
-
-    expect(plugins.remarkPlugins).toBe(REMARK_PLUGINS);
-    expect(plugins.rehypePlugins).toBe(REHYPE_PLUGINS);
-    expect(plugins.remarkPlugins).toHaveLength(2);
-    expect(plugins.rehypePlugins).toHaveLength(1);
+  it('returns full math plugins for blocks containing math delimiters', () => {
+    expect(getMarkdownPlugins('Block $$x^2$$').remarkPlugins).toBe(REMARK_PLUGINS);
+    expect(getMarkdownPlugins('Inline \\(x^2\\) formula').remarkPlugins).toBe(REMARK_PLUGINS);
+    expect(getMarkdownPlugins('Block \\[x^2\\] formula').remarkPlugins).toBe(REMARK_PLUGINS);
+    expect(getMarkdownPlugins('$$x^2$$').rehypePlugins).toBe(REHYPE_PLUGINS);
+    expect(getMarkdownPlugins('Inline \\(x^2\\) formula').rehypePlugins).toBe(REHYPE_PLUGINS);
+    expect(getMarkdownPlugins('Block \\[x^2\\] formula').rehypePlugins).toBe(REHYPE_PLUGINS);
   });
 
   it('always returns the same static array references', () => {
     expect(getMarkdownPlugins('first').remarkPlugins).toBe(getMarkdownPlugins('second').remarkPlugins);
     expect(getMarkdownPlugins('first').rehypePlugins).toBe(getMarkdownPlugins('second').rehypePlugins);
-    expect(getMarkdownPlugins('$a').remarkPlugins).toBe(getMarkdownPlugins('$b').remarkPlugins);
-    expect(getMarkdownPlugins('$a').rehypePlugins).toBe(getMarkdownPlugins('$b').rehypePlugins);
+    expect(getMarkdownPlugins('$$a').remarkPlugins).toBe(getMarkdownPlugins('$$b').remarkPlugins);
+    expect(getMarkdownPlugins('$$a').rehypePlugins).toBe(getMarkdownPlugins('$$b').rehypePlugins);
   });
 });
 
@@ -199,6 +199,20 @@ describe('plugin selection rendering', () => {
 
     expect(container.querySelector('.katex')).toBeInTheDocument();
     expect(container.querySelector('.katex-display')).not.toBeInTheDocument();
+  });
+
+  it('renders currency amounts as plain text without katex', () => {
+    const content = [
+      '**Section 5.3 & Schedule B ($1,000/Account Minimum, No Aggregation):** Pays one-off milestone bonuses ($500 at $1k first invoice, $3,500 at $10k/mo) *per single account without aggregation*.',
+      '',
+      '- If 500 individual developers each spend $50/month (**$25,000/month total**), you would earn **$0** because no single developer hits $1,000/month.',
+    ].join('\n');
+    const { container } = render(<MarkdownBlock content={content} baseDir="/project" />);
+
+    expect(container.querySelector('.katex')).not.toBeInTheDocument();
+    expect(container).toHaveTextContent('$500 at $1k first invoice, $3,500 at $10k/mo');
+    expect(container).toHaveTextContent('$25,000/month total');
+    expect(container).toHaveTextContent('$1,000/month');
   });
 
   it('renders KaTeX for display math blocks', () => {

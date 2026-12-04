@@ -865,7 +865,12 @@ export const PromptField = forwardRef<PromptFieldRef, Props>(
             return [t('commands.agentModeOnly'), true];
           }
 
-          return [t(`commands.${item.slice(1)}`), false];
+          if (!/^[a-z0-9:-]+$/i.test(commandName)) {
+            // not a command-shaped label (e.g. an absolute file path) - no detail to show
+            return [null, false];
+          }
+
+          return [t(`commands.${commandName}`), false];
         }
 
         return [null, false];

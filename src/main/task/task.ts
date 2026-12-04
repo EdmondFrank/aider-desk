@@ -2132,6 +2132,7 @@ export class Task {
 
     await this.sendContextFilesUpdated();
     await this.updateContextInfo(true, true);
+    await this.updateAutocompletionData();
 
     return true;
   }
@@ -2154,6 +2155,7 @@ export class Task {
 
     await this.sendContextFilesUpdated();
     await this.updateContextInfo(true, true);
+    await this.updateAutocompletionData();
   }
 
   public sendDropFile(filePath: string, readOnly?: boolean, noUpdate?: boolean): void {
@@ -4219,7 +4221,17 @@ export class Task {
       this.eventManager.sendUpdateAutocompletion(this.project.baseDir, this.taskId, words);
     }
 
-    const allFiles = await getAllFiles(this.getTaskDir(), useGit);
+    const projectFiles = await getAllFiles(this.getTaskDir(), useGit);
+    // include context files that are outside of the project so they are offered in autocompletion as well
+    const taskDir = this.getTaskDir();
+    const outsideContextFiles = (await this.getContextFiles())
+      .map((file) => file.path)
+      .filter((filePath) => {
+        const relativePath = path.relative(taskDir, path.resolve(taskDir, filePath));
+        return relativePath.startsWith('..') || path.isAbsolute(relativePath);
+      });
+    const allFiles = [...new Set([...projectFiles, ...outsideContextFiles])];
+
     if (force || !this.autocompletionAllFiles || !isEqual(this.autocompletionAllFiles, allFiles)) {
       this.eventManager.sendUpdateAutocompletion(this.project.baseDir, this.taskId, words, allFiles);
     }

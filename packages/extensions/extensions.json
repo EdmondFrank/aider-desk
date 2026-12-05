@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 162
+      "installCount": 163
     },
     {
       "id": "protected-paths",
@@ -275,7 +275,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 47
+      "installCount": 48
     },
     {
       "id": "redact-secrets",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 154
+      "installCount": 155
     },
     {
       "id": "verifier",

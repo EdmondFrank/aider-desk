@@ -662,7 +662,7 @@
         "security",
         "commands"
       ],
-      "installCount": 64
+      "installCount": 65
     },
     {
       "id": "git-log",

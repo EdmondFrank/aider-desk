@@ -130,8 +130,8 @@ export const UsageDashboard = ({ onClose }: Props) => {
 
   return (
     <ModalOverlayLayout title={t('usageDashboard.title')} onClose={onClose}>
-      <div className="flex items-center space-x-4 p-4 border-b-2 border-border-dark-light">
-        <div className="flex items-end space-x-2">
+      <div className="flex flex-wrap items-center gap-4 p-4 border-b-2 border-border-dark-light">
+        <div className="flex flex-wrap items-end gap-2">
           <DatePicker
             label={t('usageDashboard.dateRange')}
             className="min-w-[250px]"
@@ -140,7 +140,7 @@ export const UsageDashboard = ({ onClose }: Props) => {
             endDate={dateRange[1]}
             onChange={handleDateRangeChange}
           />
-          <div className="flex bg-bg-secondary-light rounded-md p-1">
+          <div className="flex flex-shrink-0 bg-bg-secondary-light rounded-md p-1">
             {[
               { value: DatePeriod.Today, label: t('usageDashboard.today') },
               { value: DatePeriod.ThisMonth, label: t('usageDashboard.thisMonth') },
@@ -159,7 +159,7 @@ export const UsageDashboard = ({ onClose }: Props) => {
             ))}
           </div>
         </div>
-        <div className="flex items-end space-x-2">
+        <div className="flex flex-wrap items-end gap-2 flex-grow">
           <Select
             options={[
               { value: GroupBy.Hour, label: t('usageDashboard.periods.hour') },
@@ -179,7 +179,7 @@ export const UsageDashboard = ({ onClose }: Props) => {
             selected={projectFilter}
             onChange={setProjectFilter}
             label={t('usageDashboard.projects')}
-            className="min-w-[250px]"
+            className="flex-1 min-w-[200px]"
             noneSelectedLabel={t('usageDashboard.all')}
           />
           <MultiSelect
@@ -187,7 +187,7 @@ export const UsageDashboard = ({ onClose }: Props) => {
             selected={modelFilter}
             onChange={setModelFilter}
             label={t('usageDashboard.models')}
-            className="min-w-[250px]"
+            className="flex-1 min-w-[200px]"
             noneSelectedLabel={t('usageDashboard.all')}
           />
           <IconButton

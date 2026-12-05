@@ -17,6 +17,8 @@
 - improved performance when multiple tasks of the same worktree or project are open by sharing git branch, sync status, task git status and updated files state between them
 - added openFileInEditor UI prop for extension components to open files in the built-in file editor
 - added interactive extension creation flow asking about purpose and capabilities when no specifics are provided
+- revamped onboarding wizard with a branching flow to choose between agent-first and Aider modes, provider and model setup, agent configuration, project opening and a replay option
+- added an Extensions step to the onboarding wizard for browsing and installing extensions before opening a project
 
 ## [0.94.0]
 

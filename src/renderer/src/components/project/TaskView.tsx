@@ -871,7 +871,13 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
             <div className="overflow-hidden flex-grow relative">
               {loaded && isSwitchingTask && (messagesPending || displayedMessages.length > 0) && <LoadingOverlay message={t('common.loadingMessages')} />}
               {!isSwitchingTask && visibleMessages.length === 0 && !loading && !messagesPending && !inProgress ? (
-                <WelcomeMessage onModeChange={handleModeChange} mode={currentMode} projectDir={projectDir} taskId={task.id} />
+                <WelcomeMessage
+                  onModeChange={handleModeChange}
+                  mode={currentMode}
+                  projectDir={projectDir}
+                  taskId={task.id}
+                  isActive={loaded && isActive && isProjectActive}
+                />
               ) : (
                 <>
                   {fullMessageRendering ? (

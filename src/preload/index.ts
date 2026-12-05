@@ -58,6 +58,7 @@ const api: ApplicationAPI = {
   openLogsDirectory: () => ipcRenderer.invoke('open-logs-directory'),
   loadSettings: () => ipcRenderer.invoke('load-settings'),
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
+  trackOnboarding: (action) => ipcRenderer.invoke('track-onboarding', action),
   isManageServerSupported: () => true,
   startServer: (username?: string, password?: string) => ipcRenderer.invoke('start-server', username, password),
   stopServer: () => ipcRenderer.invoke('stop-server'),

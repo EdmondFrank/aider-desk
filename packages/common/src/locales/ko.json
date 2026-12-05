@@ -157,8 +157,19 @@
     "nextResult": "다음 결과 (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "첫 프로젝트 열기",
+      "description": "작업할 코드가 있는 폴더를 선택하세요. 나중에 프로젝트를 열어도 됩니다.",
+      "ready": "프로젝트 준비 완료: {{path}}",
+      "openFailed": "프로젝트를 열 수 없습니다."
+    },
+    "modelReminder": {
+      "title": "시작하려면 모델을 추가하세요",
+      "dismiss": "모델 알림 닫기"
+    },
     "title": "AiderDesk에 오신 것을 환영합니다",
-    "description": "전문 소프트웨어 엔지니어를 위한 투명하고 제어 가능한 AI 오케스트레이션입니다. 단순한 Aider용 GUI를 넘어, 다음을 도와주는 완전한 오케스트레이션 레이어입니다:",
+    "subtitle": "전문 소프트웨어 엔지니어를 위한 투명하고 제어 가능한 AI 오케스트레이션입니다.",
+    "description": "단순한 Aider용 GUI를 넘어, 다음을 도와주는 완전한 오케스트레이션 레이어입니다:",
     "skipForNow": "나중에 하기",
     "finish": "설정 완료",
     "features": {
@@ -170,6 +181,7 @@
     },
     "getStarted": "AI 모델을 연결하여 시작해 보세요.",
     "steps": {
+      "openProject": "프로젝트",
       "welcome": "환영",
       "connectModel": "AI 모델 연결",
       "language": "언어",
@@ -178,9 +190,11 @@
       "providers": "공급자",
       "finish": "완료",
       "choosePath": "경로 선택",
-      "configure": "구성"
+      "configure": "구성",
+      "extensions": "확장"
     },
     "choice": {
+      "advanced": "고급: 시작 모드 선택",
       "title": "AiderDesk를 어떻게 사용하실 건가요?",
       "description": "이 선택에 따라 설정 과정이 맞춤화되고 기본 모드가 지정됩니다. 설정 → 일반에서 언제든 변경할 수 있습니다.",
       "recommended": "추천",
@@ -229,7 +243,7 @@
       "title": "모델 공급자",
       "description": "Aider와 에이전트 모드에서 함께 사용할 LLM 공급자를 구성하세요. 다양한 공급자에 대한 API 키와 추가 설정을 지정할 수 있습니다.",
       "configureLater": "원하는 경우 나중에 설정에서 구성할 수 있습니다.",
-      "connectTitle": "AI 모델 연결",
+      "connectTitle": "모델 공급자 연결",
       "connectDescription": "AiderDesk는 OpenAI, Anthropic, Google Gemini 등 여러 AI 공급자를 지원합니다. API 키는 로컬 컴퓨터에 안전하게 저장되며 절대 공유되지 않습니다.",
       "advancedUsersNote": "고급 사용자: 다음 단계의 Aider 구성 섹션에서 환경 변수를 사용하여 공급자를 구성할 수도 있습니다.",
       "advancedSettings": "고급 설정",
@@ -249,22 +263,26 @@
       "sortDescription": "가격 또는 처리량 기준으로 공급자를 정렬합니다.",
       "requireParameters": "매개변수 필수",
       "requireParametersDescription": "요청의 모든 매개변수를 지원하는 공급자만 사용합니다.",
-      "setupLater": "나중에 모델 라이브러리에서 공급자와 모델을 구성할 수도 있습니다."
+      "setupLater": "나중에 모델 라이브러리에서 공급자와 모델을 구성할 수도 있습니다.",
+      "showAll": "모두 표시",
+      "extensionInstalled": "{{name}} 확장이 설치되었습니다. 해당 제공자를 아래에서 사용할 수 있습니다.",
+      "extensionInstallFailed": "{{name}} 확장 설치 실패",
+      "extensionChip": "확장",
+      "installingExtension": "확장 설치 중..."
     },
     "agent": {
       "title": "AI 에이전트 소개",
       "description": "AiderDesk의 에이전트 모드로 자율 AI 지원의 힘을 경험해 보세요. AI 에이전트는 복잡한 작업을 독립적으로 수행할 수 있습니다.",
       "capabilities": "에이전트 기능:",
-      "autonomousPlanning": "자율 작업 계획:",
-      "autonomousPlanningDesc": "복잡한 요청을 관리 가능한 단계로 나누어 체계적으로 실행합니다.",
-      "toolUse": "도구 사용:",
-      "toolUseDesc": "파일 작업, 웹 검색, 코드 분석을 위해 다양한 도구를 활용합니다.",
-      "extensible": "MCP를 통한 확장:",
-      "extensibleDesc": "MCP(Model Context Protocol) 서버에 연결하여 기능을 확장합니다.",
       "configureAgent": "에이전트 구성",
       "finishLater": "설정 완료 (에이전트는 나중에 구성)",
       "configureTitle": "에이전트 구성 (선택 사항)",
-      "configureDescription": "워크플로에 맞게 기본 에이전트 프로필을 사용자 지정하세요. 도구 권한, 컨텍스트 기본 설정, 동작 규칙과 같은 설정을 조정할 수 있습니다."
+      "mainModelTitle": "메인 에이전트 모델",
+      "configureDescription": "기본 에이전트 모델을 선택하고 백그라운드 AI 도우미(작업 상태, 작업 이름 생성, 커밋 메시지)와 컨텍스트 압축을 구성하세요. 모든 항목은 나중에 설정 → 에이전트에서 조정할 수 있습니다."
+    },
+    "extensions": {
+      "title": "확장",
+      "description": "AiderDesk는 확장을 염두에 두고 설계되었습니다. 준비된 확장 프로그램 라이브러리를 탐색하고 워크플로우에 맞는 확장을 설치하세요."
     },
     "complete": {
       "title": "설정 완료!",
@@ -287,6 +305,11 @@
       "tasks": {
         "title": "설정 → 작업",
         "description": "작업 동작, 자동화 및 스마트 상태"
+      },
+      "telemetry": {
+        "enabledLabel": "익명 사용 데이터로 AiderDesk 개선에 도움 주기",
+        "description": "사용하는 모드 등 익명의 제품 사용 데이터를 공유합니다. 코드, 프롬프트, 개인 데이터는 수집되지 않습니다. 기본값은 비활성이며 설정 → 정보에서 언제든 변경할 수 있습니다.",
+        "funnelNote": "첫 실행 경험을 계속 개선하기 위해 온보딩 흐름에 대한 익명 데이터(완료한 단계)는 이 선택과 관계없이 수집됩니다."
       }
     },
     "errors": {
@@ -295,8 +318,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "모델 선택",
+    "runAgent": "에이전트 실행",
     "welcome": "환영합니다,",
-    "description": "시작하려면 프로젝트 디렉터리를 여세요. 그러면 Aider가 코드와 함께 작동할 수 있습니다."
+    "description": "코드 작업을 시작하려면 프로젝트 폴더를 여세요."
   },
   "home": {
     "title": "홈",
@@ -2394,6 +2419,10 @@
     "behindCommitsSyncHint": "동기화하려면 '{{branch}}'에서 리베이스를 사용하세요"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "첫 에이전트 실행하기",
+      "description": "에이전트 모드를 선택한 다음 프롬프트를 입력하고 보내세요."
+    },
     "title": "AiderDesk",
     "subtitle": "AI 기반 코딩 어시스턴트",
     "features": {

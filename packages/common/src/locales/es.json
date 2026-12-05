@@ -158,8 +158,19 @@
     "nextResult": "Resultado siguiente (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "Abre tu primer proyecto",
+      "description": "Elige la carpeta del código con el que quieres trabajar. También puedes abrir un proyecto más tarde.",
+      "ready": "Proyecto listo: {{path}}",
+      "openFailed": "No se pudo abrir el proyecto."
+    },
+    "modelReminder": {
+      "title": "Añade un modelo para empezar",
+      "dismiss": "Descartar el aviso de modelos"
+    },
     "title": "Te damos la bienvenida a AiderDesk",
-    "description": "Orquestación de IA transparente y controlable para ingenieros de software profesionales. Más que una interfaz gráfica para Aider: una capa de orquestación completa que te ayuda a:",
+    "subtitle": "Orquestación de IA transparente y controlable para ingenieros de software profesionales.",
+    "description": "Más que una interfaz gráfica para Aider: una capa de orquestación completa que te ayuda a:",
     "skipForNow": "Omitir por ahora",
     "finish": "Finalizar configuración",
     "features": {
@@ -171,6 +182,7 @@
     },
     "getStarted": "Empecemos conectando tu modelo de IA.",
     "steps": {
+      "openProject": "Proyecto",
       "welcome": "Bienvenida",
       "connectModel": "Conectar modelo de IA",
       "language": "Idioma",
@@ -179,9 +191,11 @@
       "providers": "Proveedores",
       "finish": "Finalizar",
       "choosePath": "Elegir camino",
-      "configure": "Configurar"
+      "configure": "Configurar",
+      "extensions": "Extensiones"
     },
     "choice": {
+      "advanced": "Avanzado: elegir el modo de inicio",
       "title": "¿Cómo vas a usar AiderDesk?",
       "description": "Esto adapta la configuración y define tu modo predeterminado. Puedes cambiarlo en cualquier momento en Configuración → General.",
       "recommended": "Recomendado",
@@ -230,7 +244,7 @@
       "title": "Proveedores de modelos",
       "description": "Configura tus proveedores de LLM para usarlos tanto en los modos de Aider como en el modo Agente. Puedes definir claves de API y opciones adicionales para cada proveedor.",
       "configureLater": "Si prefieres, puedes configurarlos más tarde en Configuración.",
-      "connectTitle": "Conecta tu modelo de IA",
+      "connectTitle": "Conecta tu proveedor de modelos",
       "connectDescription": "AiderDesk admite varios proveedores de IA, como OpenAI, Anthropic, Google Gemini y más. Tus claves de API se guardan de forma segura en tu equipo y nunca se comparten.",
       "advancedUsersNote": "Usuarios avanzados: también pueden configurar proveedores con variables de entorno en la sección de configuración de Aider del paso siguiente.",
       "advancedSettings": "Configuración avanzada",
@@ -256,16 +270,15 @@
       "title": "Conoce a tu agente de IA",
       "description": "Descubre el poder de la asistencia autónoma con el modo Agente de AiderDesk. Tu agente puede trabajar por su cuenta para completar tareas complejas.",
       "capabilities": "Capacidades del agente:",
-      "autonomousPlanning": "Planificación autónoma de tareas:",
-      "autonomousPlanningDesc": "Divide pedidos complejos en pasos manejables y los ejecuta de forma ordenada.",
-      "toolUse": "Uso de herramientas:",
-      "toolUseDesc": "Usa distintas herramientas para operar con archivos, buscar en la web y analizar código.",
-      "extensible": "Extensible con MCP:",
-      "extensibleDesc": "Conéctate a servidores Model Context Protocol para ampliar sus capacidades.",
       "configureAgent": "Configurar agente",
       "finishLater": "Finalizar configuración (configurar el agente después)",
       "configureTitle": "Configura tu agente (opcional)",
-      "configureDescription": "Personaliza tu perfil de agente predeterminado según tu forma de trabajar. Puedes ajustar permisos de herramientas, preferencias de contexto y reglas de comportamiento."
+      "mainModelTitle": "Modelo principal del agente",
+      "configureDescription": "Elige el modelo de agente predeterminado, configura los asistentes de IA en segundo plano (estado de tareas, generación de nombres de tareas, mensajes de commit) y la compactación de contexto. Puedes ajustarlo todo más tarde en Ajustes → Agentes."
+    },
+    "extensions": {
+      "title": "Extensiones",
+      "description": "AiderDesk está diseñado para extenderse. Explora una amplia biblioteca de extensiones listas para usar e instala las que se adapten a tu flujo de trabajo."
     },
     "complete": {
       "title": "¡Configuración completa!",
@@ -288,6 +301,11 @@
       "tasks": {
         "title": "Configuración → Tareas",
         "description": "Comportamiento de las tareas, automatización y estados inteligentes"
+      },
+      "telemetry": {
+        "enabledLabel": "Ayuda a mejorar AiderDesk con datos de uso anónimos",
+        "description": "Comparte datos anónimos de uso del producto, como los modos que utilizas. Tu código, tus prompts y tus datos personales nunca se recopilan. Desactivado por defecto; puedes cambiarlo en cualquier momento en Configuración → Acerca de.",
+        "funnelNote": "Para seguir mejorando la primera experiencia de uso, se recopilan datos anónimos del flujo de onboarding (qué pasos completas) independientemente de esta elección."
       }
     },
     "errors": {
@@ -296,8 +314,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "Elegir un modelo",
+    "runAgent": "Ejecutar un agente",
     "welcome": "Te damos la bienvenida a",
-    "description": "Para empezar, abre la carpeta de un proyecto. Así Aider podrá trabajar con tu código."
+    "description": "Abre una carpeta de proyecto para empezar a trabajar con tu código."
   },
   "home": {
     "title": "Inicio",
@@ -2304,6 +2324,10 @@
     "behindCommitsSyncHint": "Usa Rebase desde '{{branch}}' para sincronizar"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "Ejecuta tu primer agente",
+      "description": "Selecciona el modo Agente, escribe una instrucción y envíala."
+    },
     "title": "AiderDesk",
     "subtitle": "Tu asistente de programación con IA",
     "features": {

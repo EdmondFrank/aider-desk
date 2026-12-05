@@ -157,8 +157,19 @@
     "nextResult": "Risultato successivo (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "Apri il tuo primo progetto",
+      "description": "Scegli una cartella con il codice su cui vuoi lavorare. Puoi anche aprire un progetto più tardi.",
+      "ready": "Progetto pronto: {{path}}",
+      "openFailed": "Impossibile aprire il progetto."
+    },
+    "modelReminder": {
+      "title": "Aggiungi un modello per iniziare",
+      "dismiss": "Ignora il promemoria sui modelli"
+    },
     "title": "Benvenuto in AiderDesk",
-    "description": "Orchestrazione AI trasparente e controllabile per ingegneri del software professionisti. Più di una GUI per Aider: uno strato di orchestrazione completo che ti aiuta a:",
+    "subtitle": "Orchestrazione AI trasparente e controllabile per ingegneri del software professionisti.",
+    "description": "Più di una GUI per Aider: uno strato di orchestrazione completo che ti aiuta a:",
     "skipForNow": "Salta per ora",
     "finish": "Completa configurazione",
     "features": {
@@ -170,6 +181,7 @@
     },
     "getStarted": "Iniziamo collegando il tuo modello AI.",
     "steps": {
+      "openProject": "Progetto",
       "welcome": "Benvenuto",
       "connectModel": "Collega modello AI",
       "language": "Lingua",
@@ -178,9 +190,11 @@
       "providers": "Fornitori",
       "finish": "Completa",
       "choosePath": "Scegli percorso",
-      "configure": "Configura"
+      "configure": "Configura",
+      "extensions": "Estensioni"
     },
     "choice": {
+      "advanced": "Avanzate: scegli la modalità di avvio",
       "title": "Come intendi usare AiderDesk?",
       "description": "Questo personalizza la configurazione e imposta la modalità predefinita. Puoi cambiarla in qualsiasi momento in Impostazioni → Generali.",
       "recommended": "Consigliato",
@@ -229,7 +243,7 @@
       "title": "Provider dei modelli",
       "description": "Configura i tuoi provider LLM per l'uso con le modalità Aider e Agente. Puoi impostare chiavi API e impostazioni aggiuntive per vari provider.",
       "configureLater": "Puoi configurarli in seguito nelle Impostazioni, se preferisci.",
-      "connectTitle": "Connetti il tuo modello AI",
+      "connectTitle": "Connetti il tuo provider di modelli",
       "connectDescription": "AiderDesk supporta diversi provider AI, tra cui OpenAI, Anthropic, Google Gemini e altri. Le tue chiavi API sono memorizzate in modo sicuro sul tuo computer locale e non vengono mai condivise.",
       "advancedUsersNote": "Utenti avanzati: puoi anche configurare i fornitori utilizzando le variabili d'ambiente nella sezione di configurazione di Aider del passaggio successivo.",
       "advancedSettings": "Impostazioni avanzate",
@@ -255,16 +269,15 @@
       "title": "Incontra il tuo agente AI",
       "description": "Scopri la potenza dell'assistenza AI autonoma con la modalità Agente di AiderDesk. Il tuo agente AI può lavorare in modo indipendente per completare compiti complessi.",
       "capabilities": "Capacità dell'agente:",
-      "autonomousPlanning": "Pianificazione autonoma dei compiti:",
-      "autonomousPlanningDesc": "Scompone le richieste complesse in passaggi gestibili ed esegue sistematicamente.",
-      "toolUse": "Uso degli strumenti:",
-      "toolUseDesc": "Utilizza vari strumenti per operazioni sui file, ricerche web e analisi del codice.",
-      "extensible": "Estendibile tramite MCP:",
-      "extensibleDesc": "Connetti i server del Model Context Protocol per funzionalità avanzate.",
       "configureAgent": "Configura agente",
       "finishLater": "Completa configurazione (configura agente dopo)",
       "configureTitle": "Configura il tuo agente (opzionale)",
-      "configureDescription": "Personalizza il profilo del tuo agente predefinito per adattarlo al tuo flusso di lavoro. Puoi regolare impostazioni come i permessi degli strumenti, le preferenze del contesto e le regole di comportamento."
+      "mainModelTitle": "Modello principale dell'agente",
+      "configureDescription": "Scegli il modello dell'agente predefinito, configura gli assistenti AI in background (stato delle attività, generazione dei nomi delle attività, messaggi di commit) e la compattazione del contesto. Puoi regolare tutto in seguito in Impostazioni → Agenti."
+    },
+    "extensions": {
+      "title": "Estensioni",
+      "description": "AiderDesk è progettato per essere esteso. Sfoglia una ricca libreria di estensioni pronte all'uso e installa quelle adatte al tuo flusso di lavoro."
     },
     "complete": {
       "title": "Configurazione completata!",
@@ -287,6 +300,11 @@
       "tasks": {
         "title": "Impostazioni → Compiti",
         "description": "Comportamento dei compiti, automazione e stati intelligenti"
+      },
+      "telemetry": {
+        "enabledLabel": "Aiuta a migliorare AiderDesk con dati di utilizzo anonimi",
+        "description": "Condivide dati anonimi sull'uso del prodotto, ad esempio le modalità che utilizzi. Codice, prompt e dati personali non vengono mai raccolti. Disattivato per impostazione predefinita — modificabile in qualsiasi momento in Impostazioni → Informazioni.",
+        "funnelNote": "Per continuare a migliorare la prima esperienza d'uso, i dati anonimi del flusso di onboarding (quali passaggi completi) vengono raccolti indipendentemente da questa scelta."
       }
     },
     "errors": {
@@ -295,8 +313,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "Scegli un modello",
+    "runAgent": "Avvia un agente",
     "welcome": "Benvenuto in",
-    "description": "Per iniziare, apri una directory di progetto. Questo consentirà a Aider di lavorare con il tuo codice."
+    "description": "Apri una cartella di progetto per iniziare a lavorare sul codice."
   },
   "home": {
     "title": "Home",
@@ -2305,6 +2325,10 @@
     "behindCommitsSyncHint": "Usa il Ribase da '{{branch}}' per sincronizzare"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "Avvia il tuo primo agente",
+      "description": "Seleziona la modalità Agente, poi scrivi e invia una richiesta."
+    },
     "title": "AiderDesk",
     "subtitle": "Il tuo assistente di codifica potenziato dall'IA",
     "features": {

@@ -67,7 +67,7 @@ export const Table = <T extends object>({ data, columns, footerColumns }: Props<
   }, [data, columns, sortState]);
 
   return (
-    <div className="flex-grow overflow-y-auto scrollbar-thin scrollbar-track-bg-primary-light scrollbar-thumb-bg-secondary-light hover:scrollbar-thumb-bg-tertiary m-2">
+    <div className="flex-grow overflow-auto scrollbar-thin scrollbar-track-bg-primary-light scrollbar-thumb-bg-secondary-light hover:scrollbar-thumb-bg-tertiary m-2">
       <div className="border border-border-dark-light">
         <table className="w-full text-sm text-left text-text-primary">
           <thead className="text-xs text-text-primary uppercase bg-bg-secondary-light sticky top-0">

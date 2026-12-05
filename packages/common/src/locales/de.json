@@ -157,8 +157,19 @@
     "nextResult": "Nächstes Ergebnis (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "Öffne dein erstes Projekt",
+      "description": "Wähle einen Ordner mit dem Code aus, an dem du arbeiten möchtest. Du kannst auch später ein Projekt öffnen.",
+      "ready": "Projekt bereit: {{path}}",
+      "openFailed": "Das Projekt konnte nicht geöffnet werden."
+    },
+    "modelReminder": {
+      "title": "Füge ein Modell hinzu, um loszulegen",
+      "dismiss": "Modellhinweis ausblenden"
+    },
     "title": "Willkommen bei AiderDesk",
-    "description": "Transparente, steuerbare KI-Orchestrierung für professionelle Softwareentwickler. Mehr als eine GUI für Aider — eine vollständige Orchestrierungsschicht, die Ihnen hilft:",
+    "subtitle": "Transparente, steuerbare KI-Orchestrierung für professionelle Softwareentwickler.",
+    "description": "Mehr als eine GUI für Aider — eine vollständige Orchestrierungsschicht, die Ihnen hilft:",
     "skipForNow": "Vorübergehen überspringen",
     "finish": "Einrichtung abschließen",
     "features": {
@@ -170,6 +181,7 @@
     },
     "getStarted": "Lassen Sie uns beginnen, indem Sie Ihr KI-Modell verbinden.",
     "steps": {
+      "openProject": "Projekt",
       "welcome": "Willkommen",
       "connectModel": "KI-Modell verbinden",
       "language": "Sprache",
@@ -178,9 +190,11 @@
       "providers": "Anbieter",
       "finish": "Fertigstellen",
       "choosePath": "Pfad wählen",
-      "configure": "Konfigurieren"
+      "configure": "Konfigurieren",
+      "extensions": "Erweiterungen"
     },
     "choice": {
+      "advanced": "Erweitert: Startmodus wählen",
       "title": "Wie möchten Sie AiderDesk verwenden?",
       "description": "Dies passt Ihre Einrichtung an und legt Ihren Standardmodus fest. Sie können dies jederzeit in Einstellungen → Allgemein ändern.",
       "recommended": "Empfohlen",
@@ -229,7 +243,7 @@
       "title": "Modell-Anbieter",
       "description": "Konfigurieren Sie Ihre LLM-Anbieter für die Verwendung mit sowohl Aider- als auch Agenten-Modi. Sie können API-Schlüssel und zusätzliche Einstellungen für verschiedene Anbieter einrichten.",
       "configureLater": "Sie können diese später in den Einstellungen konfigurieren, wenn Sie möchten.",
-      "connectTitle": "Verbinden Sie Ihr KI-Modell",
+      "connectTitle": "Verbinden Sie Ihren Modellanbieter",
       "connectDescription": "AiderDesk unterstützt mehrere KI-Anbieter einschließlich OpenAI, Anthropic, Google Gemini und mehr. Ihre API-Schlüssel werden sicher auf Ihrem lokalen Rechner gespeichert und niemals geteilt.",
       "advancedUsersNote": "Fortgeschrittene Benutzer: Sie können Anbieter auch über Umgebungsvariablen im Aider-Konfigurationsabschnitt des nächsten Schritts konfigurieren.",
       "advancedSettings": "Erweiterte Einstellungen",
@@ -255,16 +269,15 @@
       "title": "Lernen Sie Ihren KI-Agenten kennen",
       "description": "Entdecken Sie die Kraft autonomer KI-Unterstützung mit dem Agent-Modus von AiderDesk. Ihr KI-Agent kann selbstständig arbeiten, um komplexe Aufgaben zu erledigen.",
       "capabilities": "Fähigkeiten des Agenten:",
-      "autonomousPlanning": "Autonome Aufgabenplanung:",
-      "autonomousPlanningDesc": "Zerlegt komplexe Anfragen in überschaubare Schritte und führt sie systematisch aus.",
-      "toolUse": "Werkzeugnutzung:",
-      "toolUseDesc": "Nutzt verschiedene Werkzeuge für Dateivorgänge, Websuchen und Codeanalyse.",
-      "extensible": "Erweiterbar über MCP:",
-      "extensibleDesc": "Verbinden Sie sich mit Model Context Protocol-Servern für erweiterte Fähigkeiten.",
       "configureAgent": "Agent konfigurieren",
       "finishLater": "Einrichtung abschließen (Agent später konfigurieren)",
       "configureTitle": "Konfigurieren Sie Ihren Agenten (optional)",
-      "configureDescription": "Passen Sie Ihr Standard-Agent-Profil an Ihren Workflow an. Sie können Einstellungen wie Werkzeugberechtigungen, Kontextpräferenzen und Verhaltensregeln anpassen."
+      "mainModelTitle": "Haupt-Agent-Modell",
+      "configureDescription": "Wählen Sie das Standard-Agent-Modell, konfigurieren Sie KI-Helfer im Hintergrund (Aufgabenstatus, Aufgabennamensgenerierung, Commit-Nachrichten) und die Kontextkompaktierung. Alles kann später in Einstellungen → Agenten angepasst werden."
+    },
+    "extensions": {
+      "title": "Erweiterungen",
+      "description": "AiderDesk wurde entwickelt, um erweitert zu werden. Stöbere in einer umfangreichen Bibliothek fertiger Erweiterungen und installiere, was zu deinem Workflow passt."
     },
     "complete": {
       "title": "Einrichtung abgeschlossen!",
@@ -287,6 +300,11 @@
       "tasks": {
         "title": "Einstellungen → Aufgaben",
         "description": "Aufgabenverhalten, Automatisierung und intelligente Status"
+      },
+      "telemetry": {
+        "enabledLabel": "Hilf mit, AiderDesk mit anonymen Nutzungsdaten zu verbessern",
+        "description": "Teilt anonyme Produktnutzungsdaten, z. B. welche Modi du verwendest. Dein Code, Prompts und persönliche Daten werden nie erfasst. Standardmäßig deaktiviert — jederzeit änderbar unter Einstellungen → Über.",
+        "funnelNote": "Um das Setup-Erlebnis weiter zu verbessern, werden anonyme Onboarding-Daten (welche Schritte du abschließt) unabhängig von dieser Auswahl erfasst."
       }
     },
     "errors": {
@@ -295,8 +313,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "Modell auswählen",
+    "runAgent": "Agenten starten",
     "welcome": "Willkommen bei",
-    "description": "Öffnen Sie zunächst ein Projektverzeichnis. Dadurch kann Aider mit Ihrem Code arbeiten."
+    "description": "Öffne einen Projektordner, um mit deinem Code zu arbeiten."
   },
   "home": {
     "title": "Startseite",
@@ -2305,6 +2325,10 @@
     "behindCommitsSyncHint": "Verwenden Sie Rebase von '{{branch}}', um zu synchronisieren"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "Starte deinen ersten Agenten",
+      "description": "Wähle den Agentenmodus, gib eine Anweisung ein und sende sie."
+    },
     "title": "AiderDesk",
     "subtitle": "Ihr KI-gestützter Coding-Assistent",
     "features": {

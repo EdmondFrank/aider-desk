@@ -136,7 +136,7 @@ describe('Project - createNewTask', () => {
               showTaskStateActions: true,
               worktreeSymlinkFolders: [],
               contextCompactingThreshold: { percentage: 90, tokens: 100000 },
-              contextCompactionType: ContextCompactionType.Compact,
+              contextCompactionType: ContextCompactionType.Smart,
               defaultWorkingMode: 'local',
               worktreeBranchPrefix: 'aider-desk/task/',
               renameBranchOnNameGeneration: true,

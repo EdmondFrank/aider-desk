@@ -121,6 +121,9 @@ export class EventsHandler {
   async saveSettings(newSettings: SettingsData): Promise<SettingsData> {
     const oldSettings = this.store.getSettings();
     this.store.saveSettings(newSettings);
+    if (!oldSettings.onboardingFinished && newSettings.onboardingFinished) {
+      this.telemetryManager.captureOnboardingFinished(newSettings.taskSettings.defaultProjectMode === 'code' ? 'aider' : 'agent');
+    }
 
     // Re-initialize network settings (proxy/TLS rules) if changed
     this.networkManager.settingsChanged(oldSettings, newSettings);
@@ -135,6 +138,10 @@ export class EventsHandler {
     this.eventManager.sendSettingsUpdated(newSettings);
 
     return this.store.getSettings();
+  }
+
+  trackOnboarding(action: unknown): void {
+    this.telemetryManager.trackOnboarding(action);
   }
 
   getProjectSettings(baseDir: string): ProjectSettings {
@@ -226,6 +233,7 @@ export class EventsHandler {
       const updatedProjects = [...projects.map((p) => ({ ...p, active: false })), newProject];
       this.store.setOpenProjects(updatedProjects);
 
+      this.telemetryManager.captureFirstProjectAdded();
       this.telemetryManager.captureProjectOpened(this.store.getOpenProjects().length);
     }
     return this.store.getOpenProjects();
@@ -1162,6 +1170,13 @@ export class EventsHandler {
 
     const nonExtensionProviders = providers.filter((p) => !p.extensionId);
     this.store.setProviders(nonExtensionProviders);
+
+    const configuredProvider = nonExtensionProviders.find(
+      (provider) => !provider.disabled && !oldProviders.some((oldProvider) => oldProvider.id === provider.id && !oldProvider.disabled),
+    );
+    if (configuredProvider) {
+      this.telemetryManager.captureFirstProviderConfigured(configuredProvider.provider.name);
+    }
 
     await this.modelManager.providersChanged(oldProviders, providers);
 

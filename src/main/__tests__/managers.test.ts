@@ -35,7 +35,7 @@ const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
 const init = async () => {
   const { initManagers } = await import('../managers');
-  const store = { getSettings: vi.fn().mockReturnValue({ language: 'en' }) } as unknown as Store;
+  const store = { getSettings: vi.fn().mockReturnValue({ language: 'en' }), getProviders: vi.fn().mockReturnValue([]) } as unknown as Store;
   const on = vi.spyOn(process, 'on').mockReturnValue(process);
   try {
     return await initManagers(store);

@@ -13,6 +13,7 @@ import { useOS } from '@/hooks/useOS';
 import { LogsPage } from '@/components/logs/LogsPage';
 import { IconButton } from '@/components/common/IconButton';
 import { LoadingOverlay } from '@/components/common/LoadingOverlay';
+import { OnboardingModelReminder } from '@/components/onboarding/OnboardingModelReminder';
 import { NoProjectsOpen } from '@/components/project/NoProjectsOpen';
 import { OpenProjectDialog } from '@/components/project/OpenProjectDialog';
 import { ProjectTabs } from '@/components/project/ProjectTabs';
@@ -22,7 +23,6 @@ import { ExtensionComponentWrapper } from '@/components/extensions/ExtensionComp
 import { FloatingExtensionPanels } from '@/components/extensions/FloatingExtensionPanels';
 import { HtmlInfoDialog } from '@/components/common/HtmlInfoDialog';
 import { ProjectSettingsProvider } from '@/contexts/ProjectSettingsContext';
-import { TelemetryInfoDialog } from '@/components/TelemetryInfoDialog';
 import { showInfoNotification } from '@/utils/notifications';
 import { useApi } from '@/contexts/ApiContext';
 import { URL_PARAMS, encodeBaseDir, decodeBaseDir, ROUTES } from '@/utils/routes';
@@ -636,7 +636,7 @@ export const Home = () => {
             onClose={handleCloseReleaseNotes}
           />
         )}
-        {!releaseNotesContent && <TelemetryInfoDialog />}
+        <OnboardingModelReminder onOpenModelLibrary={showModelLibrary} />
         <div className="flex-1 overflow-hidden relative z-10">
           {!projectsLoaded ? (
             <LoadingOverlay message={t('home.loadingProjects')} />

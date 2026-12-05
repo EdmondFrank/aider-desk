@@ -157,8 +157,19 @@
     "nextResult": "下一个结果 (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "打开你的第一个项目",
+      "description": "选择包含要处理的代码的文件夹。你也可以稍后打开项目。",
+      "ready": "项目已就绪：{{path}}",
+      "openFailed": "无法打开项目。"
+    },
+    "modelReminder": {
+      "title": "添加模型以开始",
+      "dismiss": "关闭模型提醒"
+    },
     "title": "欢迎使用 AiderDesk",
-    "description": "面向专业软件工程师的透明、可操控的 AI 编排平台。不仅是 Aider 的图形界面——更是一个完整的编排层，帮助您：",
+    "subtitle": "面向专业软件工程师的透明、可操控的 AI 编排平台。",
+    "description": "不仅是 Aider 的图形界面——更是一个完整的编排层，帮助您：",
     "skipForNow": "暂时跳过",
     "finish": "完成设置",
     "features": {
@@ -170,6 +181,7 @@
     },
     "getStarted": "让我们从连接您的 AI 模型开始。",
     "steps": {
+      "openProject": "项目",
       "welcome": "欢迎",
       "connectModel": "连接AI模型",
       "language": "语言",
@@ -178,9 +190,11 @@
       "providers": "提供商",
       "finish": "完成",
       "choosePath": "选择使用方式",
-      "configure": "配置"
+      "configure": "配置",
+      "extensions": "扩展"
     },
     "choice": {
+      "advanced": "高级：选择启动模式",
       "title": "您打算如何使用 AiderDesk？",
       "description": "这将定制您的设置流程并设置默认模式。您可以随时在“设置 → 常规”中更改。",
       "recommended": "推荐",
@@ -229,7 +243,7 @@
       "title": "模型提供商",
       "description": "配置您的 LLM 提供商以在 Aider 和 Agent 模式中使用。您可以为各种提供商设置 API 密钥和其他设置。",
       "configureLater": "如果您愿意，可以稍后在设置中配置这些。",
-      "connectTitle": "连接您的AI模型",
+      "connectTitle": "连接您的模型提供商",
       "connectDescription": "AiderDesk 支持多个AI提供商，包括OpenAI、Anthropic、Google Gemini等。您的API密钥安全存储在本地机器上，绝不会被共享。",
       "advancedUsersNote": "高级用户：您也可以在下一步的Aider配置部分使用环境变量配置提供商。",
       "advancedSettings": "高级设置",
@@ -249,22 +263,26 @@
       "sortDescription": "按价格或吞吐量对提供商进行排序",
       "requireParameters": "要求参数",
       "requireParametersDescription": "是否要求提供商支持模型参数。",
-      "setupLater": "您也可以稍后在设置中配置这些。"
+      "setupLater": "您也可以稍后在设置中配置这些。",
+      "showAll": "显示全部",
+      "extensionInstalled": "{{name}} 扩展已安装，其提供商现在可在下方使用。",
+      "extensionInstallFailed": "安装 {{name}} 扩展失败",
+      "extensionChip": "扩展",
+      "installingExtension": "正在安装扩展..."
     },
     "agent": {
       "title": "认识您的AI代理",
       "description": "通过 AiderDesk 的代理模式发现自主AI辅助的强大功能。您的AI代理可以独立工作来完成复杂任务。",
       "capabilities": "代理功能：",
-      "autonomousPlanning": "自主任务规划：",
-      "autonomousPlanningDesc": "将复杂请求分解为可管理的步骤并系统性地执行它们。",
-      "toolUse": "工具使用：",
-      "toolUseDesc": "利用各种工具进行文件操作、网络搜索和代码分析。",
-      "extensible": "通过MCP扩展：",
-      "extensibleDesc": "连接到模型上下文协议服务器以增强功能。",
       "configureAgent": "配置代理",
       "finishLater": "完成设置（稍后配置代理）",
       "configureTitle": "配置您的代理（可选）",
-      "configureDescription": "自定义您的默认代理配置以匹配您的工作流程。您可以调整工具权限、上下文偏好和行为规则等设置。"
+      "mainModelTitle": "主代理模型",
+      "configureDescription": "选择默认的代理模型，配置后台 AI 辅助功能（任务状态、任务名称生成、提交信息）和上下文压缩。你可以稍后在“设置 → 代理”中进一步调整。"
+    },
+    "extensions": {
+      "title": "扩展",
+      "description": "AiderDesk 专为扩展而设计。浏览丰富的现成扩展库，安装适合你工作流程的扩展。"
     },
     "complete": {
       "title": "设置完成！",
@@ -287,6 +305,11 @@
       "tasks": {
         "title": "设置 → 任务",
         "description": "任务行为、自动化和智能状态"
+      },
+      "telemetry": {
+        "enabledLabel": "通过匿名使用数据帮助改进 AiderDesk",
+        "description": "分享匿名的产品使用数据，例如您使用的模式。绝不会收集您的代码、提示词和个人数据。默认关闭 — 可随时在 设置 → 关于 中更改。",
+        "funnelNote": "为持续改进首次使用体验，无论此项选择如何，都会收集引导流程的匿名数据（您完成了哪些步骤）。"
       }
     },
     "errors": {
@@ -295,8 +318,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "选择模型",
+    "runAgent": "运行智能体",
     "welcome": "欢迎使用",
-    "description": "要开始使用，请打开一个项目目录。这将允许您熟悉和喜爱的 Aider 与您的代码一起工作。"
+    "description": "打开项目文件夹，开始处理你的代码。"
   },
   "home": {
     "title": "首页",
@@ -2309,6 +2334,10 @@
     "behindCommitsSyncHint": "使用从 '{{branch}}' 变基来同步"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "运行你的第一个智能体",
+      "description": "选择智能体模式，然后输入并发送提示词。"
+    },
     "title": "AiderDesk",
     "subtitle": "您的 AI 驱动编程助手",
     "features": {

@@ -131,8 +131,19 @@ export class ExtensionFetcher {
 
     await this.ensureReposCacheDir();
 
-    logger.info(`[ExtensionFetcher] Cloning repository to ${repoDir}`);
-    await execWithShellPath(['git', 'clone', cloneUrl, repoDir], { cwd: EXTENSIONS_REPOS_CACHE_DIR });
+    const subPath = this.getExtensionSubPath(repoUrl);
+    if (subPath) {
+      // Only the extension subdirectory is needed - a sparse shallow clone avoids
+      // downloading the full repository history and tree (200MB+ for the official repo).
+      logger.info(`[ExtensionFetcher] Cloning repository (shallow, sparse) to ${repoDir}`);
+      await execWithShellPath(['git', 'clone', '--depth', '1', '--filter=blob:none', '--sparse', cloneUrl, repoDir], {
+        cwd: EXTENSIONS_REPOS_CACHE_DIR,
+      });
+      await execWithShellPath(['git', '-C', repoDir, 'sparse-checkout', 'set', subPath], { cwd: EXTENSIONS_REPOS_CACHE_DIR });
+    } else {
+      logger.info(`[ExtensionFetcher] Cloning repository (shallow) to ${repoDir}`);
+      await execWithShellPath(['git', 'clone', '--depth', '1', cloneUrl, repoDir], { cwd: EXTENSIONS_REPOS_CACHE_DIR });
+    }
 
     return repoDir;
   }

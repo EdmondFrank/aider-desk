@@ -491,4 +491,38 @@ describe('ExtensionsSettings', () => {
       expect(within(dialog as HTMLElement).getByText('settings.extensions.install')).toBeInTheDocument();
     });
   });
+
+  describe('Onboarding Mode', () => {
+    it('shows the available list by default without tabs, scope selector or source management', async () => {
+      const extension = createMockAvailableExtension();
+
+      mockApi.getInstalledExtensions.mockResolvedValue([]);
+      mockApi.getAvailableExtensions.mockResolvedValue([extension]);
+
+      render(<ExtensionsSettings settings={mockSettings} setSettings={mockSetSettings} onboarding />);
+
+      expect(await screen.findByText('Test Extension')).toBeInTheDocument();
+      expect(screen.getByText('settings.extensions.install')).toBeInTheDocument();
+
+      expect(screen.queryByText('settings.extensions.tabs.installed')).not.toBeInTheDocument();
+      expect(screen.queryByText('settings.extensions.tabs.available')).not.toBeInTheDocument();
+      expect(findIconButtonByTitle('settings.extensions.sources.manage')).toBeUndefined();
+    });
+
+    it('marks an installed extension in the available list with its own actions', async () => {
+      const installed = createMockLoadedExtension();
+      const available = createMockAvailableExtension({ version: '2.0.0' });
+
+      mockApi.getInstalledExtensions.mockResolvedValue([installed]);
+      mockApi.getAvailableExtensions.mockResolvedValue([available]);
+
+      render(<ExtensionsSettings settings={mockSettings} setSettings={mockSetSettings} onboarding />);
+
+      expect(await screen.findByText('Test Extension')).toBeInTheDocument();
+      expect(screen.queryByText('settings.extensions.install')).not.toBeInTheDocument();
+      expect(screen.getByText('settings.extensions.update')).toBeInTheDocument();
+      expect(screen.getByTestId('toggle')).toBeInTheDocument();
+      expect(findIconButtonByTitle('settings.extensions.uninstall')).toBeTruthy();
+    });
+  });
 });

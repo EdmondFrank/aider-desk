@@ -38,6 +38,10 @@ export const setupIpcHandlers = (eventsHandler: EventsHandler, serverController:
     return eventsHandler.saveSettings(newSettings);
   });
 
+  ipcMain.handle('track-onboarding', (_, action: unknown) => {
+    eventsHandler.trackOnboarding(action);
+  });
+
   ipcMain.on('run-prompt', (_, baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string) => {
     void eventsHandler.runPrompt(baseDir, taskId, prompt, mode, images, userMessageId);
   });

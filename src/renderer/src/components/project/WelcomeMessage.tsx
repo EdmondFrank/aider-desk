@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { RiRobot2Line } from 'react-icons/ri';
 import { useTranslation } from 'react-i18next';
 import { FiCode, FiFile, FiLayers, FiTerminal, FiArrowRight } from 'react-icons/fi';
@@ -9,6 +10,7 @@ import icon from '../../../../../resources/icon.png?asset';
 
 import type { Mode } from '@common/types';
 
+import { useSaveSettings, useSettingsStore } from '@/stores/settingsStore';
 import { useExtensionComponentsWrapper } from '@/components/extensions/useExtensionComponentsWrapper';
 
 type Props = {
@@ -16,10 +18,25 @@ type Props = {
   mode?: Mode;
   projectDir?: string;
   taskId?: string;
+  isActive?: boolean;
 };
 
-export const WelcomeMessage = ({ onModeChange, projectDir }: Props) => {
+export const WelcomeMessage = ({ onModeChange, projectDir, isActive }: Props) => {
   const { t } = useTranslation();
+  const saveSettings = useSaveSettings();
+  const hintPending = useSettingsStore((state) => state.settings?.onboardingFirstAgentHintPending);
+  const [showFirstAgentHint, setShowFirstAgentHint] = useState(false);
+
+  useEffect(() => {
+    if (!isActive || !hintPending) {
+      return;
+    }
+    const settings = useSettingsStore.getState().settings;
+    if (settings?.onboardingFirstAgentHintPending) {
+      setShowFirstAgentHint(true);
+      void saveSettings({ ...settings, onboardingFirstAgentHintPending: false });
+    }
+  }, [hintPending, isActive, saveSettings]);
 
   const { isEmpty: isEmptyWelcomePage, renderComponents: renderWelcomePageComponents } = useExtensionComponentsWrapper({
     placement: 'welcome-page',
@@ -60,9 +77,17 @@ export const WelcomeMessage = ({ onModeChange, projectDir }: Props) => {
     onModeChange?.(mode);
   };
 
+  const firstAgentHint = showFirstAgentHint && (
+    <div className="mb-4 rounded-lg border border-info-light-emphasis bg-info-subtle p-3 text-center">
+      <h2 className="text-sm font-semibold text-text-primary">{t('welcomeMessage.firstAgent.title')}</h2>
+      <p className="text-xs text-text-secondary mt-1">{t('welcomeMessage.firstAgent.description')}</p>
+    </div>
+  );
+
   if (!isEmptyWelcomePage) {
     return (
       <div className="absolute inset-0 text-text-muted-light overflow-auto scrollbar-thin scrollbar-track-bg-primary-light scrollbar-thumb-bg-tertiary py-4 px-4">
+        {firstAgentHint}
         <div className="w-full h-full flex flex-col gap-2">{renderWelcomePageComponents()}</div>
       </div>
     );
@@ -71,6 +96,7 @@ export const WelcomeMessage = ({ onModeChange, projectDir }: Props) => {
   return (
     <div className="absolute inset-0 text-text-muted-light overflow-auto scrollbar-thin scrollbar-track-bg-primary-light scrollbar-thumb-bg-tertiary py-4 px-4">
       <div className="text-center max-w-3xl w-full mx-auto">
+        {firstAgentHint}
         <div className="mb-8">
           <img src={icon} alt="AiderDesk" className="h-14 w-14 mx-auto" />
           <h1 className="text-2xl font-bold text-text-primary mb-2">{t('welcomeMessage.title')}</h1>

@@ -83,16 +83,19 @@ export const UsageTable = ({ data, groupBy }: Props) => {
       header: t('usageDashboard.table.date'),
       cell: (value) => formatDateByGroup(value as string, groupBy),
       cellClassName: 'text-xs',
+      minWidth: 110,
     },
     {
       accessor: 'project',
       header: t('usageDashboard.table.project'),
       cell: (value) => <div className="whitespace-pre-line text-xs">{value as string}</div>,
+      minWidth: 140,
     },
     {
       accessor: 'model',
       header: t('usageDashboard.table.model'),
       cell: (value) => <div className="whitespace-pre-line text-xs">{value as string}</div>,
+      minWidth: 140,
     },
     {
       accessor: 'input_tokens',
@@ -100,6 +103,7 @@ export const UsageTable = ({ data, groupBy }: Props) => {
       cell: (value) => (value as number) || 0,
       align: 'right',
       sort: (a, b) => (a.input_tokens || 0) - (b.input_tokens || 0),
+      minWidth: 90,
     },
     {
       accessor: 'output_tokens',
@@ -107,6 +111,7 @@ export const UsageTable = ({ data, groupBy }: Props) => {
       cell: (value) => (value as number) || 0,
       align: 'right',
       sort: (a, b) => (a.output_tokens || 0) - (b.output_tokens || 0),
+      minWidth: 90,
     },
     {
       accessor: 'cache_read_tokens',
@@ -114,6 +119,7 @@ export const UsageTable = ({ data, groupBy }: Props) => {
       cell: (value) => (value as number) || 0,
       align: 'right',
       sort: (a, b) => (a.cache_read_tokens || 0) - (b.cache_read_tokens || 0),
+      minWidth: 100,
     },
     {
       accessor: 'cache_write_tokens',
@@ -121,6 +127,7 @@ export const UsageTable = ({ data, groupBy }: Props) => {
       cell: (value) => (value as number) || 0,
       align: 'right',
       sort: (a, b) => (a.cache_write_tokens || 0) - (b.cache_write_tokens || 0),
+      minWidth: 100,
     },
     {
       accessor: 'cache_read_tokens',
@@ -128,6 +135,7 @@ export const UsageTable = ({ data, groupBy }: Props) => {
       cell: (_, row) => `${getCacheHitRate(row).toFixed(1)}%`,
       align: 'right',
       sort: (a, b) => getCacheHitRate(a) - getCacheHitRate(b),
+      minWidth: 100,
     },
     {
       accessor: 'input_tokens',
@@ -135,6 +143,7 @@ export const UsageTable = ({ data, groupBy }: Props) => {
       cell: (_, row) => (row.input_tokens || 0) + (row.output_tokens || 0),
       align: 'right',
       sort: (a, b) => (a.input_tokens || 0) + (a.output_tokens || 0) - ((b.input_tokens || 0) + (b.output_tokens || 0)),
+      minWidth: 100,
     },
     {
       accessor: 'cost',
@@ -142,6 +151,7 @@ export const UsageTable = ({ data, groupBy }: Props) => {
       cell: (value) => `$${((value as number) || 0).toFixed(6)}`,
       align: 'right',
       sort: (a, b) => (a.cost || 0) - (b.cost || 0),
+      minWidth: 110,
     },
   ];
 

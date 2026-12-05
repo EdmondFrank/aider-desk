@@ -87,6 +87,8 @@ import {
   TaskStateDefinition,
 } from '@common/types';
 
+import type { OnboardingAction } from './onboarding';
+
 export type ExtensionDisplayAPI = Pick<
   ApplicationAPI,
   'getTaskStateDefinitions' | 'getExtensionUIComponents' | 'getUIExtensionData' | 'executeUIExtensionAction' | 'onExtensionUIRefresh' | 'loadExtensionLibrary'
@@ -104,6 +106,7 @@ export interface ApplicationAPI {
   openLogsDirectory: () => Promise<boolean>;
   loadSettings: () => Promise<SettingsData>;
   saveSettings: (settings: SettingsData) => Promise<SettingsData>;
+  trackOnboarding: (action: OnboardingAction) => Promise<void>;
   isManageServerSupported: () => boolean;
   startServer: (username?: string, password?: string) => Promise<boolean>;
   stopServer: () => Promise<boolean>;

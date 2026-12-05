@@ -31,6 +31,7 @@ vi.mock('@/contexts/ApiContext', () => ({
 }));
 
 vi.mock('@/stores/settingsStore', () => ({
+  useSaveSettings: vi.fn(),
   useSettingsStore: vi.fn(),
 }));
 

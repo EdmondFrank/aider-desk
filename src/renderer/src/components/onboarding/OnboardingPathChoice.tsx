@@ -3,7 +3,7 @@ import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 
-export type OnboardingPath = 'agent' | 'aider';
+import type { OnboardingPath } from '@common/onboarding';
 
 type PathOption = {
   path: OnboardingPath;
@@ -18,9 +18,10 @@ type PathOption = {
 type Props = {
   selectedPath: OnboardingPath | null;
   onSelectPath: (path: OnboardingPath) => void;
+  hideHeading?: boolean;
 };
 
-export const OnboardingPathChoice = ({ selectedPath, onSelectPath }: Props) => {
+export const OnboardingPathChoice = ({ selectedPath, onSelectPath, hideHeading }: Props) => {
   const { t } = useTranslation();
 
   const options: PathOption[] = [
@@ -46,8 +47,12 @@ export const OnboardingPathChoice = ({ selectedPath, onSelectPath }: Props) => {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold text-text-primary uppercase">{t('onboarding.choice.title')}</h2>
-      <p className="text-text-tertiary text-sm">{t('onboarding.choice.description')}</p>
+      {!hideHeading && (
+        <>
+          <h2 className="text-xl font-bold text-text-primary uppercase">{t('onboarding.choice.title')}</h2>
+          <p className="text-text-tertiary text-sm">{t('onboarding.choice.description')}</p>
+        </>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
         {options.map((option) => {
@@ -56,6 +61,7 @@ export const OnboardingPathChoice = ({ selectedPath, onSelectPath }: Props) => {
             <button
               key={option.path}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelectPath(option.path)}
               className={clsx(
                 'relative flex flex-col items-start rounded-lg border p-4 text-left transition-colors duration-200',

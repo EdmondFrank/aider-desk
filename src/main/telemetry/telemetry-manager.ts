@@ -1,6 +1,9 @@
 import { PostHog } from 'posthog-node';
 import { AgentProfile, AIDER_MODES, Mode, SettingsData, TaskData } from '@common/types';
 import { extractProviderModel } from '@common/utils';
+import { AVAILABLE_PROVIDERS } from '@common/agent';
+import { ONBOARDING_STEP_NAMES, OnboardingPath } from '@common/onboarding';
+import { z } from 'zod';
 
 import type { Task } from '@/task/task';
 import type { ModelManager } from '@/models/model-manager';
@@ -10,10 +13,22 @@ import logger from '@/logger';
 import { POSTHOG_PUBLIC_API_KEY, POSTHOG_HOST, APP_TYPE, PRODUCT_TELEMETRY_DISTINCT_ID } from '@/constants';
 import { getAppVersion } from '@/app';
 
+const onboardingActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('start') }),
+  z.object({ type: z.literal('step'), step: z.number().int().min(1).max(ONBOARDING_STEP_NAMES.length), direction: z.enum(['forward', 'back']) }),
+  z.object({ type: z.literal('path'), path: z.enum(['aider', 'agent']) }),
+  z.object({ type: z.literal('providerAdded'), provider: z.enum(AVAILABLE_PROVIDERS), verified: z.boolean().optional() }),
+  z.object({ type: z.literal('providerSkipped') }),
+]);
+
+const appProperties = () => ({ os: process.platform, appVersion: getAppVersion() });
+const elapsedSeconds = (from: number, to: number) => Math.max(0, Math.floor((to - from) / 1000));
+
 export class TelemetryManager {
   private readonly store: Store;
   private readonly distinctId: string;
   private client?: PostHog;
+  private onboarding?: { startedAt: number; lastStep: number };
   private openTelemetry?: Promise<typeof import('./open-telemetry')>;
 
   constructor(
@@ -43,9 +58,9 @@ export class TelemetryManager {
   async init(): Promise<void> {
     try {
       this.openTelemetry = import('./open-telemetry');
-      await this.openTelemetry;
 
       if (!POSTHOG_PUBLIC_API_KEY) {
+        await this.openTelemetry;
         logger.info('TelemetryManager skipped: POSTHOG_PUBLIC_API_KEY not configured.');
         return;
       }
@@ -62,6 +77,7 @@ export class TelemetryManager {
           appType: APP_TYPE,
         },
       });
+      await this.openTelemetry;
     } catch (error) {
       logger.error('Failed to initialize TelemetryManager:', error);
       if (this.client) {
@@ -75,6 +91,7 @@ export class TelemetryManager {
 
   async destroy(): Promise<void> {
     try {
+      this.captureOnboardingAbandoned();
       if (this.client) {
         await this.client.shutdown();
         logger.info('TelemetryManager destroyed.');
@@ -82,6 +99,134 @@ export class TelemetryManager {
     } finally {
       const openTelemetry = await this.openTelemetry;
       await openTelemetry?.shutdownOpenTelemetry();
+    }
+  }
+
+  trackOnboarding(input: unknown): void {
+    if (this.store.getSettings().onboardingFinished) {
+      return;
+    }
+
+    const result = onboardingActionSchema.safeParse(input);
+    if (!result.success) {
+      return;
+    }
+    const action = result.data;
+    if (action.type === 'start') {
+      if (!this.onboarding) {
+        this.onboarding = { startedAt: Date.now(), lastStep: 1 };
+        this.captureActivationEvent('onboarding-started', appProperties(), { force: true });
+      }
+      return;
+    }
+    if (!this.onboarding) {
+      return;
+    }
+
+    switch (action.type) {
+      case 'step': {
+        const { step, direction } = action;
+        this.onboarding.lastStep = Math.min(ONBOARDING_STEP_NAMES.length, Math.max(1, step + (direction === 'forward' ? 1 : -1)));
+        this.captureActivationEvent('onboarding-step-completed', { step, stepName: ONBOARDING_STEP_NAMES[step - 1], direction }, { force: true });
+        break;
+      }
+      case 'path':
+        this.captureActivationEvent('onboarding-path-selected', { path: action.path }, { force: true });
+        break;
+      case 'providerAdded':
+        this.captureActivationEvent(
+          'onboarding-provider-added',
+          {
+            provider: action.provider,
+            ...(action.verified !== undefined ? { verified: action.verified } : {}),
+          },
+          { force: true },
+        );
+        break;
+      case 'providerSkipped':
+        this.captureActivationEvent('onboarding-provider-skipped', undefined, { force: true });
+        break;
+    }
+  }
+
+  captureOnboardingFinished(path: OnboardingPath): void {
+    if (!this.onboarding) {
+      return;
+    }
+
+    const { startedAt } = this.onboarding;
+    this.onboarding = undefined;
+    this.captureActivationEvent('onboarding-step-completed', { step: ONBOARDING_STEP_NAMES.length, stepName: 'finish', direction: 'forward' }, { force: true });
+    this.captureActivationEvent(
+      'onboarding-finished',
+      {
+        path,
+        providerConfigured: this.modelManager.getProviders().some((provider) => !provider.disabled),
+        durationSeconds: elapsedSeconds(startedAt, Date.now()),
+      },
+      { force: true },
+    );
+  }
+
+  private captureOnboardingAbandoned(): void {
+    if (!this.onboarding || this.store.getSettings().onboardingFinished) {
+      return;
+    }
+
+    const { lastStep } = this.onboarding;
+    this.onboarding = undefined;
+    this.captureActivationEvent('onboarding-abandoned', { lastStep }, { force: true });
+  }
+
+  captureFirstProjectAdded(): void {
+    const milestones = this.store.getActivationMilestones();
+    if (milestones.firstProjectAddedAt !== undefined) {
+      return;
+    }
+
+    const now = Date.now();
+    this.store.saveActivationMilestones({ ...milestones, firstProjectAddedAt: now });
+    this.captureActivationEvent('project-first-added', {
+      ...appProperties(),
+      timeSinceFirstLaunchSeconds: elapsedSeconds(milestones.firstLaunchAt, now),
+    });
+  }
+
+  private captureFirstAgentRun(profile: AgentProfile): void {
+    const milestones = this.store.getActivationMilestones();
+    if (milestones.firstAgentRunAt !== undefined) {
+      return;
+    }
+
+    const now = Date.now();
+    this.store.saveActivationMilestones({ ...milestones, firstAgentRunAt: now });
+    this.captureActivationEvent('agent-first-run', {
+      ...appProperties(),
+      ...this.getAgentModelProperties(profile),
+      timeSinceFirstLaunchSeconds: elapsedSeconds(milestones.firstLaunchAt, now),
+      timeSinceProjectAddedSeconds: typeof milestones.firstProjectAddedAt === 'number' ? elapsedSeconds(milestones.firstProjectAddedAt, now) : null,
+    });
+  }
+
+  captureFirstProviderConfigured(provider: string): void {
+    const milestones = this.store.getActivationMilestones();
+    if (milestones.firstProviderConfiguredAt !== undefined) {
+      return;
+    }
+
+    this.store.saveActivationMilestones({ ...milestones, firstProviderConfiguredAt: Date.now() });
+    this.captureActivationEvent('provider-configured', { ...appProperties(), provider });
+  }
+
+  private captureActivationEvent(
+    event: string,
+    properties?: Record<string, string | number | boolean | null | undefined>,
+    options?: { force?: boolean },
+  ): void {
+    // Onboarding funnel events are collected regardless of the telemetry setting
+    // so the setup flow can be measured for every user.
+    if (options?.force || this.store.getSettings().telemetryEnabled) {
+      this.client?.capture({ distinctId: this.distinctId, event, properties });
     }
   }
 
@@ -94,6 +239,7 @@ export class TelemetryManager {
       event: 'project-opened',
       properties: {
         count: openedProjectsCount,
+        ...appProperties(),
       },
     });
   }
@@ -133,6 +279,7 @@ export class TelemetryManager {
   }
 
   captureAgentRun(profile: AgentProfile, task?: TaskData, totalMcpServersCount = 0) {
+    this.captureFirstAgentRun(profile);
     if (!this.store.getSettings().telemetryEnabled) {
       return;
     }
@@ -140,6 +287,7 @@ export class TelemetryManager {
       distinctId: this.distinctId,
       event: 'agent-run',
       properties: {
+        ...appProperties(),
         ...this.getAgentModelProperties(profile),
         maxIterations: profile.maxIterations,
         customInstructionsDefined: profile.customInstructions.trim().length > 0,

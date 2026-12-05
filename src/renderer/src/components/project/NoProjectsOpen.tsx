@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
+import { HiOutlineFolderOpen } from 'react-icons/hi2';
 
 // @ts-expect-error TypeScript is not aware of asset import
 import icon from '../../../../../resources/icon.png?asset';
+
+import { Button } from '@/components/common/Button';
 
 type Props = {
   onOpenProject: () => void;
@@ -20,14 +23,11 @@ export const NoProjectsOpen = ({ onOpenProject }: Props) => {
           {t('noProjectsOpen.welcome')} <span className="text-text-primary font-bold">AiderDesk</span>
         </h2>
         <p className="text-text-muted-light mb-6 text-sm">{t('noProjectsOpen.description')}</p>
-        <div className="space-y-4">
-          <button
-            className="px-6 py-3 border border-border-default rounded hover:bg-bg-tertiary-emphasis hover:text-text-secondary transition-colors duration-200 text-md font-medium mb-4 text-text-secondary"
-            onClick={onOpenProject}
-          >
+        <div className="flex justify-center">
+          <Button size="md" className="gap-2" onClick={onOpenProject}>
+            <HiOutlineFolderOpen className="size-5" />
             {t('common.openProject')}
-          </button>
-          <p className="text-xs text-text-muted">{t('tips.multipleProjects')}</p>
+          </Button>
         </div>
       </div>
     </div>

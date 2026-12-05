@@ -1,11 +1,14 @@
 import { LlmProviderName, AVAILABLE_PROVIDERS } from '@common/agent';
+import { AvailableExtension } from '@common/types';
 import { useTranslation } from 'react-i18next';
-import { ComponentType } from 'react';
-import { FiArrowLeft } from 'react-icons/fi';
+import { ComponentType, useMemo, useState } from 'react';
+import { FiArrowLeft, FiBox } from 'react-icons/fi';
 
 import { ProviderCard } from './ProviderCard';
 
+import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
+import { useOfficialProviderExtensions } from '@/hooks/useOfficialProviderExtensions';
 import {
   AlibabaPlanIcon,
   AnthropicCompatibleIcon,
@@ -78,10 +81,59 @@ type Props = {
   onSelectProvider: (provider: LlmProviderName) => void;
   onCancel?: () => void;
   showTitle?: boolean;
+  /** When set, only these providers are shown initially, with a "Show all" button revealing the rest (incl. extension providers). */
+  collapsedProviders?: LlmProviderName[];
 };
 
-export const ProviderSelection = ({ onSelectProvider, onCancel, showTitle = true }: Props) => {
+export const ProviderSelection = ({ onSelectProvider, onCancel, showTitle = true, collapsedProviders }: Props) => {
   const { t } = useTranslation();
+  const [showAll, setShowAll] = useState(!collapsedProviders);
+  const { providerExtensions, installingExtensionIds, installExtension } = useOfficialProviderExtensions();
+
+  const isCollapsed = !!collapsedProviders && !showAll;
+  const visibleProviders = isCollapsed ? collapsedProviders! : AVAILABLE_PROVIDERS;
+
+  const cards = useMemo(() => {
+    const nativeCards = visibleProviders.map((provider) => ({
+      key: provider,
+      name: t(`providers.${provider}`),
+      provider,
+      extension: undefined as AvailableExtension | undefined,
+    }));
+
+    if (isCollapsed) {
+      return nativeCards;
+    }
+
+    const extensionCards = providerExtensions.map((extension) => ({
+      key: `extension-${extension.id}`,
+      name: extension.name,
+      provider: undefined as LlmProviderName | undefined,
+      extension,
+    }));
+
+    return [...nativeCards, ...extensionCards].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  }, [visibleProviders, providerExtensions, t, isCollapsed]);
+
+  const renderCard = (card: (typeof cards)[number]) => {
+    if (card.extension) {
+      const extension = card.extension;
+      return (
+        <ProviderCard
+          key={card.key}
+          name={extension.name}
+          icon={extension.iconUrl ? <img src={extension.iconUrl} alt={extension.name} className="w-8 h-8 object-contain" /> : <FiBox size={32} />}
+          badge={t('onboarding.providers.extensionChip')}
+          loading={installingExtensionIds.has(extension.id)}
+          loadingLabel={t('onboarding.providers.installingExtension')}
+          onClick={() => void installExtension(extension)}
+        />
+      );
+    }
+
+    const IconComponent = PROVIDER_ICON_MAP[card.provider!];
+    return <ProviderCard key={card.key} name={card.name} icon={<IconComponent width={32} height={32} />} onClick={() => onSelectProvider(card.provider!)} />;
+  };
 
   return (
     <div className="h-full">
@@ -92,19 +144,14 @@ export const ProviderSelection = ({ onSelectProvider, onCancel, showTitle = true
             <h2 className="text-md font-bold">{t('modelLibrary.selectProvider')}</h2>
           </div>
         )}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-4xl mx-auto">
-          {AVAILABLE_PROVIDERS.map((provider) => {
-            const IconComponent = PROVIDER_ICON_MAP[provider];
-            return (
-              <ProviderCard
-                key={provider}
-                name={t(`providers.${provider}`)}
-                icon={<IconComponent width={32} height={32} />}
-                onClick={() => onSelectProvider(provider)}
-              />
-            );
-          })}
-        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-4xl mx-auto">{cards.map(renderCard)}</div>
+        {isCollapsed && (
+          <div className="flex justify-center mt-4">
+            <Button variant="text" onClick={() => setShowAll(true)}>
+              {t('onboarding.providers.showAll')}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

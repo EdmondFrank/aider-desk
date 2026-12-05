@@ -92,6 +92,8 @@ import { io, Socket } from 'socket.io-client';
 import { compareBaseDirs } from '@common/utils';
 import { v4 as uuidv4 } from 'uuid';
 
+import type { OnboardingAction } from '@common/onboarding';
+
 type EventDataMap = {
   'settings-updated': SettingsData;
   'response-chunk': ResponseChunkData;
@@ -398,6 +400,10 @@ export class BrowserApi implements ApplicationAPI {
   saveSettings(settings: SettingsData): Promise<SettingsData> {
     return this.post('/settings', settings);
   }
+  async trackOnboarding(action: OnboardingAction): Promise<void> {
+    await this.post('/settings/onboarding', action);
+  }
+
   startProject(baseDir: string): Promise<void> {
     return this.post('/project/start', { projectDir: baseDir });
   }

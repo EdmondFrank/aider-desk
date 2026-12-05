@@ -10,13 +10,13 @@ import { getDefaultProjectSettings } from '@/utils';
 import { ModelManager } from '@/models';
 import { AgentProfileManager } from '@/agent';
 
-export const addProjectsFromEnv = async (store: Store, modelManager: ModelManager, agentProfileManager: AgentProfileManager): Promise<void> => {
+export const addProjectsFromEnv = async (store: Store, modelManager: ModelManager, agentProfileManager: AgentProfileManager): Promise<boolean> => {
   const aiderDeskProjectsEnv = process.env.AIDER_DESK_PROJECTS;
   if (!aiderDeskProjectsEnv) {
     if (READONLY_MODE) {
       throw new Error('AIDER_DESK_PROJECTS must contain at least one project when readonly mode is enabled.');
     }
-    return;
+    return false;
   }
 
   const projectPaths = aiderDeskProjectsEnv
@@ -28,7 +28,7 @@ export const addProjectsFromEnv = async (store: Store, modelManager: ModelManage
     if (READONLY_MODE) {
       throw new Error('AIDER_DESK_PROJECTS must contain at least one project when readonly mode is enabled.');
     }
-    return;
+    return false;
   }
 
   logger.info('AIDER_DESK_PROJECTS environment variable found', { projectPaths });
@@ -75,7 +75,9 @@ export const addProjectsFromEnv = async (store: Store, modelManager: ModelManage
 
     store.setOpenProjects(projectsFromEnv);
     logger.info(`Overridden open projects with ${projectsFromEnv.length} project(s) from AIDER_DESK_PROJECTS`);
+    return projectsFromEnv.some((project) => !normalizedOpenProjects.includes(normalizeBaseDir(project.baseDir)));
   }
+  return false;
 };
 
 const main = async (): Promise<void> => {
@@ -94,14 +96,16 @@ const main = async (): Promise<void> => {
   await store.init(AIDER_DESK_DATA_DIR);
 
   // Initialize managers first (creates pythonInstaller)
-  const { modelManager, agentProfileManager, pythonInstaller, projectManager, serverController } = await initManagers(store);
+  const { modelManager, agentProfileManager, pythonInstaller, projectManager, serverController, telemetryManager } = await initManagers(store);
 
   try {
     await performStartUp(pythonInstaller, updateProgress);
     logger.info('Startup complete');
 
     // Check for AIDER_DESK_PROJECTS environment variable and add projects
-    await addProjectsFromEnv(store, modelManager, agentProfileManager);
+    if (await addProjectsFromEnv(store, modelManager, agentProfileManager)) {
+      telemetryManager.captureFirstProjectAdded();
+    }
 
     if (READONLY_MODE) {
       const configuredProjects =

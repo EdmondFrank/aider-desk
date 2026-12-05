@@ -11,6 +11,7 @@ import { ProviderProfileDialog } from './ProviderProfileDialog';
 import { ProviderHeader } from './ProviderHeader';
 import { ModelTableSection } from './ModelTableSection';
 
+import { showErrorNotification } from '@/utils/notifications';
 import { ModalOverlayLayout } from '@/components/common/ModalOverlayLayout';
 import { useModelProviders } from '@/contexts/ModelProviderContext';
 
@@ -93,10 +94,14 @@ export const ModelLibrary = ({ onClose }: Props) => {
   };
 
   const handleSaveProfile = async (profile: ProviderProfile) => {
-    await saveProvider(profile);
-    setConfiguringProvider(null);
-    setEditingProfile(undefined);
-    setShowProviderSelection(false);
+    try {
+      await saveProvider(profile);
+      setConfiguringProvider(null);
+      setEditingProfile(undefined);
+      setShowProviderSelection(false);
+    } catch {
+      showErrorNotification(t('settings.saveError'));
+    }
   };
 
   const handleAddModel = () => {

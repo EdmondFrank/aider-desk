@@ -157,8 +157,19 @@
     "nextResult": "Next result (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "Open your first project",
+      "description": "Choose a folder for the code you want to work on. You can also open a project later.",
+      "ready": "Project ready: {{path}}",
+      "openFailed": "Could not open the project."
+    },
+    "modelReminder": {
+      "title": "Add a model to start",
+      "dismiss": "Dismiss model reminder"
+    },
     "title": "Welcome to AiderDesk",
-    "description": "Transparent, steerable AI orchestration for professional software engineers. More than a GUI for Aider — a complete orchestration layer that helps you:",
+    "subtitle": "Transparent, steerable AI orchestration for professional software engineers.",
+    "description": "More than a GUI for Aider — a complete orchestration layer that helps you:",
     "skipForNow": "Skip for now",
     "finish": "Finish Setup",
     "features": {
@@ -170,6 +181,7 @@
     },
     "getStarted": "Let's get started by connecting your AI model.",
     "steps": {
+      "openProject": "Project",
       "welcome": "Welcome",
       "connectModel": "Connect AI Model",
       "language": "Language",
@@ -178,9 +190,11 @@
       "providers": "Providers",
       "finish": "Finish",
       "choosePath": "Choose Path",
-      "configure": "Configure"
+      "configure": "Configure",
+      "extensions": "Extensions"
     },
     "choice": {
+      "advanced": "Advanced: choose startup mode",
       "title": "How will you use AiderDesk?",
       "description": "This tailors your setup and sets your default mode. You can change it anytime in Settings → General.",
       "recommended": "Recommended",
@@ -229,7 +243,7 @@
       "title": "Model Providers",
       "description": "Configure your LLM providers for use with both Aider and Agent modes. You can set up API keys and additional settings for various providers.",
       "configureLater": "You can configure these later in the Settings if you prefer.",
-      "connectTitle": "Connect Your AI Model",
+      "connectTitle": "Connect your model provider",
       "connectDescription": "AiderDesk supports multiple AI providers including OpenAI, Anthropic, Google Gemini, and more. Your API keys are stored securely on your local machine and never shared.",
       "advancedUsersNote": "Advanced users: You can also configure providers using environment variables in the next step's Aider configuration section.",
       "advancedSettings": "Advanced settings",
@@ -249,22 +263,26 @@
       "sortDescription": "Sort providers by price or throughput.",
       "requireParameters": "Require Parameters",
       "requireParametersDescription": "Only use providers that support all parameters in your request.",
-      "setupLater": "You can also configure the providers and models in Model Library later."
+      "setupLater": "You can also configure the providers and models in Model Library later.",
+      "showAll": "Show all",
+      "extensionInstalled": "{{name}} extension installed. Its provider is now available below.",
+      "extensionInstallFailed": "Failed to install the {{name}} extension",
+      "extensionChip": "Extension",
+      "installingExtension": "Installing extension..."
     },
     "agent": {
       "title": "Meet Your AI Agent",
       "description": "Discover the power of autonomous AI assistance with AiderDesk's Agent mode. Your AI agent can work independently to complete complex tasks.",
       "capabilities": "Agent Capabilities:",
-      "autonomousPlanning": "Autonomous Task Planning:",
-      "autonomousPlanningDesc": "Breaks down complex requests into manageable steps and executes them systematically.",
-      "toolUse": "Tool Use:",
-      "toolUseDesc": "Leverages various tools for file operations, web searches, and code analysis.",
-      "extensible": "Extensible via MCP:",
-      "extensibleDesc": "Connect to Model Context Protocol servers for enhanced capabilities.",
       "configureAgent": "Configure Agent",
       "finishLater": "Finish Setup (Configure Agent Later)",
       "configureTitle": "Configure Your Agent (Optional)",
-      "configureDescription": "Customize your default agent profile to match your workflow. You can adjust settings like tool permissions, context preferences, and behavior rules."
+      "mainModelTitle": "Main Agent Model",
+      "configureDescription": "Pick your default agent model, configure background AI helpers (task state, task name generation, commit messages) and context compaction. You can fine-tune everything later in Settings → Agents."
+    },
+    "extensions": {
+      "title": "Extensions",
+      "description": "AiderDesk is built to be extended. Browse a rich library of ready-made extensions and install what fits your workflow."
     },
     "complete": {
       "title": "Setup Complete!",
@@ -287,6 +305,11 @@
       "tasks": {
         "title": "Settings → Tasks",
         "description": "Task behavior, automation and smart states"
+      },
+      "telemetry": {
+        "enabledLabel": "Help improve AiderDesk with anonymous usage data",
+        "description": "Shares anonymous product usage data, like which modes you use. Your code, prompts and personal data are never collected. Off by default — you can change this anytime in Settings → About.",
+        "funnelNote": "To keep improving the first-run experience, anonymous onboarding flow data (which steps you complete) is collected regardless of this choice."
       }
     },
     "errors": {
@@ -295,8 +318,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "Pick a model",
+    "runAgent": "Run an agent",
     "welcome": "Welcome to",
-    "description": "To begin, open a project directory. This will enable Aider to work with your code."
+    "description": "Open a project folder to start working with your code."
   },
   "home": {
     "title": "Home",
@@ -2309,6 +2334,10 @@
     "behindCommitsSyncHint": "Use Rebase from '{{branch}}' to sync"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "Run your first agent",
+      "description": "Select Agent mode, then type a prompt and send it."
+    },
     "title": "AiderDesk",
     "subtitle": "Your AI-powered coding assistant",
     "features": {

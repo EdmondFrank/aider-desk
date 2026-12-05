@@ -101,13 +101,15 @@ export const ModelProviderProvider = ({ children }: Props) => {
         });
       }
 
+      const saved = api.updateProviders(updated);
       startTransition(async () => {
         setOptimisticProviders(updated);
-        const result = await api.updateProviders(updated);
+        const result = await saved.catch(() => null);
         if (Array.isArray(result)) {
           setProviders(result);
         }
       });
+      await saved;
     },
     [api, providers, setOptimisticProviders],
   );

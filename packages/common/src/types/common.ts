@@ -826,6 +826,8 @@ export interface MemoryEmbeddingProgress {
 
 export interface SettingsData {
   onboardingFinished?: boolean;
+  onboardingFirstAgentHintPending?: boolean;
+  onboardingModelReminderPending?: boolean;
   language: string;
   startupMode?: ProjectStartMode;
   resumeAgentAfterRestart?: boolean;
@@ -863,7 +865,6 @@ export interface SettingsData {
     'vertex-ai'?: VertexAiProvider;
   };
   telemetryEnabled: boolean;
-  telemetryInformed?: boolean;
   windowTitleTemplate?: string;
   promptBehavior: PromptBehavior;
   server: {

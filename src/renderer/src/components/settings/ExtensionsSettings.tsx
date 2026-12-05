@@ -42,13 +42,14 @@ type Props = {
   setSettings: (settings: SettingsData) => void;
   openProjects?: ProjectData[];
   selectedProjectContext?: 'global' | string;
+  onboarding?: boolean;
 };
 
-export const ExtensionsSettings = ({ settings, setSettings, openProjects = [], selectedProjectContext }: Props) => {
+export const ExtensionsSettings = ({ settings, setSettings, openProjects = [], selectedProjectContext, onboarding = false }: Props) => {
   const { t } = useTranslation();
   const api = useApi();
 
-  const [activeTab, setActiveTab] = useState<Tab>(Tab.Installed);
+  const [activeTab, setActiveTab] = useState<Tab>(onboarding ? Tab.Available : Tab.Installed);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [installedExtensions, setInstalledExtensions] = useState<InstalledExtension[]>([]);
@@ -639,22 +640,24 @@ export const ExtensionsSettings = ({ settings, setSettings, openProjects = [], s
   return (
     <div className="space-y-3">
       {/* Compact toolbar — primary row: tabs + scope */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 p-1 h-10 bg-bg-primary rounded-lg border border-border-default flex-shrink-0">
-          {renderTabButton(Tab.Installed, t('settings.extensions.tabs.installed'), filteredInstalledExtensions.length)}
-          {renderTabButton(Tab.Available, t('settings.extensions.tabs.available'), availableExtensions.length)}
-        </div>
+      {!onboarding && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1 p-1 h-10 bg-bg-primary rounded-lg border border-border-default flex-shrink-0">
+            {renderTabButton(Tab.Installed, t('settings.extensions.tabs.installed'), filteredInstalledExtensions.length)}
+            {renderTabButton(Tab.Available, t('settings.extensions.tabs.available'), availableExtensions.length)}
+          </div>
 
-        <ScopeSelector
-          contexts={contexts}
-          value={profileContext}
-          onChange={handleContextChange}
-          getDisplayName={getContextDisplayName}
-          previousTooltip={t('settings.extensions.previousContext')}
-          nextTooltip={t('settings.extensions.nextContext')}
-          className="ml-auto min-w-[200px] max-w-[260px]"
-        />
-      </div>
+          <ScopeSelector
+            contexts={contexts}
+            value={profileContext}
+            onChange={handleContextChange}
+            getDisplayName={getContextDisplayName}
+            previousTooltip={t('settings.extensions.previousContext')}
+            nextTooltip={t('settings.extensions.nextContext')}
+            className="ml-auto min-w-[200px] max-w-[260px]"
+          />
+        </div>
+      )}
 
       {/* Secondary row — search + sort/source/manage/filters/refresh */}
       <div className="flex flex-wrap items-center gap-2">
@@ -684,12 +687,14 @@ export const ExtensionsSettings = ({ settings, setSettings, openProjects = [], s
               className="min-w-[11rem]"
             />
             <Select value={sourceFilter} onChange={handleSourceFilterChange} options={sourceOptions} size="sm" className="min-w-[11rem]" />
-            <IconButton
-              icon={<FaCog className="w-3.5 h-3.5" />}
-              onClick={handleShowManageSources}
-              tooltip={t('settings.extensions.sources.manage')}
-              className="p-2 rounded-md border border-border-default"
-            />
+            {!onboarding && (
+              <IconButton
+                icon={<FaCog className="w-3.5 h-3.5" />}
+                onClick={handleShowManageSources}
+                tooltip={t('settings.extensions.sources.manage')}
+                className="p-2 rounded-md border border-border-default"
+              />
+            )}
           </>
         )}
 
@@ -735,7 +740,7 @@ export const ExtensionsSettings = ({ settings, setSettings, openProjects = [], s
       )}
 
       {/* Tab Content */}
-      <Activity mode={activeTab === Tab.Installed ? 'visible' : 'hidden'}>{renderInstalledRows()}</Activity>
+      {!onboarding && <Activity mode={activeTab === Tab.Installed ? 'visible' : 'hidden'}>{renderInstalledRows()}</Activity>}
       <Activity mode={activeTab === Tab.Available ? 'visible' : 'hidden'}>{renderAvailableRows()}</Activity>
 
       {renderDetailsDialog()}

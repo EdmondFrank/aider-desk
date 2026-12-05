@@ -609,7 +609,26 @@ describe('ExtensionFetcher', () => {
 
       mkdirMock.mockRestore();
 
-      expect(execWithShellPath).toHaveBeenCalledWith(['git', 'clone', 'https://github.com/owner/repo.git', expect.any(String)], expect.any(Object));
+      expect(execWithShellPath).toHaveBeenCalledWith(
+        ['git', 'clone', '--depth', '1', 'https://github.com/owner/repo.git', expect.any(String)],
+        expect.any(Object),
+      );
+    });
+
+    it('should use a sparse shallow clone when the URL points to a subdirectory', async () => {
+      vi.mocked(execWithShellPath).mockResolvedValue({ stdout: '', stderr: '' });
+      vi.spyOn(fetcher as unknown as { fileExists: (filePath: string) => Promise<boolean> }, 'fileExists').mockResolvedValue(false);
+      const mkdirMock = vi.spyOn(fetcher as unknown as { ensureReposCacheDir: () => Promise<void> }, 'ensureReposCacheDir').mockResolvedValue(undefined);
+
+      await fetcher.ensureRepoCloned('https://github.com/owner/repo/tree/main/extensions');
+
+      mkdirMock.mockRestore();
+
+      expect(execWithShellPath).toHaveBeenCalledWith(
+        ['git', 'clone', '--depth', '1', '--filter=blob:none', '--sparse', 'https://github.com/owner/repo.git', expect.any(String)],
+        expect.any(Object),
+      );
+      expect(execWithShellPath).toHaveBeenCalledWith(['git', '-C', expect.any(String), 'sparse-checkout', 'set', 'extensions'], expect.any(Object));
     });
 
     it('should invoke git pull with array arguments when the repo is already cached', async () => {

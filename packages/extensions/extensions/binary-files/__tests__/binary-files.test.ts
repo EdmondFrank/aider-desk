@@ -40,6 +40,26 @@ describe('Binary Files extension', () => {
     });
   });
 
+  it('detects the media type from file content when the extension is unknown', async () => {
+    const directory = await createTemporaryDirectory();
+    const filePath = join(directory, 'mystery-file.custom');
+    const pngBytes = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.from([0, 0, 0, 13]),
+      Buffer.from('IHDR'),
+      Buffer.alloc(13),
+      Buffer.alloc(4),
+    ]);
+    await writeFile(filePath, pngBytes);
+
+    await expect(readBinaryFile({ filePath }, directory)).resolves.toEqual({
+      content: [
+        { type: 'text', text: `Attached binary file mystery-file.custom (${pngBytes.byteLength} bytes, image/png).` },
+        { type: 'media', data: pngBytes.toString('base64'), mimeType: 'image/png' },
+      ],
+    });
+  });
+
   it('uses an explicitly supplied MIME type', async () => {
     const directory = await createTemporaryDirectory();
     const filePath = join(directory, 'attachment.bin');

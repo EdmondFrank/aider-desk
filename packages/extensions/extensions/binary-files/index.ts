@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, extname, isAbsolute, join, resolve } from 'node:path';
 
+import { fileTypeFromBuffer } from 'file-type';
 import { z } from 'zod';
 
 import type { Extension, ExtensionContext, ToolDefinition, UIComponentDefinition } from '../../extensions.d.ts';
@@ -40,7 +41,7 @@ const MEDIA_TYPES: Record<string, string> = {
 
 const metadata = {
   name: 'Binary Files',
-  version: '1.2.0',
+  version: '1.3.0',
   description: 'Adds a tool that attaches local binary files to multimodal model requests',
   author: 'wladimiiir',
   iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/binary-files/icon.png',
@@ -56,6 +57,20 @@ type BinaryFileInput = z.infer<typeof inputSchema>;
 
 export const inferMediaType = (filePath: string): string => {
   return MEDIA_TYPES[extname(filePath).toLowerCase()] ?? 'application/octet-stream';
+};
+
+const resolveMediaType = async (data: Buffer, filePath: string, override?: string): Promise<string> => {
+  if (override) {
+    return override;
+  }
+
+  const byExtension = MEDIA_TYPES[extname(filePath).toLowerCase()];
+  if (byExtension) {
+    return byExtension;
+  }
+
+  const detected = await fileTypeFromBuffer(data);
+  return detected?.mime ?? 'application/octet-stream';
 };
 
 const resolveFilePath = (filePath: string, taskDir: string): string => {
@@ -75,7 +90,7 @@ export const readBinaryFile = async (input: BinaryFileInput, taskDir: string, si
   }
 
   const data = await readFile(absolutePath, { signal });
-  const mediaType = input.mediaType ?? inferMediaType(absolutePath);
+  const mediaType = await resolveMediaType(data, absolutePath, input.mediaType);
 
   return {
     content: [

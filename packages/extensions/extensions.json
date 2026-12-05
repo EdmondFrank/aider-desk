@@ -71,7 +71,7 @@
       "description": "Attaches local binary files to multimodal model requests",
       "folder": "binary-files",
       "type": "folder",
-      "hasDependencies": false,
+      "hasDependencies": true,
       "capabilities": [
         "tools",
         "ui"

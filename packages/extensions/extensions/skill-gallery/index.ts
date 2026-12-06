@@ -23,6 +23,10 @@ const galleryJsx = readFileSync(join(__dirname, './ui/SkillGallery.jsx'), 'utf-8
 const COMPONENT_ID = 'skill-gallery';
 const GLOBAL_TARGET = 'global';
 const MAX_SCAN_DEPTH = 4;
+const GIT_PULL_TIMEOUT_MS = 60_000;
+const GIT_CLONE_TIMEOUT_MS = 300_000;
+const GIT_EXEC_MAX_BUFFER = 16 * 1024 * 1024;
+const CLONE_CONCURRENCY = 4;
 
 interface SkillSource {
   id: string;
@@ -86,7 +90,7 @@ function getSkillsDirForTarget(target: string): string {
 export default class SkillGalleryExtension implements Extension {
   static metadata = {
     name: 'Skill Gallery',
-    version: '1.6.0',
+    version: '1.6.1',
     description: 'Browse and install skills from popular skill repositories, including reverse engineering and security workflows',
     author: 'wladimiiir',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/skill-gallery/icon.png',
@@ -164,17 +168,29 @@ export default class SkillGalleryExtension implements Extension {
     const sources = this.getSources();
     const allSkills: GallerySkill[] = [];
 
-    for (const source of sources) {
-      try {
-        if (context) context.log(`Fetching skills from ${source.name}...`, 'debug');
-        const repoDir = await this.cloneOrPullRepo(source);
-        const skills = this.scanForSkills(repoDir, source);
-        allSkills.push(...skills);
-      } catch (err) {
-        if (context) context.log(`Failed to fetch from ${source.name}: ${err instanceof Error ? err.message : String(err)}`, 'warn');
+    let next = 0;
+    const worker = async (): Promise<void> => {
+      while (next < sources.length) {
+        const source = sources[next++];
+        try {
+          if (context) context.log(`Fetching skills from ${source.name}...`, 'debug');
+          const repoDir = await this.cloneOrPullRepo(source);
+          const skills = this.scanForSkills(repoDir, source);
+          allSkills.push(...skills);
+          // Publish partial results as each source completes so the UI
+          // shows skills and sources progressively during the first load.
+          this.cachedSkills = [...allSkills];
+          context?.triggerUIDataRefresh(COMPONENT_ID);
+        } catch (err) {
+          if (context) context.log(`Failed to fetch from ${source.name}: ${err instanceof Error ? err.message : String(err)}`, 'warn');
+        }
       }
-    }
+    };
 
+    const workerCount = Math.min(CLONE_CONCURRENCY, sources.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+    this.cachedSkills = allSkills;
     if (context) context.log(`Loaded ${allSkills.length} skills from ${sources.length} source(s)`, 'info');
     return allSkills;
   }
@@ -186,7 +202,11 @@ export default class SkillGalleryExtension implements Extension {
     const gitDir = join(repoDir, '.git');
     if (existsSync(gitDir)) {
       try {
-        await execAsync(`git -C "${repoDir}" pull`, { cwd: repoDir });
+        await execAsync(`git -C "${repoDir}" pull --ff-only`, {
+          cwd: repoDir,
+          timeout: GIT_PULL_TIMEOUT_MS,
+          maxBuffer: GIT_EXEC_MAX_BUFFER,
+        });
         return repoDir;
       } catch {
         rmSync(repoDir, { recursive: true, force: true });
@@ -194,7 +214,26 @@ export default class SkillGalleryExtension implements Extension {
     }
 
     mkdirSync(CACHE_DIR, { recursive: true });
-    await execAsync(`git clone --depth 1 "${source.url}" "${repoDir}"`, { cwd: CACHE_DIR });
+    if (source.subPath) {
+      // Sparse checkout: only fetch blobs under the declared subPath.
+      // Some sources commit hundreds of MB of unrelated assets.
+      await execAsync(`git clone --depth 1 --filter=blob:none --sparse "${source.url}" "${repoDir}"`, {
+        cwd: CACHE_DIR,
+        timeout: GIT_CLONE_TIMEOUT_MS,
+        maxBuffer: GIT_EXEC_MAX_BUFFER,
+      });
+      await execAsync(`git -C "${repoDir}" sparse-checkout set "${source.subPath}"`, {
+        cwd: repoDir,
+        timeout: GIT_CLONE_TIMEOUT_MS,
+        maxBuffer: GIT_EXEC_MAX_BUFFER,
+      });
+    } else {
+      await execAsync(`git clone --depth 1 "${source.url}" "${repoDir}"`, {
+        cwd: CACHE_DIR,
+        timeout: GIT_CLONE_TIMEOUT_MS,
+        maxBuffer: GIT_EXEC_MAX_BUFFER,
+      });
+    }
     return repoDir;
   }
 

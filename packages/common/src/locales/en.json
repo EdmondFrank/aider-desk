@@ -1663,7 +1663,12 @@
     "approval": {
       "never": "Never",
       "always": "Always",
-      "ask": "Ask"
+      "ask": "Ask",
+      "descriptions": {
+        "always": "Run automatically without asking for approval.",
+        "never": "Block the tool from being used.",
+        "ask": "Ask for approval every time the tool is used."
+      }
     },
     "recovery": {
       "forget": "Forget unfinished",

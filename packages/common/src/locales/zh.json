@@ -1663,7 +1663,12 @@
     "approval": {
       "never": "从不",
       "always": "总是",
-      "ask": "询问"
+      "ask": "询问",
+      "descriptions": {
+        "always": "自动执行，无需请求批准。",
+        "never": "禁止使用该工具。",
+        "ask": "每次使用该工具时都请求批准。"
+      }
     },
     "recovery": {
       "forget": "忘记未完成调用",

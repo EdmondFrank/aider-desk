@@ -1659,7 +1659,12 @@
     "approval": {
       "never": "Mai",
       "always": "Sempre",
-      "ask": "Chiedi"
+      "ask": "Chiedi",
+      "descriptions": {
+        "always": "Esegue automaticamente senza chiedere approvazione.",
+        "never": "Impedisce l'uso dello strumento.",
+        "ask": "Chiede l'approvazione ogni volta che lo strumento viene usato."
+      }
     },
     "recovery": {
       "forget": "Dimentica quelli non finiti",

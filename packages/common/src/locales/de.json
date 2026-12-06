@@ -1659,7 +1659,12 @@
     "approval": {
       "never": "Nie",
       "always": "Immer",
-      "ask": "Fragen"
+      "ask": "Fragen",
+      "descriptions": {
+        "always": "Wird automatisch ohne Bestätigung ausgeführt.",
+        "never": "Blockiert die Verwendung des Tools.",
+        "ask": "Fragt bei jeder Verwendung des Tools um Bestätigung."
+      }
     },
     "recovery": {
       "forget": "Unvollständige verwerfen",

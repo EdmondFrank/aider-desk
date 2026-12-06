@@ -1663,7 +1663,12 @@
     "approval": {
       "never": "Nunca",
       "always": "Siempre",
-      "ask": "Preguntar"
+      "ask": "Preguntar",
+      "descriptions": {
+        "always": "Se ejecuta automáticamente sin pedir aprobación.",
+        "never": "Impide el uso de la herramienta.",
+        "ask": "Pide aprobación cada vez que se usa la herramienta."
+      }
     },
     "recovery": {
       "forget": "Olvidar lo inconcluso",

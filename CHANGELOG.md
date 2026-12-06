@@ -18,6 +18,7 @@
 - added openFileInEditor UI prop for extension components to open files in the built-in file editor
 - added interactive extension creation flow asking about purpose and capabilities when no specifics are provided
 - revamped onboarding wizard with a branching flow to choose between agent-first and Aider modes, provider and model setup, agent configuration, project opening and a replay option
+- improved tool approval selection in agent and MCP settings with a rich dropdown showing icons and descriptions per approval state
 - added an Extensions step to the onboarding wizard for browsing and installing extensions before opening a project
 - fixed available extensions being cached regardless of the requested repositories, which could hide community extensions fetched after the official ones
 

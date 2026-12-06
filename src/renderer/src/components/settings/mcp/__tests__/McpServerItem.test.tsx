@@ -62,7 +62,7 @@ describe('McpServerItem bulk approval select', () => {
     const selectButtons = await openAccordion();
 
     expect(selectButtons).toHaveLength(3);
-    selectButtons.forEach((button) => expect(button).toHaveTextContent('tool.approval.always'));
+    selectButtons.forEach((button) => expect(button).toHaveAttribute('aria-label', 'tool.approval.always'));
   });
 
   it('shows "-" when tool approvals differ', async () => {
@@ -70,8 +70,8 @@ describe('McpServerItem bulk approval select', () => {
     const selectButtons = await openAccordion();
 
     expect(selectButtons[0]).toHaveTextContent('-');
-    expect(selectButtons[1]).toHaveTextContent('tool.approval.always');
-    expect(selectButtons[2]).toHaveTextContent('tool.approval.never');
+    expect(selectButtons[1]).toHaveAttribute('aria-label', 'tool.approval.always');
+    expect(selectButtons[2]).toHaveAttribute('aria-label', 'tool.approval.never');
   });
 
   it('applies the chosen approval to all tools at once', async () => {

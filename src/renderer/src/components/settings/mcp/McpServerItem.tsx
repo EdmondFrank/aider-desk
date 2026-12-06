@@ -5,17 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { FaPencilAlt, FaTrash } from 'react-icons/fa';
 import { TOOL_GROUP_NAME_SEPARATOR } from '@common/tools';
 
+import { ApprovalSelect } from '../agent/ApprovalSelect';
 import { McpToolItem } from './McpToolItem';
 import { McpOAuthControls } from './McpOAuthControls';
 
-import { Select } from '@/components/common/Select';
 import { Accordion } from '@/components/common/Accordion';
 import { IconButton } from '@/components/common/IconButton';
 import { Checkbox } from '@/components/common/Checkbox';
 import { useApi } from '@/contexts/ApiContext';
 import { Tooltip } from '@/components/ui/Tooltip';
-
-const MIXED_VALUE = '-';
 
 type Props = {
   serverName: string;
@@ -110,24 +108,18 @@ export const McpServerItem = ({
     }
   }, []);
 
-  const approvalOptions = [
-    { value: ToolApprovalState.Always, label: t('tool.approval.always') },
-    { value: ToolApprovalState.Never, label: t('tool.approval.never') },
-    { value: ToolApprovalState.Ask, label: t('tool.approval.ask') },
-  ];
-
   const getApproval = (tool: McpTool) => toolApprovals?.[`${serverName}${TOOL_GROUP_NAME_SEPARATOR}${tool.name}`] || ToolApprovalState.Always;
 
   const commonApproval = tools && tools.length > 0 && tools.every((tool) => getApproval(tool) === getApproval(tools[0])) ? getApproval(tools[0]) : null;
 
   const handleBulkApprovalChange = useCallback(
-    (value: string) => {
-      if (!onApprovalChange || !tools || value === MIXED_VALUE) {
+    (value: ToolApprovalState) => {
+      if (!onApprovalChange || !tools) {
         return;
       }
       onApprovalChange(
         tools.map((tool) => `${serverName}${TOOL_GROUP_NAME_SEPARATOR}${tool.name}`),
-        value as ToolApprovalState,
+        value,
       );
     },
     [onApprovalChange, tools, serverName],
@@ -213,13 +205,7 @@ export const McpServerItem = ({
                   <div className="flex-1 text-xs ml-1 text-text-muted-light">{t('mcp.tools')}</div>
                   <div className="flex items-center">
                     <span className="text-xs text-text-muted-light mr-2">{t('mcp.all')}</span>
-                    <Select
-                      options={approvalOptions}
-                      size="sm"
-                      value={commonApproval ?? MIXED_VALUE}
-                      notFoundLabel={MIXED_VALUE}
-                      onChange={handleBulkApprovalChange}
-                    />
+                    <ApprovalSelect value={commonApproval ?? ToolApprovalState.Always} onChange={handleBulkApprovalChange} mixed={commonApproval === null} />
                   </div>
                 </div>
               )}

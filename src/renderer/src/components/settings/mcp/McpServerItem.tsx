@@ -6,6 +6,7 @@ import { FaPencilAlt, FaTrash } from 'react-icons/fa';
 import { TOOL_GROUP_NAME_SEPARATOR } from '@common/tools';
 
 import { ApprovalSelect } from '../agent/ApprovalSelect';
+
 import { McpToolItem } from './McpToolItem';
 import { McpOAuthControls } from './McpOAuthControls';
 

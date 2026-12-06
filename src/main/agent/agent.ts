@@ -2833,13 +2833,13 @@ export class Agent {
     } else if (maxTokens) {
       const percentageThreshold = (maxTokens * thresholdConfig.percentage) / 100;
       const tokenThreshold = thresholdConfig.tokens;
-      if (tokenThreshold > 0) {
+      if (tokenThreshold !== undefined && tokenThreshold > 0) {
         effectiveThreshold = Math.min(percentageThreshold, tokenThreshold);
       } else {
         effectiveThreshold = percentageThreshold;
       }
-      thresholdDescription = `percentage: ${percentageThreshold}, tokens: ${tokenThreshold}`;
-    } else if (thresholdConfig.tokens > 0) {
+      thresholdDescription = `percentage: ${percentageThreshold}, tokens: ${tokenThreshold ?? 'not set'}`;
+    } else if (thresholdConfig.tokens !== undefined && thresholdConfig.tokens > 0) {
       // model context size unknown — fall back to the absolute token threshold
       effectiveThreshold = thresholdConfig.tokens;
       thresholdDescription = `tokens: ${thresholdConfig.tokens}`;

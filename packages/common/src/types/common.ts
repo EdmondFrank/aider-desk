@@ -781,7 +781,7 @@ export interface TaskSettings {
   showTaskStateActions: boolean;
   worktreeSymlinkFolders: string[];
   worktreePostCreateCommand?: string;
-  contextCompactingThreshold: { percentage: number; tokens: number };
+  contextCompactingThreshold: { percentage: number; tokens?: number };
   contextCompactionType: ContextCompactionType;
   taskNameModel?: string | null;
   taskStateModel?: string | null;

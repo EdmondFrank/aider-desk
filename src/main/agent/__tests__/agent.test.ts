@@ -896,11 +896,11 @@ describe('Agent - compactMessagesIfNeeded', () => {
   let agent: Agent;
   let mockProfile: ReturnType<typeof createMockAgentProfile>;
 
-  const buildAgent = (getModelSettings: () => unknown, percentage = 90) => {
+  const buildAgent = (getModelSettings: () => unknown, percentage = 90, tokens: number | 'unset' = 100000) => {
     const mockStore = {
       getSettings: vi.fn(() => ({
         taskSettings: {
-          contextCompactingThreshold: { percentage, tokens: 100000 },
+          contextCompactingThreshold: { percentage, tokens: tokens === 'unset' ? undefined : tokens },
           contextCompactionType: ContextCompactionType.Compact,
         },
       })),
@@ -1013,6 +1013,25 @@ describe('Agent - compactMessagesIfNeeded', () => {
 
     // 50000 + 1000 = 51000 < 100000 token threshold
     const task = await runCompact(makeResultMessages(50000));
+
+    expect(task.compactConversation).not.toHaveBeenCalled();
+  });
+
+  it('should use only the percentage threshold when the token threshold is unset', async () => {
+    // maxInputTokens known: 200000, percentage 90 -> 180000; no absolute token cap
+    agent = buildAgent(() => ({ id: 'test-model', providerId: 'test-provider', maxInputTokens: 200000 }), 90, 'unset');
+
+    const below = await runCompact(makeResultMessages(150000));
+    expect(below.compactConversation).not.toHaveBeenCalled();
+
+    const above = await runCompact(makeResultMessages(190000));
+    expect(above.compactConversation).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not compact when the token threshold is unset and the context size is unknown', async () => {
+    agent = buildAgent(() => undefined, 90, 'unset');
+
+    const task = await runCompact(makeResultMessages(120000));
 
     expect(task.compactConversation).not.toHaveBeenCalled();
   });

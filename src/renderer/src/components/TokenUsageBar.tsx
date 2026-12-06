@@ -15,7 +15,7 @@ const DEFAULT_TRESHOLD_CONFIG = {
   tokens: 0,
 };
 
-const getDefaultThresholdTokens = (task: TaskData, thresholdConfig: { percentage: number; tokens: number }, maxInputTokens: number) => {
+const getDefaultThresholdTokens = (task: TaskData, thresholdConfig: { percentage: number; tokens?: number }, maxInputTokens: number) => {
   if (task.contextCompactingThresholdTokens !== undefined) {
     return task.contextCompactingThresholdTokens;
   }
@@ -23,8 +23,9 @@ const getDefaultThresholdTokens = (task: TaskData, thresholdConfig: { percentage
     return 0;
   }
   const percentageThreshold = (maxInputTokens * thresholdConfig.percentage) / 100;
-  if (thresholdConfig.tokens > 0) {
-    return Math.round(Math.min(percentageThreshold, thresholdConfig.tokens));
+  const configTokens = thresholdConfig.tokens;
+  if (configTokens !== undefined && configTokens > 0) {
+    return Math.round(Math.min(percentageThreshold, configTokens));
   }
   return Math.round(percentageThreshold);
 };

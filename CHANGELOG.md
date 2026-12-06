@@ -21,6 +21,7 @@
 - improved tool approval selection in agent and MCP settings with a rich dropdown showing icons and descriptions per approval state
 - added an Extensions step to the onboarding wizard for browsing and installing extensions before opening a project
 - fixed available extensions being cached regardless of the requested repositories, which could hide community extensions fetched after the official ones
+- improved auto-compaction settings by making the max tokens threshold clearable (leave empty to use the percentage threshold only), defaulting to 150k tokens and hiding it when auto-compaction is off
 
 ## [0.94.0]
 

@@ -108,7 +108,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
     showTaskStateActions: true,
     worktreeSymlinkFolders: ['node_modules', 'vendor', '__pycache__', '.venv', 'venv'],
     worktreePostCreateCommand: '',
-    contextCompactingThreshold: { percentage: 90, tokens: 100000 },
+    contextCompactingThreshold: { percentage: 90, tokens: 150000 },
     contextCompactionType: ContextCompactionType.Smart,
     defaultWorkingMode: 'local',
     worktreeBranchPrefix: 'aider-desk/task/',

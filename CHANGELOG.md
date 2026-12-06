@@ -27,6 +27,7 @@
 
 - refreshed default agent profiles into role-oriented presets with new Coder, Aider, Explorer and Reviewer agents with focused tool permissions and subagent prompts
 - updated default profile tool defaults to enable task tools while disabling subagent use and todo tools, and allowing all memory operations
+- improved tools presentation in agent settings by splitting built-in and extension tools into separate sections, reordering built-in tool groups and adding icons next to their labels
 
 ## [0.94.0]
 

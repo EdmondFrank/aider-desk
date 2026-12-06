@@ -798,6 +798,14 @@ Do not use escape characters \\ in the string like \\n or \\" and others. Do not
 
       const absoluteCwd = expandedCwd ? path.resolve(task.getTaskDir(), expandedCwd) : task.getTaskDir();
 
+      try {
+        await fs.access(absoluteCwd);
+      } catch (error) {
+        if (isFileNotFoundError(error)) {
+          return `Command was not executed: the working directory \`${absoluteCwd}\` no longer exists. This usually means the task's worktree has been merged and removed, and the work is now happening in the project root \`${task.getTaskDir()}\`. Re-run the command without the stale worktree cwd (or with paths relative to the current working directory).`;
+        }
+      }
+
       const isPosix = process.platform !== 'win32';
 
       const killProcess = (pid: number) => {

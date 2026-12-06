@@ -31,6 +31,7 @@
   },
   "languages": {
     "en": "English",
+    "es": "Español",
     "zh": "中文",
     "ru": "Русский",
     "ko": "한국어"
@@ -263,7 +264,12 @@
       "sortDescription": "Anbieter nach Preis oder Durchsatz sortieren.",
       "requireParameters": "Parameter erforderlich",
       "requireParametersDescription": "Nur Anbieter verwenden, die alle Parameter in Ihrer Anfrage unterstützen.",
-      "setupLater": "Sie können die Anbieter und Modelle auch später in der Modellbibliothek konfigurieren."
+      "setupLater": "Sie können die Anbieter und Modelle auch später in der Modellbibliothek konfigurieren.",
+      "showAll": "Alle anzeigen",
+      "extensionInstalled": "Erweiterung {{name}} installiert. Deren Anbieter ist jetzt unten verfügbar.",
+      "extensionInstallFailed": "Installation der Erweiterung {{name}} ist fehlgeschlagen",
+      "extensionChip": "Erweiterung",
+      "installingExtension": "Erweiterung wird installiert..."
     },
     "agent": {
       "title": "Lernen Sie Ihren KI-Agenten kennen",

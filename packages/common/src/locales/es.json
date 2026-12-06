@@ -264,7 +264,12 @@
       "sortDescription": "Ordenar proveedores por precio o por velocidad.",
       "requireParameters": "Requerir parámetros",
       "requireParametersDescription": "Usar solo proveedores que admitan todos los parámetros de tu solicitud.",
-      "setupLater": "También puedes configurar los proveedores y modelos más tarde en la Biblioteca de modelos."
+      "setupLater": "También puedes configurar los proveedores y modelos más tarde en la Biblioteca de modelos.",
+      "showAll": "Mostrar todos",
+      "extensionInstalled": "Extensión {{name}} instalada. Su proveedor ya está disponible abajo.",
+      "extensionInstallFailed": "No se pudo instalar la extensión {{name}}",
+      "extensionChip": "Extensión",
+      "installingExtension": "Instalando extensión..."
     },
     "agent": {
       "title": "Conoce a tu agente de IA",
@@ -514,6 +519,10 @@
     "getApiKeyLink": "Obtener clave de API de Mistral",
     "apiKey": "Clave de API"
   },
+  "morse": {
+    "getApiKeyLink": "Obtener clave de API de Morse",
+    "apiKey": "Clave de API"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Obtener clave de API de Kimi Coding Plan",
     "apiKey": "Clave de API"
@@ -651,6 +660,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",
@@ -806,6 +816,7 @@
       "closeTask": "Cerrar tarea",
       "browseFolder": "Explorar carpeta",
       "commandPalette": "Paleta de comandos",
+      "commandPaletteFiles": "Paleta de comandos (archivos)",
       "enterHotkey": "Ingresa un atajo...",
       "resetToDefaults": "Restablecer valores predeterminados",
       "hotkeyFormat": "Formato de atajos:",

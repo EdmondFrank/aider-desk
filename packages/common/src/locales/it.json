@@ -31,6 +31,7 @@
   },
   "languages": {
     "en": "English",
+    "es": "Español",
     "zh": "中文",
     "ru": "Русский",
     "ko": "한국어"
@@ -263,7 +264,12 @@
       "sortDescription": "Ordina i fornitori per prezzo o throughput.",
       "requireParameters": "Richiedi parametri",
       "requireParametersDescription": "Usa solo i fornitori che supportano tutti i parametri nella tua richiesta.",
-      "setupLater": "Puoi anche configurare i fornitori e i modelli nella Libreria dei modelli in seguito."
+      "setupLater": "Puoi anche configurare i fornitori e i modelli nella Libreria dei modelli in seguito.",
+      "showAll": "Mostra tutto",
+      "extensionInstalled": "Estensione {{name}} installata. Il suo fornitore è ora disponibile qui sotto.",
+      "extensionInstallFailed": "Installazione dell'estensione {{name}} non riuscita",
+      "extensionChip": "Estensione",
+      "installingExtension": "Installazione dell'estensione in corso..."
     },
     "agent": {
       "title": "Incontra il tuo agente AI",

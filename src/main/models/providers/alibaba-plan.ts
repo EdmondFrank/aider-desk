@@ -13,14 +13,12 @@ import { getDefaultUsageReport } from '@/models/providers/default';
 const ALIBABA_PLAN_BASE_URL = 'https://coding-intl.dashscope.aliyuncs.com/v1';
 
 const ALIBABA_PLAN_MODELS = [
+  { id: 'qwen3.7-plus', maxInputTokens: 1000000, maxOutputTokensLimit: 65536 },
+  { id: 'qwen3.6-plus', maxInputTokens: 1000000, maxOutputTokensLimit: 65536 },
   { id: 'qwen3.5-plus', maxInputTokens: 1000000, maxOutputTokensLimit: 65536 },
-  { id: 'qwen3-max-2026-01-23', maxInputTokens: 262144, maxOutputTokensLimit: 65536 },
-  { id: 'qwen3-coder-next', maxInputTokens: 262144, maxOutputTokensLimit: 65536 },
-  { id: 'qwen3-coder-plus', maxInputTokens: 1000000, maxOutputTokensLimit: 65536 },
-  { id: 'MiniMax-M2.5', maxInputTokens: 204800, maxOutputTokensLimit: 131072 },
-  { id: 'glm-5', maxInputTokens: 202752, maxOutputTokensLimit: 16384 },
-  { id: 'glm-4.7', maxInputTokens: 202752, maxOutputTokensLimit: 16384 },
   { id: 'kimi-k2.5', maxInputTokens: 262144, maxOutputTokensLimit: 32768 },
+  { id: 'glm-5', maxInputTokens: 202752, maxOutputTokensLimit: 16384 },
+  { id: 'MiniMax-M2.5', maxInputTokens: 204800, maxOutputTokensLimit: 131072 },
 ];
 
 const loadAlibabaPlanModels = async (profile: ProviderProfile, settings: SettingsData): Promise<LoadModelsResponse> => {

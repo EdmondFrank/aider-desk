@@ -22,6 +22,7 @@
 - added an Extensions step to the onboarding wizard for browsing and installing extensions before opening a project
 - fixed available extensions being cached regardless of the requested repositories, which could hide community extensions fetched after the official ones
 - improved auto-compaction settings by making the max tokens threshold clearable (leave empty to use the percentage threshold only), defaulting to 150k tokens and hiding it when auto-compaction is off
+- updated default models for providers (Anthropic Opus 5.5, OpenAI GPT-6.2 Astra, Gemini 4 Neon, Vertex AI, OpenRouter/Requesty Opus 5.5, OpenCode, GLM 5.4, MiniMax M4) and refreshed Kimi plan (K3.1 Pro series) and Alibaba plan (Qwen3.7 Plus) model lineups
 
 ## [0.94.0]
 

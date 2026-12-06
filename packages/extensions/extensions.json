@@ -63,7 +63,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 24
+      "installCount": 25
     },
     {
       "id": "binary-files",
@@ -125,7 +125,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 65
+      "installCount": 66
     },
     {
       "id": "theme",
@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 163
+      "installCount": 165
     },
     {
       "id": "protected-paths",
@@ -170,7 +170,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 45
+      "installCount": 46
     },
     {
       "id": "ultrathink",
@@ -218,7 +218,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 128
+      "installCount": 129
     },
     {
       "id": "legacy-system-prompt",
@@ -287,7 +287,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 40
+      "installCount": 41
     },
     {
       "id": "chunkhound-search",
@@ -401,7 +401,7 @@
         "ui",
         "workflows"
       ],
-      "installCount": 25
+      "installCount": 26
     },
     {
       "id": "providers-quota-extension",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 155
+      "installCount": 156
     },
     {
       "id": "verifier",
@@ -649,7 +649,7 @@
         "tools",
         "search"
       ],
-      "installCount": 83
+      "installCount": 84
     },
     {
       "id": "destructive-command-guard",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 211
+      "installCount": 212
     },
     {
       "id": "task-scheduler",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 193
+      "installCount": 194
     },
     {
       "id": "dbx",
@@ -751,7 +751,7 @@
         "ui"
       ],
       "iconUrl": "https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/model-fallback/icon.png",
-      "installCount": 7
+      "installCount": 8
     }
   ]
 }

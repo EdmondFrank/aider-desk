@@ -25,6 +25,9 @@
 - updated default models for providers (Anthropic Opus 5.5, OpenAI GPT-6.2 Astra, Gemini 4 Neon, Vertex AI, OpenRouter/Requesty Opus 5.5, OpenCode, GLM 5.4, MiniMax M4) and refreshed Kimi plan (K3.1 Pro series) and Alibaba plan (Qwen3.7 Plus) model lineups
 - fixed bash tool failing with a bare spawn error when the working directory no longer exists, now returning an explanation that the task's worktree was merged and work moved to the project root
 
+- refreshed default agent profiles into role-oriented presets with new Coder, Aider, Explorer and Reviewer agents with focused tool permissions and subagent prompts
+- updated default profile tool defaults to enable task tools while disabling subagent use and todo tools, and allowing all memory operations
+
 ## [0.94.0]
 
 - added animated typing placeholder with workflow-based examples to the prompt field

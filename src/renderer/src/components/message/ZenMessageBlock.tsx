@@ -135,6 +135,7 @@ export const ZenMessageBlock = ({ message, ...messageProps }: Props) => {
             {summary.editedFiles > 0 && (
               <Tooltip
                 delayDuration={1000}
+                maxWidth="560px"
                 content={
                   <div className="flex flex-col gap-0.5 text-left">
                     {summary.editedPaths.map((path) => (

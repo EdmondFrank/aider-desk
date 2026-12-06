@@ -27,19 +27,22 @@ export class ExtensionFetcher {
   private static readonly GITHUB_REPO = /^[A-Za-z0-9_.-]{1,100}$/;
 
   private cache = new Map<string, CacheEntry>();
-  private getAvailableExtensionsPromise: Promise<AvailableExtension[]> | null = null;
+  private getAvailableExtensionsPromises = new Map<string, Promise<AvailableExtension[]>>();
 
   async getAvailableExtensions(repositories: string[], forceRefresh = false): Promise<AvailableExtension[]> {
-    if (!forceRefresh && this.getAvailableExtensionsPromise) {
-      return await this.getAvailableExtensionsPromise;
+    const key = [...repositories].sort().join('\n');
+    const cached = this.getAvailableExtensionsPromises.get(key);
+    if (!forceRefresh && cached) {
+      return await cached;
     }
 
-    this.getAvailableExtensionsPromise = this.getAvailableExtensionsInternal(repositories, forceRefresh);
+    const promise = this.getAvailableExtensionsInternal(repositories, forceRefresh);
+    this.getAvailableExtensionsPromises.set(key, promise);
 
     try {
-      return await this.getAvailableExtensionsPromise;
+      return await promise;
     } catch (error) {
-      this.getAvailableExtensionsPromise = null;
+      this.getAvailableExtensionsPromises.delete(key);
       throw error;
     }
   }

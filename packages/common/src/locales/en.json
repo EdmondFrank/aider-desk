@@ -1666,6 +1666,8 @@
       "never": "Never",
       "always": "Always",
       "ask": "Ask",
+      "label": "Approval mode",
+      "description": "Controls how tool calls are approved before execution. Used only when the task runs in Manual autonomy mode.",
       "descriptions": {
         "always": "Run automatically without asking for approval.",
         "never": "Block the tool from being used.",

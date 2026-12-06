@@ -1666,6 +1666,8 @@
       "never": "Nunca",
       "always": "Siempre",
       "ask": "Preguntar",
+      "label": "Modo de aprobación",
+      "description": "Controla cómo se aprueban las llamadas a herramientas antes de ejecutarse. Se usa solo cuando la tarea se ejecuta en modo de autonomía manual.",
       "descriptions": {
         "always": "Se ejecuta automáticamente sin pedir aprobación.",
         "never": "Impide el uso de la herramienta.",

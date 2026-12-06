@@ -52,8 +52,12 @@ export const ApprovalSelect = ({ value, onChange, mixed = false }: Props) => {
     }
     const tooltip = (
       <div className="space-y-1 text-left">
-        <div className="font-semibold text-text-primary">{t('tool.approval.' + value)}</div>
-        <div className="text-text-secondary">{t('tool.approval.descriptions.' + value)}</div>
+        <div className="font-semibold text-text-primary">{t('tool.approval.label')}</div>
+        <div className="text-text-secondary">{t('tool.approval.description')}</div>
+        <div className="mt-1 border-t border-border-default pt-1">
+          <span className="font-medium text-text-primary">{t('tool.approval.' + value)}</span>
+          <span className="text-text-muted-light"> — {t('tool.approval.descriptions.' + value)}</span>
+        </div>
       </div>
     );
     return (

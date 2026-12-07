@@ -79,7 +79,6 @@ import {
 import { extractReasoningMiddleware } from './middlewares/extract-reasoning-middleware';
 import {
   CompactionLevel,
-  estimateContextMessageTokens,
   formatSmartCompactionResult,
   generateCompactedSummary,
   getReloadableMessages,
@@ -95,6 +94,7 @@ import type { LanguageModelV4 } from '@ai-sdk/provider';
 import { MemoryManager } from '@/memory/memory-manager';
 import { PromptsManager } from '@/prompts';
 import { AIDER_DESK_PROJECT_RULES_DIR } from '@/constants';
+import { appendContextUsageNote, getContextTokens, getContextUsage } from '@/fork/context-usage';
 import { Task } from '@/task';
 import { Store } from '@/store';
 import logger from '@/logger';
@@ -1164,6 +1164,9 @@ export class Agent {
         );
         allowAttachmentWarnings = false;
 
+        // fork: surface the live context usage as an ephemeral tail message so the model can plan its next step
+        const messagesWithContextUsage = appendContextUsageNote(optimizedMessages, getContextUsage(optimizedMessages, modelSettings?.maxInputTokens));
+
         return {
           providerOptions,
           model: wrapLanguageModel({
@@ -1173,7 +1176,7 @@ export class Agent {
             }),
           }),
           instructions: systemPrompt,
-          messages: optimizedMessages,
+          messages: messagesWithContextUsage,
           tools: toolSet,
           maxOutputTokens: profile.maxTokens ?? modelSettings?.maxOutputTokens,
           maxRetries: MAX_RETRIES,
@@ -2807,19 +2810,10 @@ export class Agent {
       return true;
     }
 
-    let totalTokens = usageReport.sentTokens + usageReport.receivedTokens + (usageReport.cacheReadTokens ?? 0);
-
-    // The usage report covers only up to (and including) the last model call. Tool
-    // results appended after it are not in that report, yet they are part of the next
-    // prompt — so a single large result (e.g. parallel file reads) can silently push
-    // the request past the model's context limit. Add an estimate for the trailing
-    // messages so the threshold reflects the real next-prompt size.
-    const lastReportIndex = resultMessages.indexOf(lastUsageReportMessage);
-    if (lastReportIndex >= 0 && lastReportIndex < resultMessages.length - 1) {
-      const trailingTokens = estimateContextMessageTokens(resultMessages.slice(lastReportIndex + 1));
-      totalTokens += trailingTokens;
-      logger.debug('Added trailing (post-usage-report) tokens to context total', { trailingTokens, totalTokens });
-    }
+    // fork: the same prompt-size math as the <ContextUsage> note. It also counts the messages
+    // appended after the last usage report, so one large tool result cannot push the request
+    // past the context limit unnoticed.
+    const totalTokens = getContextTokens(resultMessages) ?? 0;
 
     let effectiveThreshold: number;
     let thresholdDescription: string;

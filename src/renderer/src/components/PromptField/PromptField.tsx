@@ -10,7 +10,7 @@ import {
   moveCompletionSelection,
   startCompletion,
 } from '@codemirror/autocomplete';
-import { EditorView, keymap } from '@codemirror/view';
+import { EditorView, keymap, tooltips } from '@codemirror/view';
 import { AIDER_MODES, Mode, PromptBehavior, QueuedPromptData, QuestionData, SuggestionMode } from '@common/types';
 import { githubDarkInit } from '@uiw/codemirror-theme-github';
 import CodeMirror, { Annotation, Prec, type Extension, type ReactCodeMirrorRef } from '@uiw/react-codemirror';
@@ -113,6 +113,9 @@ const BASIC_SETUP = {
 };
 
 const EDITOR_THEME_EXTENSION = EditorView.theme({
+  '&': {
+    maxHeight: '40vh',
+  },
   '&.cm-focused': {
     outline: 'none',
   },
@@ -123,6 +126,9 @@ const EDITOR_THEME_EXTENSION = EditorView.theme({
   },
   '.cm-scroller': {
     overflowX: 'hidden',
+    maxHeight: '40vh',
+    scrollbarWidth: 'thin',
+    scrollbarColor: 'var(--color-bg-fourth) var(--color-bg-secondary-light)',
   },
 });
 
@@ -1211,6 +1217,8 @@ export const PromptField = forwardRef<PromptFieldRef, Props>(
     const extensions = useMemo(
       () => [
         EDITOR_THEME_EXTENSION,
+        // Tooltips are portalled out of the editor so a scrollable ancestor (the prompt box) cannot clip them.
+        tooltips({ parent: document.body }),
         promptBehavior.useVimBindings && vimExtension ? vimExtension : keymap.of([]),
         EditorView.lineWrapping,
         EditorView.domEventHandlers({
@@ -1355,7 +1363,7 @@ export const PromptField = forwardRef<PromptFieldRef, Props>(
             editable={!disabled}
             spellCheck={false}
             className={clsx(
-              'w-full px-2 py-1 border-2 border-border-default-dark rounded-md focus:outline-none focus:border-border-accent text-sm bg-bg-secondary text-text-primary placeholder-text-muted-dark resize-none overflow-y-auto transition-colors duration-200 max-h-[40vh] scrollbar-thin scrollbar-track-bg-secondary-light scrollbar-thumb-bg-fourth hover:scrollbar-thumb-bg-fourth',
+              'w-full px-2 py-1 border-2 border-border-default-dark rounded-md focus:outline-none focus:border-border-accent text-sm bg-bg-secondary text-text-primary placeholder-text-muted-dark resize-none transition-colors duration-200',
               voiceAvailable ? (isRecording ? 'pr-24' : 'pr-20') : 'pr-16',
               !text && '!h-[40px]',
             )}

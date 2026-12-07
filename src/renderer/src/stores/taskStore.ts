@@ -34,10 +34,22 @@ export const EMPTY_MESSAGES: Message[] = [];
 
 const taskPendingMessages = new Map<string, Message[]>();
 const lastActiveAtThrottleMap = new Map<string, number>();
+const pendingOlderMessagesCancelMap = new Map<string, () => void>();
 const TOUCH_THROTTLE_MS = 60_000;
 // fork: coalesce message updates to ~30 fps — a streaming message currently re-renders (and
 // re-lays out) on every animation frame, which is what makes long answers feel janky.
 const MESSAGE_FLUSH_INTERVAL_MS = 32;
+
+export const registerPendingOlderMessages = (taskId: string, cancel: () => void) => {
+  cancelPendingOlderMessages(taskId);
+  pendingOlderMessagesCancelMap.set(taskId, cancel);
+};
+
+export const cancelPendingOlderMessages = (taskId: string) => {
+  const cancel = pendingOlderMessagesCancelMap.get(taskId);
+  pendingOlderMessagesCancelMap.delete(taskId);
+  cancel?.();
+};
 
 interface TaskStore {
   taskStateMap: Map<string, TaskState>;
@@ -145,7 +157,8 @@ export const useTaskStore = createWithEqualityFn<TaskStore>()(
           return { taskStateMap: newMap };
         }),
 
-      clearSession: (taskId) =>
+      clearSession: (taskId) => {
+        cancelPendingOlderMessages(taskId);
         set((state) => {
           const newStateMap = new Map(state.taskStateMap);
           const current = newStateMap.get(taskId) || EMPTY_TASK_STATE;
@@ -156,9 +169,11 @@ export const useTaskStore = createWithEqualityFn<TaskStore>()(
             tokensInfo: null,
           });
           return { taskStateMap: newStateMap };
-        }),
+        });
+      },
 
-      unloadTask: (taskId) =>
+      unloadTask: (taskId) => {
+        cancelPendingOlderMessages(taskId);
         set((state) => {
           const newStateMap = new Map(state.taskStateMap);
           const newMessagesMap = new Map(state.taskMessagesMap);
@@ -167,9 +182,13 @@ export const useTaskStore = createWithEqualityFn<TaskStore>()(
           taskPendingMessages.delete(taskId);
           lastActiveAtThrottleMap.delete(taskId);
           return { taskStateMap: newStateMap, taskMessagesMap: newMessagesMap };
-        }),
+        });
+      },
 
-      unloadTasks: (taskIds) =>
+      unloadTasks: (taskIds) => {
+        for (const taskId of taskIds) {
+          cancelPendingOlderMessages(taskId);
+        }
         set((state) => {
           const newStateMap = new Map(state.taskStateMap);
           const newMessagesMap = new Map(state.taskMessagesMap);
@@ -180,7 +199,8 @@ export const useTaskStore = createWithEqualityFn<TaskStore>()(
             lastActiveAtThrottleMap.delete(taskId);
           }
           return { taskStateMap: newStateMap, taskMessagesMap: newMessagesMap };
-        }),
+        });
+      },
     }),
     DEVTOOLS_OPTIONS,
   ),

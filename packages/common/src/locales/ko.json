@@ -31,6 +31,7 @@
   },
   "languages": {
     "en": "English",
+    "es": "Español",
     "zh": "中文",
     "ru": "Русский",
     "ko": "한국어"
@@ -49,6 +50,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "메시지 보기 모드: 전체",
+    "messageViewModeCompact": "메시지 보기 모드: 간략히",
+    "messageViewModeZen": "메시지 보기 모드: 젠",
+    "messageStyleFull": "메시지 스타일: 전체",
+    "messageStyleClean": "메시지 스타일: 깔끔하게",
+    "cycleMessageViewMode": "메시지 보기 모드 순환",
+    "toggleMessageStyle": "메시지 스타일 전환",
     "openModelSelector": "모델 선택기 열기",
     "changeAgentProfile": "에이전트 프로필 변경",
     "setAutonomyMode": "자율 모드 전환",
@@ -150,8 +158,19 @@
     "nextResult": "다음 결과 (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "첫 프로젝트 열기",
+      "description": "작업할 코드가 있는 폴더를 선택하세요. 나중에 프로젝트를 열어도 됩니다.",
+      "ready": "프로젝트 준비 완료: {{path}}",
+      "openFailed": "프로젝트를 열 수 없습니다."
+    },
+    "modelReminder": {
+      "title": "시작하려면 모델을 추가하세요",
+      "dismiss": "모델 알림 닫기"
+    },
     "title": "AiderDesk에 오신 것을 환영합니다",
-    "description": "전문 소프트웨어 엔지니어를 위한 투명하고 제어 가능한 AI 오케스트레이션입니다. 단순한 Aider용 GUI를 넘어, 다음을 도와주는 완전한 오케스트레이션 레이어입니다:",
+    "subtitle": "전문 소프트웨어 엔지니어를 위한 투명하고 제어 가능한 AI 오케스트레이션입니다.",
+    "description": "단순한 Aider용 GUI를 넘어, 다음을 도와주는 완전한 오케스트레이션 레이어입니다:",
     "skipForNow": "나중에 하기",
     "finish": "설정 완료",
     "features": {
@@ -163,6 +182,7 @@
     },
     "getStarted": "AI 모델을 연결하여 시작해 보세요.",
     "steps": {
+      "openProject": "프로젝트",
       "welcome": "환영",
       "connectModel": "AI 모델 연결",
       "language": "언어",
@@ -171,9 +191,11 @@
       "providers": "공급자",
       "finish": "완료",
       "choosePath": "경로 선택",
-      "configure": "구성"
+      "configure": "구성",
+      "extensions": "확장"
     },
     "choice": {
+      "advanced": "고급: 시작 모드 선택",
       "title": "AiderDesk를 어떻게 사용하실 건가요?",
       "description": "이 선택에 따라 설정 과정이 맞춤화되고 기본 모드가 지정됩니다. 설정 → 일반에서 언제든 변경할 수 있습니다.",
       "recommended": "추천",
@@ -222,7 +244,7 @@
       "title": "모델 공급자",
       "description": "Aider와 에이전트 모드에서 함께 사용할 LLM 공급자를 구성하세요. 다양한 공급자에 대한 API 키와 추가 설정을 지정할 수 있습니다.",
       "configureLater": "원하는 경우 나중에 설정에서 구성할 수 있습니다.",
-      "connectTitle": "AI 모델 연결",
+      "connectTitle": "모델 공급자 연결",
       "connectDescription": "AiderDesk는 OpenAI, Anthropic, Google Gemini 등 여러 AI 공급자를 지원합니다. API 키는 로컬 컴퓨터에 안전하게 저장되며 절대 공유되지 않습니다.",
       "advancedUsersNote": "고급 사용자: 다음 단계의 Aider 구성 섹션에서 환경 변수를 사용하여 공급자를 구성할 수도 있습니다.",
       "advancedSettings": "고급 설정",
@@ -242,22 +264,26 @@
       "sortDescription": "가격 또는 처리량 기준으로 공급자를 정렬합니다.",
       "requireParameters": "매개변수 필수",
       "requireParametersDescription": "요청의 모든 매개변수를 지원하는 공급자만 사용합니다.",
-      "setupLater": "나중에 모델 라이브러리에서 공급자와 모델을 구성할 수도 있습니다."
+      "setupLater": "나중에 모델 라이브러리에서 공급자와 모델을 구성할 수도 있습니다.",
+      "showAll": "모두 표시",
+      "extensionInstalled": "{{name}} 확장이 설치되었습니다. 해당 제공자를 아래에서 사용할 수 있습니다.",
+      "extensionInstallFailed": "{{name}} 확장 설치 실패",
+      "extensionChip": "확장",
+      "installingExtension": "확장 설치 중..."
     },
     "agent": {
       "title": "AI 에이전트 소개",
       "description": "AiderDesk의 에이전트 모드로 자율 AI 지원의 힘을 경험해 보세요. AI 에이전트는 복잡한 작업을 독립적으로 수행할 수 있습니다.",
       "capabilities": "에이전트 기능:",
-      "autonomousPlanning": "자율 작업 계획:",
-      "autonomousPlanningDesc": "복잡한 요청을 관리 가능한 단계로 나누어 체계적으로 실행합니다.",
-      "toolUse": "도구 사용:",
-      "toolUseDesc": "파일 작업, 웹 검색, 코드 분석을 위해 다양한 도구를 활용합니다.",
-      "extensible": "MCP를 통한 확장:",
-      "extensibleDesc": "MCP(Model Context Protocol) 서버에 연결하여 기능을 확장합니다.",
       "configureAgent": "에이전트 구성",
       "finishLater": "설정 완료 (에이전트는 나중에 구성)",
       "configureTitle": "에이전트 구성 (선택 사항)",
-      "configureDescription": "워크플로에 맞게 기본 에이전트 프로필을 사용자 지정하세요. 도구 권한, 컨텍스트 기본 설정, 동작 규칙과 같은 설정을 조정할 수 있습니다."
+      "mainModelTitle": "메인 에이전트 모델",
+      "configureDescription": "기본 에이전트 모델을 선택하고 백그라운드 AI 도우미(작업 상태, 작업 이름 생성, 커밋 메시지)와 컨텍스트 압축을 구성하세요. 모든 항목은 나중에 설정 → 에이전트에서 조정할 수 있습니다."
+    },
+    "extensions": {
+      "title": "확장",
+      "description": "AiderDesk는 확장을 염두에 두고 설계되었습니다. 준비된 확장 프로그램 라이브러리를 탐색하고 워크플로우에 맞는 확장을 설치하세요."
     },
     "complete": {
       "title": "설정 완료!",
@@ -280,6 +306,11 @@
       "tasks": {
         "title": "설정 → 작업",
         "description": "작업 동작, 자동화 및 스마트 상태"
+      },
+      "telemetry": {
+        "enabledLabel": "익명 사용 데이터로 AiderDesk 개선에 도움 주기",
+        "description": "사용하는 모드 등 익명의 제품 사용 데이터를 공유합니다. 코드, 프롬프트, 개인 데이터는 수집되지 않습니다. 기본값은 비활성이며 설정 → 정보에서 언제든 변경할 수 있습니다.",
+        "funnelNote": "첫 실행 경험을 계속 개선하기 위해 온보딩 흐름에 대한 익명 데이터(완료한 단계)는 이 선택과 관계없이 수집됩니다."
       }
     },
     "errors": {
@@ -288,8 +319,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "모델 선택",
+    "runAgent": "에이전트 실행",
     "welcome": "환영합니다,",
-    "description": "시작하려면 프로젝트 디렉터리를 여세요. 그러면 Aider가 코드와 함께 작동할 수 있습니다."
+    "description": "코드 작업을 시작하려면 프로젝트 폴더를 여세요."
   },
   "home": {
     "title": "홈",
@@ -490,6 +523,10 @@
     "getApiKeyLink": "Mistral API 키 받기",
     "apiKey": "API 키"
   },
+  "morse": {
+    "getApiKeyLink": "Morse API 키 받기",
+    "apiKey": "API 키"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Kimi Coding Plan API 키 받기",
     "apiKey": "API 키"
@@ -627,6 +664,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",
@@ -777,6 +815,7 @@
       "closeTask": "작업 닫기",
       "browseFolder": "폴더 찾아보기",
       "commandPalette": "명령 팔레트",
+      "commandPaletteFiles": "명령 팔레트 (파일)",
       "enterHotkey": "단축키 입력...",
       "resetToDefaults": "기본값으로 재설정",
       "hotkeyFormat": "단축키 형식:",
@@ -842,11 +881,12 @@
       "defaultProjectModeTooltip": "이전 작업이 없어 상속받을 수 없을 때, 프로젝트의 첫 작업에 사용되는 초기 모드입니다. 온보딩 중 자동으로 설정됩니다.",
       "contextManagement": "컨텍스트 관리",
       "contextCompactingThreshold": "자동 압축 임계값",
-      "contextCompactingThresholdTooltip": "토큰 사용량이 이 임계값을 초과하면 선택한 압축 유형에 따라 대화가 자동으로 관리됩니다. 비활성화하려면 0으로 설정하세요.",
+      "contextCompactingThresholdTooltip": "모델 컨텍스트 창의 백분율로, 토큰 사용량이 이 비율을 초과하면 선택한 압축 유형에 따라 대화가 자동으로 관리됩니다. 0으로 설정하면 자동 압축이 완전히 비활성화됩니다.",
       "contextCompactingThresholdOff": "끄기",
       "contextCompactingThresholdTokens": "최대 토큰",
-      "contextCompactingThresholdTokensTooltip": "최대 토큰 수 임계값입니다. 비율과 토큰 임계값 중 더 낮은 쪽을 초과하면 압축이 실행됩니다.",
-      "contextCompactingThresholdLowerNote": "비율과 토큰 임계값 중 더 낮은 값이 압축에 사용됩니다.",
+      "contextCompactingThresholdTokensTooltip": "절대 토큰 수 상한입니다. 이 상한과 비율 임계값 중 더 낮은 쪽을 초과하면 압축이 실행됩니다. 비워두면 절대 토큰 상한을 사용하지 않습니다. 150k 토큰 미만을 유지하면 최고의 추론 정확도를 위한 '스마트 존'에 모델이 유지됩니다.",
+      "contextCompactingThresholdTokensNotSet": "설정되지 않음",
+      "contextCompactingThresholdLowerNote": "토큰 사용량이 두 임계값 중 더 낮은 쪽을 초과하면 자동 압축이 실행됩니다. 비율을 0으로 설정하면 자동 압축이 꺼지고, 최대 토큰을 비워두면 절대 토큰 상한을 사용하지 않습니다.",
       "contextCompactionType": "압축 유형",
       "contextCompactionTypeCompact": "압축",
       "contextCompactionTypeCompactTooltip": "LLM을 사용하여 작업 내 대화를 요약합니다.",
@@ -950,7 +990,7 @@
       "autoCompactThresholdPercentage": "자동 압축 임계값 %",
       "autoCompactThresholdPercentageTooltip": "이 프로필에 대한 전역 자동 압축 비율 임계값을 재정의합니다. 토큰 사용량이 모델 용량의 이 비율을 초과하면 압축이 실행됩니다.",
       "autoCompactThresholdTokens": "자동 압축 최대 토큰",
-      "autoCompactThresholdTokensTooltip": "이 프로필에 대한 전역 자동 압축 토큰 임계값을 재정의합니다. 비율과 토큰 임계값 중 더 낮은 쪽을 초과하면 압축이 실행됩니다.",
+      "autoCompactThresholdTokensTooltip": "이 프로필에 대한 전역 자동 압축 토큰 임계값을 재정의합니다. 비율과 토큰 임계값 중 더 낮은 쪽을 초과하면 압축이 실행됩니다. 절대 토큰 상한을 사용하지 않으려면 0으로 설정하세요.",
       "autoCompactionType": "압축 유형",
       "autoCompactionTypeTooltip": "이 프로필에 대한 전역 압축 유형을 재정의합니다. 토큰 임계값을 초과했을 때 대화 컨텍스트를 관리하는 방법을 선택하세요.",
       "selectOrCreateProfile": "에이전트 프로필을 선택하거나 새로 만드세요",
@@ -964,8 +1004,9 @@
       "envVarPlaceholder": "{{envVar}}",
       "envVarFoundPlaceholder": "다음에서 찾음: {{source}}",
       "createNewProfile": "새로 만들기",
+      "builtinTools": "내장",
       "genericTools": "도구",
-      "extensionTools": "확장 도구",
+      "extensionTools": "확장",
       "noGenericToolsConfigured": "구성된 도구가 없습니다.",
       "todoTools": "할 일 도구",
       "includeTodoToolsTooltip": "에이전트가 할 일 항목 목록을 설정, 조회, 업데이트, 삭제하는 등 관리할 수 있게 합니다.",
@@ -1209,6 +1250,10 @@
       "viewMode": "메시지 보기 모드",
       "viewModeFull": "전체",
       "viewModeCompact": "간략히",
+      "viewModeZen": "젠",
+      "style": "메시지 스타일",
+      "styleFull": "전체",
+      "styleClean": "깔끔하게",
       "fullMessageRendering": "전체 메시지 렌더링 사용 (레거시)",
       "fullMessageRenderingTooltip": "가상화 없이 모든 메시지를 DOM에 렌더링합니다. 대화 기록이 많으면 성능에 영향을 줄 수 있습니다.",
       "messageMap": "메시지 맵 표시"
@@ -1273,6 +1318,7 @@
     "thinking": "생각하는 중...",
     "loading": "불러오는 중...",
     "copy": "복사",
+    "copyAsImage": "이미지로 복사",
     "copied": "복사됨!",
     "interrupted": "사용자에 의해 중단됨.",
     "taskInterrupted": "작업 중단됨",
@@ -1285,6 +1331,23 @@
     "cancelEdit": "취소",
     "group": "그룹",
     "scrollToBottom": "맨 아래로 스크롤",
+    "zenActivity": "활동",
+    "zenActivityRunning": "실행 중…",
+    "zenActivitySteps_one": "{{count}}단계",
+    "zenActivitySteps_other": "{{count}}단계",
+    "zenActivityEdited_one": "파일 {{count}}개 수정됨",
+    "zenActivityEdited_other": "파일 {{count}}개 수정됨",
+    "zenActivityThinking": "생각 중",
+    "zenRunningThinking": "생각 중...",
+    "zenRunningReading": "{{target}} 읽는 중...",
+    "zenRunningEditing": "{{target}} 편집 중...",
+    "zenRunningWriting": "{{target}} 쓰는 중...",
+    "zenRunningRunning": "{{target}} 실행 중...",
+    "zenRunningCommand": "{{target}}을(를) 위해 명령 실행 중...",
+    "zenRunningSearching": "{{target}} 검색 중...",
+    "zenRunningFinding": "{{target}} 찾는 중...",
+    "zenRunningFetching": "{{target}} 가져오는 중...",
+    "zenRunningTool": "{{target}}...",
     "previousUserMessage": "이전 사용자 메시지",
     "nextUserMessage": "다음 사용자 메시지",
     "map": {
@@ -1373,7 +1436,8 @@
   "addFileDialog": {
     "title": "컨텍스트 파일 추가",
     "browse": "파일 찾아보기",
-    "readOnly": "읽기 전용"
+    "readOnly": "읽기 전용",
+    "dropFilesNotSupportedInBrowser": "브라우저 모드에서는 로컬 파일 드롭이 지원되지 않습니다. 대신 경로를 입력하여 파일을 추가하세요."
   },
   "fileFinder": {
     "addPathTooltip": "경로 추가",
@@ -1420,6 +1484,7 @@
     "title": "에디터"
   },
   "contextFiles": {
+    "dropFilesNotSupportedInBrowser": "브라우저 모드에서는 로컬 파일 드롭이 지원되지 않습니다. 대신 경로를 입력하여 파일을 추가하세요.",
     "renamedFrom": "{{path}}에서 이름 변경됨",
     "workspaceTitle": "워크스페이스",
     "title": "컨텍스트 파일",
@@ -1503,6 +1568,8 @@
     "uncommitted": "커밋되지 않음",
     "group": "그룹 {{hash}}",
     "updatedFilesWindowTitle": "업데이트된 파일 - {{name}}",
+    "largeDiffMessage": "이 파일에 변경된 줄이 {{count}}개 있습니다 - 전체 diff를 로드하는 데 시간이 걸릴 수 있습니다.",
+    "largeDiffLoad": "diff 로드",
     "commentsPanel": "변경 요청",
     "filesPanel": "파일",
     "viewFiles": "파일 보기",
@@ -1564,6 +1631,7 @@
     "reloadServer": "서버 다시 로드",
     "reload": "새로고침",
     "tools": "도구",
+    "all": "전체",
     "oauth": {
       "connect": "연결",
       "reopen": "로그인 다시 열기",
@@ -1597,7 +1665,14 @@
     "approval": {
       "never": "안 함",
       "always": "항상",
-      "ask": "물어보기"
+      "ask": "물어보기",
+      "label": "승인 모드",
+      "description": "도구 호출 실행 전 승인 방식을 결정합니다. 작업이 수동 자율 모드로 실행될 때만 사용됩니다.",
+      "descriptions": {
+        "always": "승인 요청 없이 자동으로 실행합니다.",
+        "never": "해당 도구 사용을 차단합니다.",
+        "ask": "도구를 사용할 때마다 승인을 요청합니다."
+      }
     },
     "recovery": {
       "forget": "미완료 호출 삭제",
@@ -1648,6 +1723,9 @@
     "cacheReadTokens": "캐시 읽기 토큰"
   },
   "compaction": {
+    "smartResult": "{{level}}단계 스마트 압축: 약 {{before}} → {{after}} 토큰 (약 {{saved}} 토큰 절약).",
+    "smartTargetMissed": "최대 단계를 시도한 후에도 {{threshold}} 토큰 임계값을 초과합니다.",
+    "smartHeadroomMissed": "압축 임계값 이내지만, 최대 단계를 시도한 후에도 목표인 {{target}} 토큰을 초과합니다.",
     "fileEdited": "파일이 편집됨 (컨텍스트 압축됨)"
   },
   "thinkingAnswer": {
@@ -1874,27 +1952,28 @@
     "autonomyAutonomousTooltip": "자율 모드: 에이전트가 작업이 완료될 때까지 중단 없이 계획하고 실행합니다. 신뢰할 수 있는 작업에서 자리를 비우고 싶을 때 적합합니다.",
     "autonomyLockTooltip": "잠그면 새로 생성되는 작업에 대해서도 현재 자율성 모드가 유지됩니다",
     "placeholders": {
-      "0": "이메일 형식 검증을 추가하도록 UserValidator 클래스 업데이트...",
-      "1": "DataProcessor.processBatch()에서 닫기를 통해 메모리 누수 수정...",
-      "2": "PaymentService.chargeCard()에 적절한 오류 처리 추가...",
-      "3": "props 인터페이스를 가진 React 컴포넌트 UserProfileCard 생성...",
-      "4": "인덱스를 추가하여 UserRepository.findByEmail()의 SQL 쿼리 최적화...",
-      "5": "Jest를 사용하여 AuthController.login()에 대한 단위 테스트 추가...",
-      "6": "ChartComponent에서 누락된 handleResize() 메서드 구현...",
-      "7": "TypeScript 종속성을 추가하고 구성하도록 package.json 업데이트...",
-      "8": "ContactForm의 handleSubmit 함수에 입력 검증 추가...",
-      "9": "calculateTotal()에서 소수점 값이 잘못 처리되는 버그 수정...",
-      "10": "요청 로깅을 위해 Winston을 사용하여 API 미들웨어에 로깅 추가...",
-      "11": "멀티 스테이지 빌드를 사용하는 Node.js 애플리케이션용 Dockerfile 생성...",
-      "12": "/api/users 엔드포인트에 속도 제한 미들웨어 추가...",
-      "13": "TodoService에서 누락된 deleteTodo() 함수 구현...",
-      "14": "다음의 API 응답 객체에 대한 TypeScript 인터페이스 추가...",
-      "15": "모바일 메뉴가 표시되지 않는 CSS 문제 수정...",
-      "16": "dotenv를 사용한 환경 변수 검증 추가...",
-      "17": "'last_login' 열을 추가하는 데이터베이스 마이그레이션 생성...",
-      "18": "컴포넌트 오류를 잡기 위해 React 앱에 오류 경계 추가...",
-      "19": "ProductList의 fetchProducts에 페이지네이션 로직 구현..."
+      "0": "auth.service.spec.ts에서 실패하는 테스트를 수정하고 근본 원인 설명...",
+      "1": "마지막 커밋에서 버그를 검토하고 개선 사항 제안...",
+      "2": "/handoff 단위 테스트 구현",
+      "3": "/compact 업데이트된 인증 흐름을 꼭 기억해 주세요",
+      "4": "이 스택 트레이스를 조사하여 근본 원인을 찾고 수정하세요...",
+      "5": "/skill:code-review-excellence 마지막 커밋",
+      "6": "/create-agent 코드 리뷰를 수행할 새 에이전트 생성",
+      "7": "/create-extension 이 프로젝트에 다음 기능을 하는 확장 프로그램을 만들고 싶습니다...",
+      "8": "/create-extension 제 사용 사례를 위한 다음 워크플로를 만들어 봅시다:...",
+      "9": "src/api를 읽기 전용으로 컨텍스트에 추가하고 인증 흐름 분석...",
+      "10": "저장 시 lint를 실행하고 자동 수정하는 커스텀 명령어 만들기...",
+      "11": "시스템 기본 설정을 감지하는 다크 모드 구현...",
+      "12": "의존성을 최신 버전으로 업데이트하고 호환성 문제 수정...",
+      "13": "/api/users에 속도 제한 미들웨어 추가...",
+      "14": "스크린샷을 첨부하고 이 UI를 React 컴포넌트로 재현...",
+      "15": "users 테이블에 last_login 열을 추가하는 마이그레이션 작성...",
+      "16": "findByEmail의 느린 쿼리를 최적화하고 인덱스 추가...",
+      "17": "타입 검사와 테스트를 위한 GitHub Actions 워크플로 설정...",
+      "18": "src/services/의 공개 API에 대한 JSDoc 생성...",
+      "19": "프런트엔드에서 API 호출 시 발생하는 CORS 오류 수정..."
     },
+    "chatPlaceholder": "회신하거나 다듬거나 후속 작업을 대기열에 추가하세요...",
     "questionPlaceholder": "...또는 다른 것을 제안하세요",
     "queueTitle": "대기 중인 프롬프트",
     "queuedPrompt": "대기 중",
@@ -2006,6 +2085,7 @@
     "commit": "스테이징되지 않은 변경 사항을 저장소에 커밋",
     "context": "컨텍스트 모드로 전환합니다. 변경을 요청하면 Aider가 관련 파일을 컨텍스트에 추가합니다",
     "compact": "대화 요약",
+    "smart-compact": "규칙 기반의 결정론적 대화 압축(LLM 미사용): 도구 결과, 파일 읽기 및 편집을 요약하여 컨텍스트 공간을 확보합니다",
     "copy-context": "현재 채팅 컨텍스트를 웹 UI에 붙여넣기 좋은 마크다운으로 복사",
     "drop": "컨텍스트 공간을 확보하기 위해 파일을 컨텍스트에서 제거",
     "edit-last": "마지막 사용자 메시지 편집",
@@ -2349,6 +2429,10 @@
     "behindCommitsSyncHint": "동기화하려면 '{{branch}}'에서 리베이스를 사용하세요"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "첫 에이전트 실행하기",
+      "description": "에이전트 모드를 선택한 다음 프롬프트를 입력하고 보내세요."
+    },
     "title": "AiderDesk",
     "subtitle": "AI 기반 코딩 어시스턴트",
     "features": {

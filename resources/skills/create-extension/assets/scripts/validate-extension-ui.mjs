@@ -246,6 +246,7 @@ type __UIComponents = {
   icons: Record<string, Record<string, any>>;
   libraries: Record<string, any>;
   activateTask?: (taskId: string) => void;
+  openFileInEditor?: (path: string) => void;
   executeExtensionAction: __ExecuteExtensionAction;
   data: any;
   api?: ApplicationAPI;

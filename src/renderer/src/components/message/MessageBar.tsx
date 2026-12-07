@@ -123,7 +123,11 @@ export const MessageBar = ({ className, content, usageReport, message, remove, r
   };
 
   return (
-    <div className={twMerge('mt-3 pt-3 h-[30px] flex items-center justify-end gap-3 border-t border-border-dark-light px-1 relative', className)}>
+    <div
+      data-message-bar
+      data-menu-open={isMenuOpen || undefined}
+      className={twMerge('mt-3 pt-3 h-[30px] flex items-center justify-end gap-3 border-t border-border-dark-light px-1 relative', className)}
+    >
       <ExtensionComponentWrapper placement="task-message-bar" additionalProps={additionalProps} />
       {usageReport && <UsageInfo usageReport={usageReport} className="mt-[4px]" />}
       {content && <CopyMessageButton content={content} className="transition-colors text-text-dark hover:text-text-primary" alwaysShow={true} />}

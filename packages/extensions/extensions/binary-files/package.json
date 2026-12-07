@@ -1,9 +1,12 @@
 {
   "name": "binary-files-extension",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Attach local binary files to multimodal model requests",
   "main": "index.ts",
   "keywords": ["aiderdesk", "extension", "tools", "multimodal", "files"],
   "author": "wladimiiir",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "file-type": "^21.3.4"
+  }
 }

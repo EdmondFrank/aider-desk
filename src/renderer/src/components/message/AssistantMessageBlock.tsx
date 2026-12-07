@@ -88,6 +88,7 @@ const AssistantMessageBlockComponent = ({ baseDir, taskId, message, allFiles, re
     <div
       ref={containerRef}
       data-message-block
+      data-message-role="assistant"
       className={clsx(
         'rounded-md max-w-full text-xs bg-bg-secondary text-text-primary',
         'relative flex flex-col group',
@@ -111,7 +112,7 @@ const AssistantMessageBlockComponent = ({ baseDir, taskId, message, allFiles, re
 
       {/* Tool messages */}
       {toolMessages.length > 0 && (
-        <div className={clsx('space-y-1', hasContent && 'mt-1 ml-6')}>
+        <div data-assistant-tools className={clsx('space-y-1', hasContent && 'mt-1 ml-6')}>
           {toolMessages.map((toolMessage) => (
             <MessageBlockWrapper
               key={toolMessage.id}

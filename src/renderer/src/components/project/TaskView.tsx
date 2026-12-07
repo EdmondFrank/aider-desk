@@ -6,6 +6,7 @@ import {
   isLoadingMessage,
   isLogMessage,
   isUserMessage,
+  LoadingMessage,
   Message,
   Mode,
   Model,
@@ -406,21 +407,29 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
           api.redoUserPrompt(projectDir, task.id, editedMessageId, currentMode, prompt, images);
         }
       } else {
-        if (!question && !inProgress) {
+        const userMessageId = !question && !inProgress ? uuidv4() : undefined;
+        if (userMessageId) {
           startTransition(() => {
             // OPTIMISTIC: Add user message immediately before backend response
             const optimisticUserMessage = {
-              id: uuidv4(),
+              id: userMessageId,
               type: 'user',
               content: prompt,
               images,
               isOptimistic: true,
             } satisfies UserMessage;
-            setMessages(task.id, (prevMessages) => [...prevMessages, optimisticUserMessage]);
-            setDisplayedMessages([...displayedMessages, optimisticUserMessage]);
+            // OPTIMISTIC: Show the thinking indicator right away; the server-side loading event
+            // replaces it in place, and the first response chunk or a log event removes it.
+            const optimisticLoadingMessage = {
+              id: uuidv4(),
+              type: 'loading',
+              content: t('messages.thinking'),
+            } satisfies LoadingMessage;
+            setMessages(task.id, (prevMessages) => [...prevMessages, optimisticUserMessage, optimisticLoadingMessage]);
+            setDisplayedMessages([...displayedMessages, optimisticUserMessage, optimisticLoadingMessage]);
           });
         }
-        api.runPrompt(projectDir, task.id, prompt, currentMode, images);
+        api.runPrompt(projectDir, task.id, prompt, currentMode, images, userMessageId);
       }
     });
 
@@ -532,14 +541,16 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
     }, [task.id, handleEditUserMessage]);
 
     const handleResumeTask = useCallback(() => {
+      updateOptimisticTaskState(task.id, DefaultTaskState.InProgress);
       api.resumeTask(projectDir, task.id);
-    }, [api, projectDir, task.id]);
+    }, [api, projectDir, task.id, updateOptimisticTaskState]);
 
     const handleRunPrompt = useCallback(
       (prompt: string) => {
+        updateOptimisticTaskState(task.id, DefaultTaskState.InProgress);
         api.runPrompt(projectDir, task.id, prompt, currentMode);
       },
-      [api, currentMode, projectDir, task.id],
+      [api, currentMode, projectDir, task.id, updateOptimisticTaskState],
     );
 
     const handleForkFromMessage = useCallback(
@@ -802,8 +813,9 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
 
     const handleCreateSubtask = useCallback(
       async (args?: string) => {
+        const name = args || undefined;
         try {
-          await api.createNewTask(projectDir, { parentId: task.id, name: args || undefined, activate: true });
+          await api.createNewTask(projectDir, { parentId: task.id, name, activate: true });
         } catch (error) {
           showErrorNotification(error instanceof Error ? error.message : String(error));
         }
@@ -864,7 +876,13 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
             <div className="overflow-hidden flex-grow relative">
               {loaded && isSwitchingTask && (messagesPending || displayedMessages.length > 0) && <LoadingOverlay message={t('common.loadingMessages')} />}
               {!isSwitchingTask && visibleMessages.length === 0 && !loading && !messagesPending && !inProgress ? (
-                <WelcomeMessage onModeChange={handleModeChange} mode={currentMode} projectDir={projectDir} taskId={task.id} />
+                <WelcomeMessage
+                  onModeChange={handleModeChange}
+                  mode={currentMode}
+                  projectDir={projectDir}
+                  taskId={task.id}
+                  isActive={loaded && isActive && isProjectActive}
+                />
               ) : (
                 <>
                   {fullMessageRendering ? (
@@ -984,6 +1002,7 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
                   isEditingLastMessage={editingMessageIndex !== null}
                   canSaveEditedPrompt={canSaveEditedPrompt}
                   isActive={isActive}
+                  hasMessages={displayedMessages.length > 0}
                   allFiles={allFiles}
                   words={autocompletionWords}
                   clearMessages={clearMessages}

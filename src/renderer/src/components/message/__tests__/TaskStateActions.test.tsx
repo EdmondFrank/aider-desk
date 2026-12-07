@@ -43,7 +43,7 @@ const renderWithState = ({ task, rebaseState }: Props) => {
     uncommittedFiles: { count: 0, files: [] },
     rebaseState,
   };
-  mockUseTaskGitStatus.mockReturnValue({ taskGitStatus: status, refreshStatus: vi.fn() });
+  mockUseTaskGitStatus.mockReturnValue({ taskGitStatus: status });
 
   return render(<TaskStateActions projectDir="/project" taskId="task-1" state="in-progress" isArchived={false} task={task ?? null} />);
 };

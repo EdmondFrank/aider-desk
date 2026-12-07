@@ -1,7 +1,13 @@
 import { useCallback, useMemo } from 'react';
 
-import { updateTaskState, clearSession, setMessages } from '@/stores/taskStore';
-import { convertTaskStateMessages, mergeTaskMessages } from '@/utils/task-messages';
+import { cancelPendingOlderMessages, clearSession, registerPendingOlderMessages, setMessages, updateTaskState, useTaskStore } from '@/stores/taskStore';
+import {
+  TASK_LOAD_MESSAGES_WINDOW,
+  convertTaskStateMessages,
+  mergeTaskMessages,
+  prependOlderMessages,
+  splitTaskMessagesForInitialRender,
+} from '@/utils/task-messages';
 import { setTaskAllFiles } from '@/stores/taskFilesStore';
 import { useProjectStore } from '@/stores/projectStore';
 import { getTaskDir } from '@/utils/task-utils';
@@ -11,33 +17,93 @@ type UseTaskActionsParams = {
   baseDir: string;
 };
 
+const loadGenerationMap = new Map<string, number>();
+
+// Runs the callback once the current frame has been painted: two rAFs make sure
+// the store's own rAF-batched message update was committed and rendered, the
+// trailing macrotask keeps the merge off the frame that shows the first window.
+const scheduleAfterPaint = (callback: () => void): (() => void) => {
+  let cancelled = false;
+  let frame = 0;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+
+  frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => {
+      timeout = setTimeout(() => {
+        if (!cancelled) {
+          callback();
+        }
+      }, 0);
+    });
+  });
+
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(frame);
+    if (timeout !== undefined) {
+      clearTimeout(timeout);
+    }
+  };
+};
+
+const loadTaskIntoStore = async (api: ReturnType<typeof useApi>, baseDir: string, taskId: string) => {
+  cancelPendingOlderMessages(taskId);
+  const generation = (loadGenerationMap.get(taskId) ?? 0) + 1;
+  loadGenerationMap.set(taskId, generation);
+
+  try {
+    updateTaskState(taskId, { loading: true });
+
+    const { messages: stateMessages, files, todoItems, question, queuedPrompts } = await api.loadTask(baseDir, taskId);
+
+    if (loadGenerationMap.get(taskId) !== generation) {
+      return;
+    }
+
+    const messages = convertTaskStateMessages(stateMessages);
+    const alreadyLoaded = useTaskStore.getState().taskStateMap.get(taskId)?.loaded;
+    const { initialMessages, olderMessages } = alreadyLoaded
+      ? { initialMessages: messages, olderMessages: [] }
+      : splitTaskMessagesForInitialRender(messages, TASK_LOAD_MESSAGES_WINDOW);
+
+    setMessages(taskId, (existingMessages) => mergeTaskMessages(initialMessages, existingMessages));
+    updateTaskState(taskId, {
+      loading: false,
+      loaded: true,
+      contextFiles: files,
+      todoItems: todoItems || [],
+      question,
+      queuedPrompts,
+      lastActiveAt: new Date(),
+    });
+
+    if (olderMessages.length > 0) {
+      registerPendingOlderMessages(
+        taskId,
+        scheduleAfterPaint(() => {
+          cancelPendingOlderMessages(taskId);
+          if (!useTaskStore.getState().taskStateMap.get(taskId)?.loaded) {
+            return;
+          }
+          setMessages(taskId, (existingMessages) => prependOlderMessages(olderMessages, existingMessages));
+        }),
+      );
+    }
+  } catch (error) {
+    if (loadGenerationMap.get(taskId) === generation) {
+      updateTaskState(taskId, { loading: false });
+    }
+    // eslint-disable-next-line no-console
+    console.error('Failed to load task:', error);
+  }
+};
+
 export const useTaskActions = ({ baseDir }: UseTaskActionsParams) => {
   const api = useApi();
 
   const loadTask = useCallback(
     async (taskId: string) => {
-      try {
-        updateTaskState(taskId, { loading: true });
-
-        const { messages: stateMessages, files, todoItems, question, queuedPrompts } = await api.loadTask(baseDir, taskId);
-
-        const messages = convertTaskStateMessages(stateMessages);
-
-        setMessages(taskId, (existingMessages) => mergeTaskMessages(messages, existingMessages));
-        updateTaskState(taskId, {
-          loading: false,
-          loaded: true,
-          contextFiles: files,
-          todoItems: todoItems || [],
-          question,
-          queuedPrompts,
-          lastActiveAt: new Date(),
-        });
-      } catch (error) {
-        updateTaskState(taskId, { loading: false });
-        // eslint-disable-next-line no-console
-        console.error('Failed to load task:', error);
-      }
+      await loadTaskIntoStore(api, baseDir, taskId);
     },
     [api, baseDir],
   );

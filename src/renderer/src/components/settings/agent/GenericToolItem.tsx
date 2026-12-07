@@ -5,8 +5,8 @@ import { TOOL_GROUP_NAME_SEPARATOR } from '@common/tools';
 import { DEFAULT_TOOL_RECOVERY_MODES } from '@common/tool-recovery';
 
 import { ToolRecoverySelect } from './ToolRecoverySelect';
+import { ApprovalSelect } from './ApprovalSelect';
 
-import { Select } from '@/components/common/Select';
 import { InfoIcon } from '@/components/common/InfoIcon';
 
 type Props = {
@@ -24,16 +24,8 @@ export const GenericToolItem = ({ tool, profile, onApprovalChange, onRecoveryMod
   // Default to 'Always' if approvals are not being managed in this context
   const currentApproval = profile.toolApprovals ? profile.toolApprovals[fullToolId] || ToolApprovalState.Always : ToolApprovalState.Always;
 
-  const approvalOptions = [
-    { value: ToolApprovalState.Always, label: t('tool.approval.always') },
-    { value: ToolApprovalState.Never, label: t('tool.approval.never') },
-    { value: ToolApprovalState.Ask, label: t('tool.approval.ask') },
-  ];
-
-  const handleApprovalChange = (value: string) => {
-    if (onApprovalChange) {
-      onApprovalChange(fullToolId, value as ToolApprovalState);
-    }
+  const handleApprovalChange = (value: ToolApprovalState) => {
+    onApprovalChange?.(fullToolId, value);
   };
 
   const handleRecoveryModeChange = (value: ToolRecoveryMode) => {
@@ -62,7 +54,7 @@ export const GenericToolItem = ({ tool, profile, onApprovalChange, onRecoveryMod
         {/* Conditionally render the approval select only if onApprovalChange is provided */}
         {onApprovalChange && profile.toolApprovals && (
           <div>
-            <Select options={approvalOptions} size="sm" value={currentApproval} onChange={handleApprovalChange} />
+            <ApprovalSelect value={currentApproval} onChange={handleApprovalChange} />
           </div>
         )}
       </div>

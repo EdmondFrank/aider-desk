@@ -1,11 +1,12 @@
 import de from '@common/locales/de.json';
 import en from '@common/locales/en.json';
+import es from '@common/locales/es.json';
 import it from '@common/locales/it.json';
 import ko from '@common/locales/ko.json';
 import ru from '@common/locales/ru.json';
 import zh from '@common/locales/zh.json';
 
-const resources: Record<string, Record<string, unknown>> = { en, de, zh, ru, ko, it };
+const resources: Record<string, Record<string, unknown>> = { en, de, zh, ru, ko, it, es };
 
 const getNested = (obj: Record<string, unknown>, key: string): unknown => {
   return key.split('.').reduce<unknown>((acc, part) => {

@@ -72,7 +72,7 @@ export const SubagentToolMessage = ({ message, onRemove, compact = false, onRemo
   }
 
   return (
-    <div data-message-block className="border border-border-dark-light rounded-md group p-3 bg-bg-secondary">
+    <div data-message-block data-message-role="tool" className="border border-border-dark-light rounded-md group p-3 bg-bg-secondary">
       {renderHeader()}
 
       <div className="text-xs text-text-tertiary">

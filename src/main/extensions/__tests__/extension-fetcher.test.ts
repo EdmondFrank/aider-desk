@@ -374,6 +374,29 @@ describe('ExtensionFetcher', () => {
       expect(result2).toEqual(mockExtensions);
     });
 
+    it('should fetch again when the repository list changes', async () => {
+      const officialRepo = 'https://github.com/owner/official';
+      const communityRepo = 'https://github.com/owner/community';
+      const officialExtensions = [{ id: 'ext1', name: 'Official', version: '1.0.0', type: 'single' as const, repositoryUrl: officialRepo }];
+      const allExtensions = [...officialExtensions, { id: 'ext2', name: 'Community', version: '1.0.0', type: 'single' as const, repositoryUrl: communityRepo }];
+
+      const internalSpy = vi
+        .spyOn(fetcher as unknown as { getAvailableExtensionsInternal: () => Promise<unknown[]> }, 'getAvailableExtensionsInternal')
+        .mockResolvedValueOnce(officialExtensions)
+        .mockResolvedValueOnce(allExtensions);
+
+      const officialOnly = await fetcher.getAvailableExtensions([officialRepo]);
+      expect(officialOnly).toEqual(officialExtensions);
+
+      const all = await fetcher.getAvailableExtensions([officialRepo, communityRepo]);
+      expect(all).toEqual(allExtensions);
+      expect(internalSpy).toHaveBeenNthCalledWith(2, [officialRepo, communityRepo], false);
+
+      const cachedOfficialOnly = await fetcher.getAvailableExtensions([officialRepo]);
+      expect(cachedOfficialOnly).toEqual(officialExtensions);
+      expect(internalSpy).toHaveBeenCalledTimes(2);
+    });
+
     it('should use cached promise on subsequent calls', async () => {
       const repositories = ['https://github.com/owner/repo'];
       const mockExtensions = [{ id: 'ext1', name: 'Extension 1', version: '1.0.0', type: 'single' as const, repositoryUrl: repositories[0] }];
@@ -386,14 +409,18 @@ describe('ExtensionFetcher', () => {
       const result1 = await fetcher.getAvailableExtensions(repositories);
 
       // Access the internal promise field to verify it's cached
-      const cachedPromise = (fetcher as unknown as { getAvailableExtensionsPromise: Promise<unknown[]> | null }).getAvailableExtensionsPromise;
+      const cachedPromise = (fetcher as unknown as { getAvailableExtensionsPromises: Map<string, Promise<unknown[]>> }).getAvailableExtensionsPromises
+        .values()
+        .next().value;
       expect(cachedPromise).not.toBeNull();
 
       // Second call should use the same cached promise
       const result2 = await fetcher.getAvailableExtensions(repositories);
 
       // Verify the cached promise is still the same
-      const cachedPromise2 = (fetcher as unknown as { getAvailableExtensionsPromise: Promise<unknown[]> | null }).getAvailableExtensionsPromise;
+      const cachedPromise2 = (fetcher as unknown as { getAvailableExtensionsPromises: Map<string, Promise<unknown[]>> }).getAvailableExtensionsPromises
+        .values()
+        .next().value;
       expect(cachedPromise2).toBe(cachedPromise);
 
       // Verify both results are the same
@@ -441,8 +468,10 @@ describe('ExtensionFetcher', () => {
       await expect(fetcher.getAvailableExtensions(repositories)).rejects.toThrow('Fetch failed');
 
       // Verify the cached promise is cleared
-      const cachedPromise = (fetcher as unknown as { getAvailableExtensionsPromise: Promise<unknown[]> | null }).getAvailableExtensionsPromise;
-      expect(cachedPromise).toBeNull();
+      const cachedPromise = (fetcher as unknown as { getAvailableExtensionsPromises: Map<string, Promise<unknown[]>> }).getAvailableExtensionsPromises
+        .values()
+        .next().value;
+      expect(cachedPromise).toBeUndefined();
 
       // Second call should also throw and call the internal method again (not use cache)
       await expect(fetcher.getAvailableExtensions(repositories)).rejects.toThrow('Fetch failed');
@@ -497,7 +526,9 @@ describe('ExtensionFetcher', () => {
       const promise3 = fetcher.getAvailableExtensions(repositories);
 
       // Verify the internal promise field is set
-      const cachedPromise = (fetcher as unknown as { getAvailableExtensionsPromise: Promise<unknown[]> | null }).getAvailableExtensionsPromise;
+      const cachedPromise = (fetcher as unknown as { getAvailableExtensionsPromises: Map<string, Promise<unknown[]>> }).getAvailableExtensionsPromises
+        .values()
+        .next().value;
       expect(cachedPromise).not.toBeNull();
 
       // Resolve the promise
@@ -527,14 +558,18 @@ describe('ExtensionFetcher', () => {
       const result1 = await fetcher.getAvailableExtensions(repositories, true);
 
       // Verify the promise is cached
-      const cachedPromise1 = (fetcher as unknown as { getAvailableExtensionsPromise: Promise<unknown[]> | null }).getAvailableExtensionsPromise;
+      const cachedPromise1 = (fetcher as unknown as { getAvailableExtensionsPromises: Map<string, Promise<unknown[]>> }).getAvailableExtensionsPromises
+        .values()
+        .next().value;
       expect(cachedPromise1).not.toBeNull();
 
       // Second call without forceRefresh should use the cached promise
       const result2 = await fetcher.getAvailableExtensions(repositories, false);
 
       // Verify the cached promise is still the same
-      const cachedPromise2 = (fetcher as unknown as { getAvailableExtensionsPromise: Promise<unknown[]> | null }).getAvailableExtensionsPromise;
+      const cachedPromise2 = (fetcher as unknown as { getAvailableExtensionsPromises: Map<string, Promise<unknown[]>> }).getAvailableExtensionsPromises
+        .values()
+        .next().value;
       expect(cachedPromise2).toBe(cachedPromise1);
 
       // Third call without forceRefresh should also use the cached promise
@@ -609,7 +644,26 @@ describe('ExtensionFetcher', () => {
 
       mkdirMock.mockRestore();
 
-      expect(execWithShellPath).toHaveBeenCalledWith(['git', 'clone', 'https://github.com/owner/repo.git', expect.any(String)], expect.any(Object));
+      expect(execWithShellPath).toHaveBeenCalledWith(
+        ['git', 'clone', '--depth', '1', 'https://github.com/owner/repo.git', expect.any(String)],
+        expect.any(Object),
+      );
+    });
+
+    it('should use a sparse shallow clone when the URL points to a subdirectory', async () => {
+      vi.mocked(execWithShellPath).mockResolvedValue({ stdout: '', stderr: '' });
+      vi.spyOn(fetcher as unknown as { fileExists: (filePath: string) => Promise<boolean> }, 'fileExists').mockResolvedValue(false);
+      const mkdirMock = vi.spyOn(fetcher as unknown as { ensureReposCacheDir: () => Promise<void> }, 'ensureReposCacheDir').mockResolvedValue(undefined);
+
+      await fetcher.ensureRepoCloned('https://github.com/owner/repo/tree/main/extensions');
+
+      mkdirMock.mockRestore();
+
+      expect(execWithShellPath).toHaveBeenCalledWith(
+        ['git', 'clone', '--depth', '1', '--filter=blob:none', '--sparse', 'https://github.com/owner/repo.git', expect.any(String)],
+        expect.any(Object),
+      );
+      expect(execWithShellPath).toHaveBeenCalledWith(['git', '-C', expect.any(String), 'sparse-checkout', 'set', 'extensions'], expect.any(Object));
     });
 
     it('should invoke git pull with array arguments when the repo is already cached', async () => {

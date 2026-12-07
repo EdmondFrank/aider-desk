@@ -1,4 +1,4 @@
-import { isAssistantGroupMessage, isGroupMessage, isLogMessage, isResponseMessage, isUserMessage, LogMessage, Message } from '@common/types';
+import { isAssistantGroupMessage, isGroupMessage, isLogMessage, isZenGroupMessage, isResponseMessage, isUserMessage, LogMessage, Message } from '@common/types';
 
 export enum MessageMapRole {
   User = 'user',
@@ -30,7 +30,7 @@ export const createMessageMapEntries = (messages: Message[]): MessageMapEntry[] 
   const entries: MessageMapEntry[] = [];
 
   const addMessage = (message: Message, index: number, path: string) => {
-    if (isGroupMessage(message)) {
+    if (isGroupMessage(message) || isZenGroupMessage(message)) {
       message.children.forEach((child, childIndex) => addMessage(child, index, `${path}-${childIndex}`));
     } else if (isAssistantGroupMessage(message)) {
       if (message.responseMessage) {

@@ -99,6 +99,7 @@ export interface TaskGitStatus {
 export interface TaskGitStatusUpdatedData {
   baseDir: string;
   taskId: string;
+  taskDir: string;
   status: TaskGitStatus | null;
 }
 
@@ -151,6 +152,12 @@ export enum UpdatedFilesGroupMode {
 export enum MessageViewMode {
   Full = 'full',
   Compact = 'compact',
+  Zen = 'zen',
+}
+
+export enum MessageStyle {
+  Full = 'full',
+  Clean = 'clean',
 }
 
 export enum ReasoningEffort {
@@ -492,6 +499,7 @@ export interface ReadonlyDisplaySettings {
   renderMarkdown: boolean;
   fullMessageRendering: boolean;
   messageViewMode?: MessageViewMode;
+  messageStyle?: MessageStyle;
   showMessageMap?: boolean;
   enableExtensionUi: boolean;
 }
@@ -727,6 +735,8 @@ export interface HotkeyConfig {
     focusPrompt: string;
     newTask: string;
     closeTask: string;
+    cycleMessageViewMode?: string;
+    toggleMessageStyle?: string;
   };
   gitHotkeys: {
     pull: string;
@@ -745,6 +755,7 @@ export interface HotkeyConfig {
   dialogHotkeys: {
     browseFolder: string;
     commandPalette: string;
+    commandPaletteFiles: string;
   };
 }
 
@@ -770,7 +781,7 @@ export interface TaskSettings {
   showTaskStateActions: boolean;
   worktreeSymlinkFolders: string[];
   worktreePostCreateCommand?: string;
-  contextCompactingThreshold: { percentage: number; tokens: number };
+  contextCompactingThreshold: { percentage: number; tokens?: number };
   contextCompactionType: ContextCompactionType;
   taskNameModel?: string | null;
   taskStateModel?: string | null;
@@ -815,6 +826,8 @@ export interface MemoryEmbeddingProgress {
 
 export interface SettingsData {
   onboardingFinished?: boolean;
+  onboardingFirstAgentHintPending?: boolean;
+  onboardingModelReminderPending?: boolean;
   language: string;
   startupMode?: ProjectStartMode;
   resumeAgentAfterRestart?: boolean;
@@ -828,6 +841,7 @@ export interface SettingsData {
   aiderDeskAutoUpdate: boolean;
   diffViewMode?: DiffViewMode;
   messageViewMode?: MessageViewMode;
+  messageStyle?: MessageStyle;
   showMessageMap?: boolean;
   aider: AiderSettingsData;
   preferredModels: string[];
@@ -851,7 +865,6 @@ export interface SettingsData {
     'vertex-ai'?: VertexAiProvider;
   };
   telemetryEnabled: boolean;
-  telemetryInformed?: boolean;
   windowTitleTemplate?: string;
   promptBehavior: PromptBehavior;
   server: {

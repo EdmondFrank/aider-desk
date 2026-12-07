@@ -74,13 +74,13 @@ describe('PromptApi request deduplication', () => {
       await completed.promise;
       return [];
     });
-    const body = { ...promptBody, requestId: uuidv4(), executionMode: TaskExecutionMode.RunInBackground };
+    const body = { ...promptBody, requestId: uuidv4(), userMessageId: uuidv4(), executionMode: TaskExecutionMode.RunInBackground };
     try {
       const response = await submit(body);
       expect(response.status).toBe(202);
       expect(await response.json()).toEqual({ taskId: 'task-1', requestId: body.requestId });
       expect(response.headers.get('X-Task-Id')).toBe('task-1');
-      expect(eventsHandler.runPrompt).toHaveBeenCalledWith('/test/project', 'task-1', 'Test prompt', 'agent', undefined);
+      expect(eventsHandler.runPrompt).toHaveBeenCalledWith('/test/project', 'task-1', 'Test prompt', 'agent', undefined, body.userMessageId);
       expect((await submit(body)).status).toBe(409);
       const tracked = Reflect.get(api, 'requestIds') as Map<string, number>;
       expect(tracked.get(body.requestId)).toBe(Infinity);
@@ -113,7 +113,7 @@ describe('PromptApi request deduplication', () => {
     const response = await submit({ ...promptBody, taskId: undefined, executionMode: TaskExecutionMode.RunInBackground });
     expect(response.status).toBe(202);
     expect(await response.json()).toEqual({ taskId: 'new-task' });
-    expect(eventsHandler.runPrompt).toHaveBeenCalledWith('/test/project', 'new-task', 'Test prompt', 'agent', undefined);
+    expect(eventsHandler.runPrompt).toHaveBeenCalledWith('/test/project', 'new-task', 'Test prompt', 'agent', undefined, undefined);
   });
 
   it('returns task creation failures as submission errors', async () => {

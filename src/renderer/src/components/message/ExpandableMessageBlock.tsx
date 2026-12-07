@@ -66,7 +66,7 @@ export const ExpandableMessageBlock = forwardRef<ExpandableMessageBlockRef, Prop
     }, [isInitialAutoExpand, isExpanded]);
 
     return (
-      <div data-message-block className="border border-border-dark-light rounded-md group bg-bg-secondary">
+      <div data-message-block data-message-role="tool" className="border border-border-dark-light rounded-md group bg-bg-secondary">
         <Accordion
           title={title}
           isOpen={isExpanded}
@@ -86,7 +86,7 @@ export const ExpandableMessageBlock = forwardRef<ExpandableMessageBlockRef, Prop
           </div>
         </Accordion>
         {!hideMessageBar && (
-          <div className="px-3 pb-3 bg-bg-secondary">
+          <div data-message-chrome className="px-3 pb-3 bg-bg-secondary">
             <MessageBar
               className="mt-0"
               message={message}

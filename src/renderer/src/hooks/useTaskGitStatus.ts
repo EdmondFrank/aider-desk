@@ -1,51 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { TaskGitStatus } from '@common/types';
+import { useEffect } from 'react';
 
 import { useApi } from '@/contexts/ApiContext';
+import { acquireGitStatus, fetchTaskGitStatus, releaseGitStatus, setTaskGitStatus, useGitStatus } from '@/stores/gitStateStore';
 
 type UseTaskGitStatus = {
-  taskGitStatus: TaskGitStatus | null;
-  refreshStatus: () => void;
+  taskGitStatus: ReturnType<typeof useGitStatus>;
 };
 
-export const useTaskGitStatus = (projectDir: string, taskId: string): UseTaskGitStatus => {
+export const useTaskGitStatus = (baseDir: string, taskId: string, taskDir: string): UseTaskGitStatus => {
   const api = useApi();
-  const [taskGitStatus, setTaskGitStatus] = useState<TaskGitStatus | null>(null);
-  const currentLoadId = useRef(0);
-
-  const loadStatus = useCallback(
-    async (loadId: number) => {
-      try {
-        const status = await api.getTaskGitStatus(projectDir, taskId);
-        if (loadId === currentLoadId.current) {
-          setTaskGitStatus(status);
-        }
-      } catch {
-        if (loadId === currentLoadId.current) {
-          setTaskGitStatus(null);
-        }
-      }
-    },
-    [api, projectDir, taskId],
-  );
-
-  const refreshStatus = useCallback(() => {
-    currentLoadId.current += 1;
-    void loadStatus(currentLoadId.current);
-  }, [loadStatus]);
+  const taskGitStatus = useGitStatus(taskDir);
 
   useEffect(() => {
-    currentLoadId.current += 1;
-    void loadStatus(currentLoadId.current);
+    const subscriberId = acquireGitStatus(taskId, taskDir);
+    void fetchTaskGitStatus(api, baseDir, taskId, taskDir);
+    return () => {
+      releaseGitStatus(taskDir, subscriberId);
+    };
+  }, [api, baseDir, taskId, taskDir]);
 
-    const unsubscribe = api.addTaskGitStatusUpdatedListener(projectDir, taskId, ({ status }) => {
-      setTaskGitStatus(status);
+  useEffect(() => {
+    const unsubscribe = api.addTaskGitStatusUpdatedListener(baseDir, taskId, (data) => {
+      setTaskGitStatus(data.taskDir ?? taskDir, data.status);
     });
-
     return () => {
       unsubscribe();
     };
-  }, [api, loadStatus, projectDir, taskId]);
+  }, [api, baseDir, taskId, taskDir]);
 
-  return { taskGitStatus, refreshStatus };
+  return { taskGitStatus };
 };

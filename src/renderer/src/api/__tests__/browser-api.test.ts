@@ -33,7 +33,7 @@ describe('BrowserApi prompt submission', () => {
 
   it('opts into background execution without waiting for completion', async () => {
     const api = new BrowserApi();
-    expect(api.runPrompt('/project', 'task-1', 'Hello', 'agent', ['image'])).toBeUndefined();
+    expect(api.runPrompt('/project', 'task-1', 'Hello', 'agent', ['image'], 'user-message-id')).toBeUndefined();
     await vi.waitFor(() =>
       expect(mocks.post).toHaveBeenCalledWith('/run-prompt', {
         projectDir: '/project',
@@ -41,7 +41,8 @@ describe('BrowserApi prompt submission', () => {
         prompt: 'Hello',
         mode: 'agent',
         images: ['image'],
-        requestId: expect.any(String),
+        userMessageId: 'user-message-id',
+        requestId: expect.not.stringMatching(/^user-message-id$/),
         executionMode: TaskExecutionMode.RunInBackground,
       }),
     );

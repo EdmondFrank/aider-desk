@@ -31,6 +31,7 @@
   },
   "languages": {
     "en": "English",
+    "es": "Español",
     "zh": "中文",
     "ru": "Русский",
     "ko": "한국어"
@@ -49,6 +50,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "Visualizzazione messaggi: Completa",
+    "messageViewModeCompact": "Visualizzazione messaggi: Compatta",
+    "messageViewModeZen": "Visualizzazione messaggi: Zen",
+    "messageStyleFull": "Stile dei messaggi: Completo",
+    "messageStyleClean": "Stile dei messaggi: Essenziale",
+    "cycleMessageViewMode": "Scorri le modalità di visualizzazione dei messaggi",
+    "toggleMessageStyle": "Cambia lo stile dei messaggi",
     "openModelSelector": "Apri selettore modello",
     "changeAgentProfile": "Cambia profilo agente",
     "setAutonomyMode": "Cambia modalità autonomia",
@@ -150,8 +158,19 @@
     "nextResult": "Risultato successivo (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "Apri il tuo primo progetto",
+      "description": "Scegli una cartella con il codice su cui vuoi lavorare. Puoi anche aprire un progetto più tardi.",
+      "ready": "Progetto pronto: {{path}}",
+      "openFailed": "Impossibile aprire il progetto."
+    },
+    "modelReminder": {
+      "title": "Aggiungi un modello per iniziare",
+      "dismiss": "Ignora il promemoria sui modelli"
+    },
     "title": "Benvenuto in AiderDesk",
-    "description": "Orchestrazione AI trasparente e controllabile per ingegneri del software professionisti. Più di una GUI per Aider: uno strato di orchestrazione completo che ti aiuta a:",
+    "subtitle": "Orchestrazione AI trasparente e controllabile per ingegneri del software professionisti.",
+    "description": "Più di una GUI per Aider: uno strato di orchestrazione completo che ti aiuta a:",
     "skipForNow": "Salta per ora",
     "finish": "Completa configurazione",
     "features": {
@@ -163,6 +182,7 @@
     },
     "getStarted": "Iniziamo collegando il tuo modello AI.",
     "steps": {
+      "openProject": "Progetto",
       "welcome": "Benvenuto",
       "connectModel": "Collega modello AI",
       "language": "Lingua",
@@ -171,9 +191,11 @@
       "providers": "Fornitori",
       "finish": "Completa",
       "choosePath": "Scegli percorso",
-      "configure": "Configura"
+      "configure": "Configura",
+      "extensions": "Estensioni"
     },
     "choice": {
+      "advanced": "Avanzate: scegli la modalità di avvio",
       "title": "Come intendi usare AiderDesk?",
       "description": "Questo personalizza la configurazione e imposta la modalità predefinita. Puoi cambiarla in qualsiasi momento in Impostazioni → Generali.",
       "recommended": "Consigliato",
@@ -222,7 +244,7 @@
       "title": "Provider dei modelli",
       "description": "Configura i tuoi provider LLM per l'uso con le modalità Aider e Agente. Puoi impostare chiavi API e impostazioni aggiuntive per vari provider.",
       "configureLater": "Puoi configurarli in seguito nelle Impostazioni, se preferisci.",
-      "connectTitle": "Connetti il tuo modello AI",
+      "connectTitle": "Connetti il tuo provider di modelli",
       "connectDescription": "AiderDesk supporta diversi provider AI, tra cui OpenAI, Anthropic, Google Gemini e altri. Le tue chiavi API sono memorizzate in modo sicuro sul tuo computer locale e non vengono mai condivise.",
       "advancedUsersNote": "Utenti avanzati: puoi anche configurare i fornitori utilizzando le variabili d'ambiente nella sezione di configurazione di Aider del passaggio successivo.",
       "advancedSettings": "Impostazioni avanzate",
@@ -242,22 +264,26 @@
       "sortDescription": "Ordina i fornitori per prezzo o throughput.",
       "requireParameters": "Richiedi parametri",
       "requireParametersDescription": "Usa solo i fornitori che supportano tutti i parametri nella tua richiesta.",
-      "setupLater": "Puoi anche configurare i fornitori e i modelli nella Libreria dei modelli in seguito."
+      "setupLater": "Puoi anche configurare i fornitori e i modelli nella Libreria dei modelli in seguito.",
+      "showAll": "Mostra tutto",
+      "extensionInstalled": "Estensione {{name}} installata. Il suo fornitore è ora disponibile qui sotto.",
+      "extensionInstallFailed": "Installazione dell'estensione {{name}} non riuscita",
+      "extensionChip": "Estensione",
+      "installingExtension": "Installazione dell'estensione in corso..."
     },
     "agent": {
       "title": "Incontra il tuo agente AI",
       "description": "Scopri la potenza dell'assistenza AI autonoma con la modalità Agente di AiderDesk. Il tuo agente AI può lavorare in modo indipendente per completare compiti complessi.",
       "capabilities": "Capacità dell'agente:",
-      "autonomousPlanning": "Pianificazione autonoma dei compiti:",
-      "autonomousPlanningDesc": "Scompone le richieste complesse in passaggi gestibili ed esegue sistematicamente.",
-      "toolUse": "Uso degli strumenti:",
-      "toolUseDesc": "Utilizza vari strumenti per operazioni sui file, ricerche web e analisi del codice.",
-      "extensible": "Estendibile tramite MCP:",
-      "extensibleDesc": "Connetti i server del Model Context Protocol per funzionalità avanzate.",
       "configureAgent": "Configura agente",
       "finishLater": "Completa configurazione (configura agente dopo)",
       "configureTitle": "Configura il tuo agente (opzionale)",
-      "configureDescription": "Personalizza il profilo del tuo agente predefinito per adattarlo al tuo flusso di lavoro. Puoi regolare impostazioni come i permessi degli strumenti, le preferenze del contesto e le regole di comportamento."
+      "mainModelTitle": "Modello principale dell'agente",
+      "configureDescription": "Scegli il modello dell'agente predefinito, configura gli assistenti AI in background (stato delle attività, generazione dei nomi delle attività, messaggi di commit) e la compattazione del contesto. Puoi regolare tutto in seguito in Impostazioni → Agenti."
+    },
+    "extensions": {
+      "title": "Estensioni",
+      "description": "AiderDesk è progettato per essere esteso. Sfoglia una ricca libreria di estensioni pronte all'uso e installa quelle adatte al tuo flusso di lavoro."
     },
     "complete": {
       "title": "Configurazione completata!",
@@ -280,6 +306,11 @@
       "tasks": {
         "title": "Impostazioni → Compiti",
         "description": "Comportamento dei compiti, automazione e stati intelligenti"
+      },
+      "telemetry": {
+        "enabledLabel": "Aiuta a migliorare AiderDesk con dati di utilizzo anonimi",
+        "description": "Condivide dati anonimi sull'uso del prodotto, ad esempio le modalità che utilizzi. Codice, prompt e dati personali non vengono mai raccolti. Disattivato per impostazione predefinita — modificabile in qualsiasi momento in Impostazioni → Informazioni.",
+        "funnelNote": "Per continuare a migliorare la prima esperienza d'uso, i dati anonimi del flusso di onboarding (quali passaggi completi) vengono raccolti indipendentemente da questa scelta."
       }
     },
     "errors": {
@@ -288,8 +319,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "Scegli un modello",
+    "runAgent": "Avvia un agente",
     "welcome": "Benvenuto in",
-    "description": "Per iniziare, apri una directory di progetto. Questo consentirà a Aider di lavorare con il tuo codice."
+    "description": "Apri una cartella di progetto per iniziare a lavorare sul codice."
   },
   "home": {
     "title": "Home",
@@ -486,6 +519,10 @@
     "getApiKeyLink": "Ottieni la chiave API Mistral",
     "apiKey": "Chiave API"
   },
+  "morse": {
+    "getApiKeyLink": "Ottieni la chiave API Morse",
+    "apiKey": "Chiave API"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Ottieni la chiave API del piano Kimi Coding",
     "apiKey": "Chiave API"
@@ -616,8 +653,10 @@
     "lmstudio": "LM Studio",
     "litellm": "LiteLLM",
     "llmapi": "API LLM",
+    "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",
@@ -773,6 +812,7 @@
       "closeTask": "Chiudi compito",
       "browseFolder": "Sfoglia cartella",
       "commandPalette": "Tastiera rapida",
+      "commandPaletteFiles": "Tastiera rapida (File)",
       "enterHotkey": "Inserisci combinazione di tasti...",
       "resetToDefaults": "Reimposta su valori predefiniti",
       "hotkeyFormat": "Formato combinazione di tasti:",
@@ -838,11 +878,12 @@
       "defaultProjectModeTooltip": "Utilizzata come modalità iniziale per il primo compito di un progetto (quando non ci sono compiti precedenti da ereditare). Impostata automaticamente durante la configurazione iniziale.",
       "contextManagement": "Gestione del contesto",
       "contextCompactingThreshold": "Soglia di compattazione automatica",
-      "contextCompactingThresholdTooltip": "Quando il consumo di token supera questa soglia, la conversazione verrà gestita automaticamente secondo il tipo di compattazione selezionato. Impostare a 0 per disabilitare.",
+      "contextCompactingThresholdTooltip": "Percentuale della finestra di contesto del modello al superamento della quale la conversazione viene gestita automaticamente secondo il tipo di compattazione selezionato. Impostare a 0 per disabilitare completamente l'auto-compattazione.",
       "contextCompactingThresholdOff": "Disattivato",
       "contextCompactingThresholdTokens": "Numero massimo di token",
-      "contextCompactingThresholdTokensTooltip": "Soglia massima del conteggio dei token. La compattazione viene attivata quando viene superata la soglia inferiore tra quella percentuale e quella basata sui token.",
-      "contextCompactingThresholdLowerNote": "Per la compattazione verrà utilizzato il valore inferiore tra la soglia percentuale e quella basata sui token.",
+      "contextCompactingThresholdTokensTooltip": "Limite assoluto di token. La compattazione viene attivata quando l'utilizzo supera il valore inferiore tra questo limite e la soglia percentuale. Lasciare vuoto per non usare un limite assoluto di token. Mantenersi sotto 150k token mantiene il modello nella 'smart zone' per la massima accuratezza di ragionamento.",
+      "contextCompactingThresholdTokensNotSet": "Non impostato",
+      "contextCompactingThresholdLowerNote": "L'auto-compattazione si attiva quando l'utilizzo di token supera la più bassa delle due soglie. Impostare la percentuale a 0 per disattivare l'auto-compattazione; lasciare vuoto il numero massimo di token per non usare un limite assoluto di token.",
       "contextCompactionType": "Tipo di compattazione",
       "contextCompactionTypeCompact": "Compatta",
       "contextCompactionTypeCompactTooltip": "Riassume la conversazione all'interno del compito utilizzando un LLM.",
@@ -954,7 +995,7 @@
       "autoCompactThresholdPercentage": "Soglia auto-compattazione %",
       "autoCompactThresholdPercentageTooltip": "Sovrascrive la soglia percentuale globale di auto-compattazione per questo profilo. Quando il consumo di token supera questa percentuale della capacità del modello, viene attivata la compattazione.",
       "autoCompactThresholdTokens": "Auto-compattazione Max Token",
-      "autoCompactThresholdTokensTooltip": "Sovrascrive la soglia globale di token per l'auto-compattazione di questo profilo. La compattazione viene attivata quando viene superata la soglia più bassa tra quella percentuale e quella in token.",
+      "autoCompactThresholdTokensTooltip": "Sovrascrive la soglia globale di token per l'auto-compattazione di questo profilo. La compattazione viene attivata quando viene superata la soglia più bassa tra quella percentuale e quella in token. Impostare a 0 per non usare un limite assoluto di token.",
       "autoCompactionType": "Tipo di compattazione",
       "autoCompactionTypeTooltip": "Sovrascrive il tipo di compattazione globale per questo profilo. Scegli come gestire il contesto della conversazione quando viene superata la soglia di token.",
       "selectOrCreateProfile": "Seleziona o crea un nuovo profilo agente",
@@ -968,8 +1009,9 @@
       "envVarPlaceholder": "{{envVar}}",
       "envVarFoundPlaceholder": "Trovato in: {{source}}",
       "createNewProfile": "Crea nuovo",
+      "builtinTools": "Integrate",
       "genericTools": "Strumenti",
-      "extensionTools": "Strumenti di estensione",
+      "extensionTools": "Estensioni",
       "noGenericToolsConfigured": "Nessuno strumento configurato.",
       "todoTools": "Compiti da fare",
       "includeTodoToolsTooltip": "Consente all'agente di gestire un elenco di elementi da fare, inclusa la creazione, la lettura, l'aggiornamento e la cancellazione.",
@@ -1055,7 +1097,10 @@
     },
     "common": {
       "showSecrets": "Mostra i segreti",
-      "learnMore": "Scopri di più"
+      "learnMore": "Scopri di più",
+      "scopeGlobal": "Globale",
+      "previousContext": "Contesto precedente",
+      "nextContext": "Contesto successivo"
     },
     "notificationsEnabled": "Notifiche abilitate",
     "zoom": "Livello di zoom",
@@ -1202,6 +1247,10 @@
       "viewMode": "Modalità di visualizzazione messaggi",
       "viewModeFull": "Completa",
       "viewModeCompact": "Compatto",
+      "viewModeZen": "Zen",
+      "style": "Stile dei messaggi",
+      "styleFull": "Completo",
+      "styleClean": "Pulito",
       "fullMessageRendering": "Utilizza il rendering completo dei messaggi (Legacy)",
       "fullMessageRenderingTooltip": "Renderizza tutti i messaggi nel DOM senza virtualizzazione. Potrebbe impattare le prestazioni con cronologie di conversazione lunghe.",
       "messageMap": "Mostra mappa dei messaggi"
@@ -1278,6 +1327,23 @@
     "cancelEdit": "Annulla",
     "group": "Raggruppa",
     "scrollToBottom": "Scorri in fondo",
+    "zenActivity": "Attività",
+    "zenActivityRunning": "In esecuzione…",
+    "zenActivitySteps_one": "{{count}} passaggio",
+    "zenActivitySteps_other": "{{count}} passaggi",
+    "zenActivityEdited_one": "{{count}} file modificato",
+    "zenActivityEdited_other": "{{count}} file modificati",
+    "zenActivityThinking": "Pensiero",
+    "zenRunningThinking": "Pensiero...",
+    "zenRunningReading": "Lettura di {{target}}...",
+    "zenRunningEditing": "Modifica di {{target}}...",
+    "zenRunningWriting": "Scrittura di {{target}}...",
+    "zenRunningRunning": "Esecuzione di {{target}}...",
+    "zenRunningCommand": "Esecuzione comando per {{target}}...",
+    "zenRunningSearching": "Ricerca di {{target}}...",
+    "zenRunningFinding": "Individuazione di {{target}}...",
+    "zenRunningFetching": "Recupero di {{target}}...",
+    "zenRunningTool": "{{target}}...",
     "previousUserMessage": "Messaggio utente precedente",
     "nextUserMessage": "Messaggio utente successivo",
     "map": {
@@ -1366,7 +1432,8 @@
   "addFileDialog": {
     "title": "Aggiungi file di contesto",
     "browse": "Sfoglia i file",
-    "readOnly": "Sola lettura"
+    "readOnly": "Sola lettura",
+    "dropFilesNotSupportedInBrowser": "Il trascinamento di file locali non è supportato in modalità browser. Aggiungi i file inserendo il loro percorso."
   },
   "fileFinder": {
     "addPathTooltip": "Aggiungi percorso",
@@ -1413,6 +1480,7 @@
     "title": "Editor"
   },
   "contextFiles": {
+    "dropFilesNotSupportedInBrowser": "Il trascinamento di file locali non è supportato in modalità browser. Aggiungi i file inserendo il loro percorso.",
     "renamedFrom": "Rinominato da {{path}}",
     "workspaceTitle": "Area di lavoro",
     "title": "File di contesto",
@@ -1593,7 +1661,14 @@
     "approval": {
       "never": "Mai",
       "always": "Sempre",
-      "ask": "Chiedi"
+      "ask": "Chiedi",
+      "label": "Modalità di approvazione",
+      "description": "Controlla come le chiamate agli strumenti vengono approvate prima dell'esecuzione. Viene usato solo quando l'attività viene eseguita in modalità di autonomia manuale.",
+      "descriptions": {
+        "always": "Esegue automaticamente senza chiedere approvazione.",
+        "never": "Impedisce l'uso dello strumento.",
+        "ask": "Chiede l'approvazione ogni volta che lo strumento viene usato."
+      }
     },
     "recovery": {
       "forget": "Dimentica quelli non finiti",
@@ -1644,6 +1719,9 @@
     "cacheReadTokens": "Token di lettura cache"
   },
   "compaction": {
+    "smartResult": "Compattazione intelligente al livello {{level}}: ~{{before}} → ~{{after}} token (risparmiati ~{{saved}}).",
+    "smartTargetMissed": "La soglia di {{threshold}} token è ancora superata dopo aver provato il livello massimo.",
+    "smartHeadroomMissed": "Entro la soglia di compattazione, ma ancora sopra l’obiettivo di {{target}} token dopo aver provato il livello massimo.",
     "fileEdited": "File modificato (contesto compattato)"
   },
   "thinkingAnswer": {
@@ -1870,27 +1948,28 @@
     "autonomyAutonomousTooltip": "Modalità autonoma: l'agente pianifica ed esegue senza interruzioni fino al completamento del compito. Ideale per compiti affidabili in cui desideri allontanarti.",
     "autonomyLockTooltip": "Il blocco mantiene la modalità di autonomia corrente per i compiti creati di recente",
     "placeholders": {
-      "0": "Aggiorna la classe UserValidator per aggiungere la convalida del formato email...",
-      "1": "Correggi la perdita di memoria in DataProcessor.processBatch() chiudendo...",
-      "2": "Aggiungi la gestione degli errori a PaymentService.chargeCard() con una corretta...",
-      "3": "Crea un componente React UserProfileCard con interfaccia props...",
-      "4": "Ottimizza la query SQL in UserRepository.findByEmail() aggiungendo...",
-      "5": "Aggiungi test unitari per AuthController.login() usando Jest e...",
-      "6": "Implementa il metodo mancante handleResize() in ChartComponent...",
-      "7": "Aggiorna package.json per aggiungere la dipendenza TypeScript e configurare...",
-      "8": "Aggiungi la convalida degli input alla funzione handleSubmit di ContactForm...",
-      "9": "Correggi il bug in calculateTotal() in cui i valori decimali vengono...",
-      "10": "Aggiungi il logging al middleware API usando Winston per le richieste...",
-      "11": "Crea un Dockerfile per l'applicazione Node.js con build multi-stage...",
-      "12": "Aggiungi un middleware di rate limiting all'endpoint /api/users utilizzando...",
-      "13": "Implementa la funzione deleteTodo() mancante in TodoService...",
-      "14": "Aggiungi interfacce TypeScript per gli oggetti di risposta API in...",
-      "15": "Correggi il problema CSS in cui il menu mobile non viene visualizzato...",
-      "16": "Aggiungi la convalida delle variabili d'ambiente usando dotenv e...",
-      "17": "Crea una migrazione del database per aggiungere la colonna 'last_login' a...",
-      "18": "Aggiungi i boundary degli errori all'app React per intercettare i componenti...",
-      "19": "Implementa la logica di paginazione in fetchProducts di ProductList..."
+      "0": "Correggi il test fallito in auth.service.spec.ts e spiega la causa principale...",
+      "1": "Rivedi il mio ultimo commit alla ricerca di bug e suggerisci miglioramenti...",
+      "2": "/handoff implementa gli unit test",
+      "3": "/compact assicurati di ricordare il flusso di autenticazione aggiornato",
+      "4": "Analizza questo stack trace, trova la causa principale e correggila...",
+      "5": "/skill:code-review-excellence ultimo commit",
+      "6": "/create-agent crea un nuovo agente che si occupi di eseguire code review",
+      "7": "/create-extension voglio un'estensione in questo progetto che...",
+      "8": "/create-extension costruiamo il seguente flusso di lavoro per il mio caso d'uso: ...",
+      "9": "Aggiungi src/api al contesto in sola lettura e analizza il flusso di autenticazione...",
+      "10": "Crea un comando personalizzato che esegua il lint e corregga automaticamente al salvataggio...",
+      "11": "Implementa la modalità scura con rilevamento delle preferenze di sistema...",
+      "12": "Aggiorna le dipendenze all'ultima versione e correggi le modifiche incompatibili...",
+      "13": "Aggiungi un middleware di rate limiting a /api/users...",
+      "14": "Allega uno screenshot e ricrea questa UI come componente React...",
+      "15": "Scrivi una migrazione che aggiunga la colonna last_login alla tabella users...",
+      "16": "Ottimizza la query lenta in findByEmail e aggiungi un indice...",
+      "17": "Configura un workflow GitHub Actions per typecheck e test...",
+      "18": "Genera il JSDoc per le API pubbliche in src/services/...",
+      "19": "Correggi l'errore CORS quando chiami l'API dal frontend..."
     },
+    "chatPlaceholder": "Rispondi, affina o metti in coda un follow-up...",
     "questionPlaceholder": "...o suggerisci qualcos'altro",
     "queueTitle": "Richieste in coda",
     "queuedPrompt": "In coda",
@@ -1931,7 +2010,8 @@
     "tools": "Strumenti",
     "model": "Modello",
     "selectProfile": "Seleziona...",
-    "useAsProjectDefault": "Usa come predefinito per il progetto"
+    "useAsProjectDefault": "Usa come predefinito per il progetto",
+    "infoTooltip": "Gli agenti controllano quale modello e quali strumenti l'IA utilizza per le tue attività: passa da uno all'altro o impostane uno come predefinito del progetto. Puoi anche chiedere direttamente all'IA di creare un nuovo profilo agente."
   },
   "projectBar": {
     "editFormatTooltip": "Questo è il formato utilizzato per la modifica del codice. Modificarlo potrebbe far sì che il modello non si comporti come previsto.",
@@ -2001,6 +2081,7 @@
     "commit": "Effettua il commit delle modifiche non tracciate nel repository",
     "context": "Passa alla modalità contesto. Richiedi modifiche e Aider aggiungerà i file pertinenti al contesto",
     "compact": "Riassumi la conversazione",
+    "smart-compact": "Compatta la conversazione in modo deterministico tramite passaggi basati su regole, senza LLM: riassume risultati degli strumenti, letture e modifiche dei file per liberare spazio di contesto",
     "copy-context": "Copia il contesto della chat corrente in formato markdown, adatto per incollarlo in un'interfaccia web",
     "drop": "Rimuovi i file dal contesto per liberare spazio di contesto",
     "edit-last": "Modifica l'ultimo messaggio dell'utente",
@@ -2259,6 +2340,10 @@
     "behindCommitsSyncHint": "Usa il Ribase da '{{branch}}' per sincronizzare"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "Avvia il tuo primo agente",
+      "description": "Seleziona la modalità Agente, poi scrivi e invia una richiesta."
+    },
     "title": "AiderDesk",
     "subtitle": "Il tuo assistente di codifica potenziato dall'IA",
     "features": {
@@ -2442,5 +2527,9 @@
       "noOutput": "Non è stato conservato nessun altro risultato."
     },
     "missingProfile": "Impossibile ripristinare il compito: il profilo dell'agente non è disponibile."
+  },
+  "atlasCloud": {
+    "getApiKeyLink": "Ottieni chiave API Atlas Cloud",
+    "apiKey": "Chiave API"
   }
 }

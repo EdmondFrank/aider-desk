@@ -13,6 +13,7 @@ const RunPromptSchema = z.object({
   taskId: z.string().optional(),
   prompt: z.string().min(1, 'Prompt is required'),
   requestId: z.string().uuid().optional(),
+  userMessageId: z.string().uuid().optional(),
   executionMode: z.enum([TaskExecutionMode.WaitForFinish, TaskExecutionMode.RunInBackground]).optional(),
   mode: z.string().optional(),
   images: z.array(z.string()).optional(),
@@ -98,7 +99,7 @@ export class PromptApi extends BaseApi {
           return;
         }
 
-        const { projectDir, taskId, prompt, mode, images, model, agentProfileId, autonomyMode, requestId, executionMode } = parsed.data;
+        const { projectDir, taskId, prompt, mode, images, model, agentProfileId, autonomyMode, requestId, executionMode, userMessageId } = parsed.data;
         const isSSE = acceptsSSE && !acceptsJSON;
         if (isSSE && executionMode === TaskExecutionMode.RunInBackground) {
           res.status(400).json({ error: 'Background execution requires a JSON response' });
@@ -158,11 +159,11 @@ export class PromptApi extends BaseApi {
               : await this.eventsHandler.ensureProjectAndCreateTask(projectDir, parseTaskParams(model, agentProfileId, autonomyMode));
             res.setHeader('X-Task-Id', task.taskId);
             res.status(202).json({ taskId: task.taskId, requestId });
-            await this.runPromptInBackground(task.projectDir, task.taskId, prompt, mode, images, requestId);
+            await this.runPromptInBackground(task.projectDir, task.taskId, prompt, mode, images, requestId, userMessageId);
           } else if (isSSE) {
-            await this.handleRunPromptSSE(res, projectDir, prompt, taskId, mode, images, model, agentProfileId, autonomyMode);
+            await this.handleRunPromptSSE(res, projectDir, prompt, taskId, mode, images, model, agentProfileId, autonomyMode, userMessageId);
           } else {
-            await this.handleRunPromptJSON(res, projectDir, prompt, taskId, mode, images, model, agentProfileId, autonomyMode);
+            await this.handleRunPromptJSON(res, projectDir, prompt, taskId, mode, images, model, agentProfileId, autonomyMode, userMessageId);
           }
         } finally {
           if (requestId) {
@@ -205,9 +206,17 @@ export class PromptApi extends BaseApi {
     );
   }
 
-  private async runPromptInBackground(projectDir: string, taskId: string, prompt: string, mode?: string, images?: string[], requestId?: string): Promise<void> {
+  private async runPromptInBackground(
+    projectDir: string,
+    taskId: string,
+    prompt: string,
+    mode?: string,
+    images?: string[],
+    requestId?: string,
+    userMessageId?: string,
+  ): Promise<void> {
     try {
-      await this.eventsHandler.runPrompt(projectDir, taskId, prompt, mode, images);
+      await this.eventsHandler.runPrompt(projectDir, taskId, prompt, mode, images, userMessageId);
     } catch (error) {
       logger.error('Background run-prompt failed', { projectDir, taskId, requestId, error });
       this.eventsHandler.getEventManager().sendLog({
@@ -230,14 +239,15 @@ export class PromptApi extends BaseApi {
     model?: string,
     agentProfileId?: string,
     autonomyMode?: AutonomyMode,
+    userMessageId?: string,
   ): Promise<void> {
     if (taskId) {
-      const responses = await this.eventsHandler.runPrompt(projectDir, taskId, prompt, mode, images);
+      const responses = await this.eventsHandler.runPrompt(projectDir, taskId, prompt, mode, images, userMessageId);
       res.status(200).json(responses);
     } else {
       const taskParams = parseTaskParams(model, agentProfileId, autonomyMode);
       const result = await this.eventsHandler.ensureProjectAndCreateTask(projectDir, taskParams);
-      const responses = await this.eventsHandler.runPrompt(result.projectDir, result.taskId, prompt, mode, images);
+      const responses = await this.eventsHandler.runPrompt(result.projectDir, result.taskId, prompt, mode, images, userMessageId);
       res.setHeader('X-Task-Id', result.taskId);
       res.status(200).json(responses);
     }
@@ -253,6 +263,7 @@ export class PromptApi extends BaseApi {
     model?: string,
     agentProfileId?: string,
     autonomyMode?: AutonomyMode,
+    userMessageId?: string,
   ): Promise<void> {
     let resolvedTaskId = taskId;
 
@@ -350,7 +361,7 @@ export class PromptApi extends BaseApi {
 
     try {
       await this.eventsHandler.waitForTaskIdle(baseDir, resolvedTaskId);
-      await this.eventsHandler.runPrompt(baseDir, resolvedTaskId, prompt, mode, images);
+      await this.eventsHandler.runPrompt(baseDir, resolvedTaskId, prompt, mode, images, userMessageId);
 
       if (!closed) {
         try {

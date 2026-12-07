@@ -13,18 +13,21 @@ type Props = {
   answer?: string | null;
   baseDir?: string;
   taskId?: string;
-  allFiles?: string[];
+  allFiles?: string[] | ReadonlySet<string>;
   renderMarkdown: boolean;
 };
 
 export const ThinkingAnswerBlock = ({ thinking, answer, baseDir = '', allFiles = [], renderMarkdown, taskId }: Props) => {
   const { t } = useTranslation();
-  const parsedThinking = useParsedContent(baseDir, thinking, allFiles, renderMarkdown, true, undefined, taskId);
   const parsedAnswer = useParsedContent(baseDir, answer, allFiles, renderMarkdown, true, undefined, taskId);
   const hasAnswer = Boolean(answer && parsedAnswer);
 
   // Internal state for manual toggle control
   const [manualToggleState, setManualToggleState] = useState<boolean | null>(null);
+
+  // Track whether the thinking body has been expanded at least once, so it stays
+  // mounted (keeping the collapse transition smooth) after the first expansion
+  const [hasBeenExpanded, setHasBeenExpanded] = useState(!hasAnswer);
 
   // Determine expansion state:
   // - Start expanded (true) when there's no answer
@@ -32,21 +35,29 @@ export const ThinkingAnswerBlock = ({ thinking, answer, baseDir = '', allFiles =
   // - Manual toggle overrides auto-collapse
   const isThinkingExpanded = manualToggleState !== null ? manualToggleState : !hasAnswer;
 
+  // Defer Markdown parsing and mounting of the thinking body until it is first expanded
+  const shouldRenderThinking = isThinkingExpanded || hasBeenExpanded;
+  const parsedThinking = useParsedContent(baseDir, shouldRenderThinking ? thinking : undefined, allFiles, renderMarkdown, true, undefined, taskId);
+
   const handleToggleThinking = (e: MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
+    if (!isThinkingExpanded) {
+      setHasBeenExpanded(true);
+    }
     setManualToggleState(!isThinkingExpanded);
   };
 
-  if (!parsedThinking) {
+  if (!thinking) {
     return null;
   }
 
   return (
     <div className="flex flex-col w-full gap-1 pt-0">
       {/* Thinking section */}
-      {parsedThinking && (
+      {thinking && (
         <div className="border border-border-dark-light rounded-md overflow-hidden">
           <div
+            data-thinking-header
             className="flex items-center justify-between gap-2 px-3 py-1 bg-bg-secondary-light-strongest cursor-pointer hover:bg-bg-tertiary w-full"
             onClick={handleToggleThinking}
           >
@@ -64,7 +75,7 @@ export const ThinkingAnswerBlock = ({ thinking, answer, baseDir = '', allFiles =
 
           <div className={`grid transition-all duration-200 ease-in-out ${isThinkingExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
             <div className="overflow-hidden">
-              <div className={clsx('p-3 text-xs text-text-primary bg-bg-secondary', !renderMarkdown && 'whitespace-pre-wrap break-words')}>
+              <div data-thinking-body className={clsx('p-3 text-xs text-text-primary bg-bg-secondary', !renderMarkdown && 'whitespace-pre-wrap break-words')}>
                 {parsedThinking}
               </div>
             </div>
@@ -75,10 +86,11 @@ export const ThinkingAnswerBlock = ({ thinking, answer, baseDir = '', allFiles =
       {answer && parsedAnswer && (
         <div className="overflow-hidden relative">
           <div
+            data-message-answer
             className={clsx(
               'text-xs text-text-primary bg-bg-secondary',
               !renderMarkdown && 'whitespace-pre-wrap break-words',
-              parsedThinking ? 'p-3 pl-1 pb-2' : 'p-0',
+              thinking ? 'p-3 pl-1 pb-2' : 'p-0',
             )}
           >
             {parsedAnswer}

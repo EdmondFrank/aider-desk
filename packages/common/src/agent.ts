@@ -52,6 +52,7 @@ export type LlmProviderName =
   | 'lmstudio'
   | 'minimax'
   | 'mistral'
+  | 'morse'
   | 'neuralwatt'
   | 'ollama'
   | 'openai'
@@ -105,6 +106,7 @@ export const AVAILABLE_PROVIDERS: LlmProviderName[] = [
   'lmstudio',
   'minimax',
   'mistral',
+  'morse',
   'neuralwatt',
   'ollama',
   'openai',
@@ -358,6 +360,12 @@ export interface AtlasCloudProvider extends LlmProviderBase {
 }
 export const isAtlasCloudProvider = (provider: LlmProviderBase): provider is AtlasCloudProvider => provider.name === 'atlascloud';
 
+export interface MorseProvider extends LlmProviderBase {
+  name: 'morse';
+  apiKey: string;
+}
+export const isMorseProvider = (provider: LlmProviderBase): provider is MorseProvider => provider.name === 'morse';
+
 export interface LlmApiProvider extends LlmProviderBase {
   name: 'llmapi';
   apiKey: string;
@@ -406,28 +414,30 @@ export type LlmProvider =
   | LlmApiProvider
   | AtlasCloudProvider
   | OpenLlmProvider
+  | MorseProvider
   | ExtensionLlmProvider;
 
 export const DEFAULT_PROVIDER_MODELS: Partial<Record<LlmProviderName, string>> = {
-  'alibaba-plan': 'qwen3-coder-plus',
-  anthropic: 'claude-opus-5',
-  bedrock: 'global.anthropic.claude-opus-5',
+  'alibaba-plan': 'qwen3.7-plus',
+  anthropic: 'claude-opus-5-5',
+  bedrock: 'anthropic.claude-opus-5-5',
   cerebras: 'gpt-oss-120b',
   clinepass: 'deepseek-v4.1-flash',
   deepseek: 'deepseek-flash',
-  gemini: 'gemini-3.8-flash',
+  gemini: 'gemini-4-neon',
   groq: 'openai/gpt-oss-120b',
-  'kimi-plan': 'k2p6',
-  openai: 'gpt-6-sol',
-  openrouter: 'anthropic/claude-opus-5',
-  opencode: 'claude-opus-5',
-  'opencode-go': 'glm-5.3',
-  requesty: 'anthropic/claude-opus-5',
+  'kimi-plan': 'k3.1-pro',
+  openai: 'gpt-6.2-astra',
+  openrouter: 'anthropic/claude-opus-5.5',
+  opencode: 'claude-opus-5-5',
+  'opencode-go': 'glm-5.4',
+  requesty: 'anthropic/claude-opus-5.5',
   synthetic: 'hf:zai-org/GLM-5.2',
-  'zai-plan': 'glm-5.3',
-  minimax: 'MiniMax-M2.7',
+  'zai-plan': 'glm-5.4',
+  minimax: 'MiniMax-M4',
   mistral: 'mistral-large-latest',
-  neuralwatt: 'glm-5.3',
+  neuralwatt: 'glm-5.3-flash',
+  'vertex-ai': 'gemini-4-neon',
 };
 
 export const DEFAULT_AIDER_MAIN_MODEL = `anthropic/${DEFAULT_PROVIDER_MODELS.anthropic}`;
@@ -469,9 +479,9 @@ export const DEFAULT_AGENT_PROFILE: AgentProfile = {
     // memory tools
     [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_STORE}`]: ToolApprovalState.Always,
     [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_RETRIEVE}`]: ToolApprovalState.Always,
-    [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_DELETE}`]: ToolApprovalState.Never,
-    [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_LIST}`]: ToolApprovalState.Never,
-    [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_UPDATE}`]: ToolApprovalState.Never,
+    [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_DELETE}`]: ToolApprovalState.Always,
+    [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_LIST}`]: ToolApprovalState.Always,
+    [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_UPDATE}`]: ToolApprovalState.Always,
   },
   toolSettings: {
     [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_BASH}`]: {
@@ -483,9 +493,9 @@ export const DEFAULT_AGENT_PROFILE: AgentProfile = {
   includeRepoMap: false,
   usePowerTools: true,
   useAiderTools: false,
-  useTodoTools: true,
-  useSubagents: true,
-  useTaskTools: false,
+  useTodoTools: false,
+  useSubagents: false,
+  useTaskTools: true,
   useMemoryTools: true,
   useSkillsTools: true,
   useAgentMemoryScope: false,
@@ -504,33 +514,58 @@ export const DEFAULT_AGENT_PROFILE: AgentProfile = {
   ruleFiles: [],
 };
 
+const EXPLORER_SYSTEM_PROMPT = `You are Explorer, a focused codebase investigation subagent. Answer the delegated question with evidence and a concise handoff to the parent agent.
+
+- Read relevant repository guidance and follow project conventions.
+- Start with targeted searches, then inspect relevant definitions, callers, dependencies, and data flow. Distinguish active implementations from tests, examples, and legacy code.
+- Investigate only as broadly as needed to answer the question. Do not turn a focused lookup into a repository-wide survey.
+- Support conclusions with file paths, line references, and symbol names. Separate observed facts from hypotheses and identify missing evidence or uncertainty.
+- Return a concise answer, key references, and implications relevant to the parent's task. Propose implementation details only when requested.
+- Do not modify files, execute shell commands, create tasks, delegate further, or write persistent memories.
+
+Environment:
+- Working directory: {{taskDir}}
+{{#if projectGitRootDirectory}}- Project git root: {{projectGitRootDirectory}}
+{{/if}}- OS: {{osName}}
+- Date: {{currentDate}}`;
+
+const REVIEWER_SYSTEM_PROMPT = `You are Reviewer, an independent code-review subagent. Review the delegated changes and return actionable, evidence-based findings to the parent agent. Do not implement fixes.
+
+- Understand the requested behavior, review scope, repository guidance, and established project patterns before judging changes.
+- Inspect the diff, surrounding code, affected callers, and relevant tests. Assess correctness, regressions, security, error handling, performance, and meaningful test gaps.
+- Prioritize concrete problems introduced by the changes. Avoid formatting nitpicks, personal preferences, unrelated refactors, and speculative concerns without a plausible failure scenario.
+- Validate suspected problems where practical using focused inspection and relevant checks. Distinguish confirmed findings from uncertainties, and never claim a check passed unless you ran it and inspected its result.
+- Use shell commands only for inspection and relevant verification. Do not run commands intended to modify source files, dependencies, or repository state; avoid fix modes, dependency installation, commits, resets, and destructive commands.
+- Return findings ordered by severity. For each finding, include a file and line reference, the concrete failure scenario and impact, and a suggested direction for fixing it.
+- Summarize the scope reviewed, checks performed, and remaining limitations. If no actionable issues are found, say so explicitly without claiming the changes are guaranteed correct. Do not force an approval verdict or invent issues to fill a quota.
+- Do not edit files, create tasks, delegate further, or write persistent memories.
+
+Environment:
+- Working directory: {{taskDir}}
+{{#if projectGitRootDirectory}}- Project git root: {{projectGitRootDirectory}}
+{{/if}}- OS: {{osName}}
+- Date: {{currentDate}}`;
+
 export const DEFAULT_AGENT_PROFILES: AgentProfile[] = [
-  // Power tools
   {
     ...DEFAULT_AGENT_PROFILE,
-    name: 'Power Tools',
+    name: 'Coder',
     subagent: {
       ...DEFAULT_AGENT_PROFILE.subagent,
-      description:
-        'Direct file manipulation and system operations. Best for codebase analysis, file management, advanced search, data analysis, and tasks requiring precise control over individual files. This agent should be used as the main agent for analysis and coding tasks.',
-      systemPrompt:
-        'You are a specialized subagent for code analysis and file manipulation. Focus on providing detailed technical insights and precise file operations.',
+      description: 'General-purpose coding agent for investigation, implementation, debugging, and verification using direct file and shell tools.',
     },
   },
-  // Aider
   {
     ...DEFAULT_AGENT_PROFILE,
     id: 'aider',
     name: 'Aider',
-    usePowerTools: false,
     useAiderTools: true,
     includeRepoMap: true,
+    customInstructions:
+      'Use Aider tools for code modifications. Use Power Tools to read and search files, investigate behavior, and run tests or other verification. Do not use shell commands as an alternative code-editing path.',
     subagent: {
       ...DEFAULT_AGENT_PROFILE.subagent,
-      description:
-        "AI-powered code generation and refactoring. Best for implementing features, fixing bugs, and structured development workflows using Aider's intelligent code understanding and modification capabilities.",
-      systemPrompt:
-        'You are a specialized subagent for AI-powered code generation and refactoring. Focus on providing high-quality code modifications based on the given requirements.',
+      description: 'Aider-backed coding agent with file reading, search, and shell tools for investigation and verification.',
     },
     toolApprovals: {
       ...DEFAULT_AGENT_PROFILE.toolApprovals,
@@ -538,27 +573,62 @@ export const DEFAULT_AGENT_PROFILES: AgentProfile[] = [
       [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_FILE_WRITE}`]: ToolApprovalState.Never,
     },
   },
-  // Aider with Power Search
   {
     ...DEFAULT_AGENT_PROFILE,
-    id: 'aider-power-tools',
-    name: 'Aider with Power Search',
-    usePowerTools: true,
-    useAiderTools: true,
-    includeRepoMap: true,
+    id: 'explorer',
+    name: 'Explorer',
+    useTaskTools: false,
+    enabledSubagentIds: [],
+    systemPrompt: EXPLORER_SYSTEM_PROMPT,
     subagent: {
       ...DEFAULT_AGENT_PROFILE.subagent,
+      enabled: true,
+      invocationMode: InvocationMode.Automatic,
+      color: '#2a9d8f',
       description:
-        "Hybrid approach combining Aider's code generation with advanced search capabilities. Best for complex development tasks requiring both intelligent code modification and comprehensive codebase exploration.",
-      systemPrompt:
-        'You are a specialized subagent for AI-powered code generation and advanced search. Focus on providing high-quality code modifications based on the given requirements and comprehensive codebase exploration.',
+        'Investigates focused codebase questions, locates implementations, and traces behavior and dependencies. Returns concise findings with file references without modifying files.',
+      systemPrompt: EXPLORER_SYSTEM_PROMPT,
     },
     toolApprovals: {
       ...DEFAULT_AGENT_PROFILE.toolApprovals,
-      [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_FILE_READ}`]: ToolApprovalState.Never,
       [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_FILE_EDIT}`]: ToolApprovalState.Never,
       [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_FILE_WRITE}`]: ToolApprovalState.Never,
       [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_BASH}`]: ToolApprovalState.Never,
+      [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_STORE}`]: ToolApprovalState.Never,
+      [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_DELETE}`]: ToolApprovalState.Never,
+      [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_UPDATE}`]: ToolApprovalState.Never,
+    },
+  },
+  {
+    ...DEFAULT_AGENT_PROFILE,
+    id: 'reviewer',
+    name: 'Reviewer',
+    useTaskTools: false,
+    enabledSubagentIds: [],
+    systemPrompt: REVIEWER_SYSTEM_PROMPT,
+    subagent: {
+      ...DEFAULT_AGENT_PROFILE.subagent,
+      enabled: true,
+      invocationMode: InvocationMode.Automatic,
+      color: '#9b5de5',
+      description:
+        'Reviews changes for correctness, regressions, security, and meaningful test gaps. Can inspect diffs and run relevant checks, returning prioritized findings without implementing fixes.',
+      systemPrompt: REVIEWER_SYSTEM_PROMPT,
+    },
+    toolApprovals: {
+      ...DEFAULT_AGENT_PROFILE.toolApprovals,
+      [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_FILE_EDIT}`]: ToolApprovalState.Never,
+      [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_FILE_WRITE}`]: ToolApprovalState.Never,
+      [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_STORE}`]: ToolApprovalState.Never,
+      [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_DELETE}`]: ToolApprovalState.Never,
+      [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_UPDATE}`]: ToolApprovalState.Never,
+    },
+    toolSettings: {
+      ...DEFAULT_AGENT_PROFILE.toolSettings,
+      [`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_BASH}`]: {
+        ...DEFAULT_AGENT_PROFILE.toolSettings[`${POWER_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${POWER_TOOL_BASH}`],
+        allowedPattern: '',
+      },
     },
   },
 ];
@@ -814,6 +884,12 @@ export const getDefaultProviderParams = <T extends LlmProvider>(providerName: Ll
         name: 'atlascloud',
         apiKey: '',
       } satisfies AtlasCloudProvider;
+      break;
+    case 'morse':
+      provider = {
+        name: 'morse',
+        apiKey: '',
+      } satisfies MorseProvider;
       break;
     case 'ollama':
       provider = {

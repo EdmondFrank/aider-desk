@@ -154,7 +154,6 @@ const TaskSidebarComponent = (
       }
       const contentEl = contentRef?.current;
       if (contentEl) {
-        // eslint-disable-next-line react-compiler/react-compiler
         contentEl.style.transition = 'none';
       }
 
@@ -990,6 +989,7 @@ const TaskSidebarComponent = (
                           }}
                         >
                           <TaskSectionHeader
+                            showBorder={virtualRow.index !== 0}
                             title={
                               item.title === 'today'
                                 ? t('taskSidebar.today')

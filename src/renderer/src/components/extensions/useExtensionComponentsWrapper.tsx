@@ -4,13 +4,7 @@ import { ExtensionComponentRenderer } from './ExtensionComponentRenderer';
 
 import { useExtensionApi } from '@/contexts/ExtensionApiContext';
 import { useExtensions } from '@/contexts/ExtensionsContext';
-import {
-  handleExtensionUIRefreshEvent,
-  isExtensionUIDataLoaded,
-  loadExtensionComponentData,
-  loadExtensionUIComponents,
-  useExtensionComponents,
-} from '@/stores/extensionUIStore';
+import { isExtensionUIDataLoaded, loadExtensionComponentData, loadExtensionUIComponents, useExtensionComponents } from '@/stores/extensionUIStore';
 import { useReactIcons } from '@/utils/extension-icons';
 import { loadAllLibraries } from '@/utils/extension-library-loader';
 
@@ -121,47 +115,42 @@ export const useExtensionComponentsWrapper = ({
         return;
       }
 
-      if (data.reloadComponents) {
-        handleExtensionUIRefreshEvent(api, data, currentProjectDir, currentTaskId);
-        void loadExtensionUIComponents(api, placement, currentProjectDir);
-      } else {
-        if (data.taskId !== undefined && data.taskId !== currentTaskId) {
-          return;
-        }
+      if (data.reloadComponents || (data.taskId !== undefined && data.taskId !== currentTaskId)) {
+        return;
+      }
 
-        if (!components) {
-          return;
-        }
+      if (!components) {
+        return;
+      }
 
-        const affectedComponents = components.filter((c) => {
-          if (data.extensionId !== undefined && data.extensionId !== c.extensionId) {
-            return false;
-          }
-          if (data.componentId !== undefined && data.componentId !== c.componentId) {
-            return false;
-          }
-          return c.loadData;
+      const affectedComponents = components.filter((c) => {
+        if (data.extensionId !== undefined && data.extensionId !== c.extensionId) {
+          return false;
+        }
+        if (data.componentId !== undefined && data.componentId !== c.componentId) {
+          return false;
+        }
+        return c.loadData;
+      });
+
+      if (affectedComponents.length > 0) {
+        affectedComponents.forEach((comp) => {
+          const componentKey = `${comp.extensionId}:${comp.componentId}:${currentProjectDir}:${currentTaskId}`;
+          // Remove from tracking so it can be loaded again
+          loadedComponentsRef.current.delete(componentKey);
+
+          void loadExtensionComponentData(
+            api,
+            comp.extensionId,
+            comp.componentId,
+            currentProjectDir,
+            currentTaskId,
+            true, // forceRefresh
+          );
         });
-
-        if (affectedComponents.length > 0) {
-          affectedComponents.forEach((comp) => {
-            const componentKey = `${comp.extensionId}:${comp.componentId}:${currentProjectDir}:${currentTaskId}`;
-            // Remove from tracking so it can be loaded again
-            loadedComponentsRef.current.delete(componentKey);
-
-            void loadExtensionComponentData(
-              api,
-              comp.extensionId,
-              comp.componentId,
-              currentProjectDir,
-              currentTaskId,
-              true, // forceRefresh
-            );
-          });
-        }
       }
     });
-  }, [api, currentProjectDir, currentTaskId, components, placement]);
+  }, [api, currentProjectDir, currentTaskId, components]);
 
   const componentLibraries = useMemo(() => ({ ...componentProps.libraries, ...libraries }), [componentProps.libraries, libraries]);
 

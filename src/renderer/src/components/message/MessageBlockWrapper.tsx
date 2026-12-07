@@ -1,7 +1,9 @@
+import './messageStyles.css';
 import { memo, useMemo, type ReactNode } from 'react';
-import { GroupMessage, isGroupMessage, isAssistantGroupMessage, isUserMessage, Message } from '@common/types';
+import { GroupMessage, isGroupMessage, isAssistantGroupMessage, isUserMessage, isZenGroupMessage, MessageStyle, Message } from '@common/types';
 
 import { MessageBlock } from './MessageBlock';
+import { ZenMessageBlock } from './ZenMessageBlock';
 import { GroupMessageBlock } from './GroupMessageBlock';
 import { AssistantMessageBlock } from './AssistantMessageBlock';
 import { areMessagesEqual } from './utils';
@@ -9,6 +11,7 @@ import { areMessagesEqual } from './utils';
 import { ExtensionComponentWrapper } from '@/components/extensions/ExtensionComponentWrapper';
 import { useExtensionMessageComponent } from '@/components/extensions/useExtensionMessageComponent';
 import { includeMessageProperty } from '@/components/message/utils';
+import { useSettingsStore } from '@/stores/settingsStore';
 
 type Props = {
   baseDir: string;
@@ -19,6 +22,7 @@ type Props = {
   compact?: boolean;
   hideMessageBar?: boolean;
   inProgress?: boolean;
+  isLast?: boolean;
   removeMessage?: (message: Message) => void;
   removeGroup?: (group: GroupMessage) => void;
   redoUserPrompt?: (messageId: string) => void;
@@ -37,6 +41,7 @@ const MessageBlockWrapperInner = ({
   compact = false,
   hideMessageBar = false,
   inProgress = false,
+  isLast = false,
   removeMessage,
   removeGroup,
   redoUserPrompt,
@@ -45,6 +50,7 @@ const MessageBlockWrapperInner = ({
   onForkFromMessage,
   onRemoveUpToMessage,
 }: Props) => {
+  const messageStyle = useSettingsStore((state) => state.settings?.messageStyle ?? MessageStyle.Full);
   const additionalProps = useMemo(
     () => ({
       message: includeMessageProperty(message) ? message : null,
@@ -61,6 +67,23 @@ const MessageBlockWrapperInner = ({
   let messageBlock: ReactNode;
   if (hasMatch) {
     messageBlock = renderMatchingComponent();
+  } else if (isZenGroupMessage(message)) {
+    messageBlock = (
+      <ZenMessageBlock
+        baseDir={baseDir}
+        taskId={taskId}
+        message={message}
+        allFiles={allFiles}
+        renderMarkdown={renderMarkdown}
+        inProgress={inProgress}
+        isLast={isLast}
+        removeMessage={removeMessage}
+        removeGroup={removeGroup}
+        onInterrupt={onInterrupt}
+        onForkFromMessage={onForkFromMessage}
+        onRemoveUpToMessage={onRemoveUpToMessage}
+      />
+    );
   } else if (isGroupMessage(message)) {
     messageBlock = (
       <GroupMessageBlock
@@ -101,6 +124,8 @@ const MessageBlockWrapperInner = ({
         renderMarkdown={renderMarkdown}
         compact={compact}
         hideMessageBar={hideMessageBar}
+        inProgress={inProgress}
+        isLast={isLast}
         remove={inProgress ? undefined : removeMessage ? () => removeMessage(message) : undefined}
         redo={!inProgress && isUserMessage(message) && redoUserPrompt ? () => redoUserPrompt(message.id) : undefined}
         edit={
@@ -116,7 +141,7 @@ const MessageBlockWrapperInner = ({
   }
 
   return (
-    <div>
+    <div data-message-style={messageStyle}>
       <ExtensionComponentWrapper placement="task-message-above" additionalProps={additionalProps} projectDir={baseDir} taskId={taskId} />
       {messageBlock}
       <ExtensionComponentWrapper placement="task-message-below" additionalProps={additionalProps} projectDir={baseDir} taskId={taskId} />
@@ -134,7 +159,8 @@ const arePropsEqual = (prevProps: Props, nextProps: Props): boolean => {
     prevProps.renderMarkdown !== nextProps.renderMarkdown ||
     prevProps.compact !== nextProps.compact ||
     prevProps.hideMessageBar !== nextProps.hideMessageBar ||
-    prevProps.inProgress !== nextProps.inProgress
+    prevProps.inProgress !== nextProps.inProgress ||
+    prevProps.isLast !== nextProps.isLast
   ) {
     return false;
   }

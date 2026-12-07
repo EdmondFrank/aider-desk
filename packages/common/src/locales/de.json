@@ -31,6 +31,7 @@
   },
   "languages": {
     "en": "English",
+    "es": "Español",
     "zh": "中文",
     "ru": "Русский",
     "ko": "한국어"
@@ -49,6 +50,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "Nachrichtenansicht: Vollständig",
+    "messageViewModeCompact": "Nachrichtenansicht: Kompakt",
+    "messageViewModeZen": "Nachrichtenansicht: Zen",
+    "messageStyleFull": "Nachrichtenstil: Vollständig",
+    "messageStyleClean": "Nachrichtenstil: Schlicht",
+    "cycleMessageViewMode": "Nachrichtenansicht durchschalten",
+    "toggleMessageStyle": "Nachrichtenstil umschalten",
     "openModelSelector": "Modellauswahl öffnen",
     "changeAgentProfile": "Agent-Profil ändern",
     "setAutonomyMode": "Autonomiemodus wechseln",
@@ -150,8 +158,19 @@
     "nextResult": "Nächstes Ergebnis (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "Öffne dein erstes Projekt",
+      "description": "Wähle einen Ordner mit dem Code aus, an dem du arbeiten möchtest. Du kannst auch später ein Projekt öffnen.",
+      "ready": "Projekt bereit: {{path}}",
+      "openFailed": "Das Projekt konnte nicht geöffnet werden."
+    },
+    "modelReminder": {
+      "title": "Füge ein Modell hinzu, um loszulegen",
+      "dismiss": "Modellhinweis ausblenden"
+    },
     "title": "Willkommen bei AiderDesk",
-    "description": "Transparente, steuerbare KI-Orchestrierung für professionelle Softwareentwickler. Mehr als eine GUI für Aider — eine vollständige Orchestrierungsschicht, die Ihnen hilft:",
+    "subtitle": "Transparente, steuerbare KI-Orchestrierung für professionelle Softwareentwickler.",
+    "description": "Mehr als eine GUI für Aider — eine vollständige Orchestrierungsschicht, die Ihnen hilft:",
     "skipForNow": "Vorübergehen überspringen",
     "finish": "Einrichtung abschließen",
     "features": {
@@ -163,6 +182,7 @@
     },
     "getStarted": "Lassen Sie uns beginnen, indem Sie Ihr KI-Modell verbinden.",
     "steps": {
+      "openProject": "Projekt",
       "welcome": "Willkommen",
       "connectModel": "KI-Modell verbinden",
       "language": "Sprache",
@@ -171,9 +191,11 @@
       "providers": "Anbieter",
       "finish": "Fertigstellen",
       "choosePath": "Pfad wählen",
-      "configure": "Konfigurieren"
+      "configure": "Konfigurieren",
+      "extensions": "Erweiterungen"
     },
     "choice": {
+      "advanced": "Erweitert: Startmodus wählen",
       "title": "Wie möchten Sie AiderDesk verwenden?",
       "description": "Dies passt Ihre Einrichtung an und legt Ihren Standardmodus fest. Sie können dies jederzeit in Einstellungen → Allgemein ändern.",
       "recommended": "Empfohlen",
@@ -222,7 +244,7 @@
       "title": "Modell-Anbieter",
       "description": "Konfigurieren Sie Ihre LLM-Anbieter für die Verwendung mit sowohl Aider- als auch Agenten-Modi. Sie können API-Schlüssel und zusätzliche Einstellungen für verschiedene Anbieter einrichten.",
       "configureLater": "Sie können diese später in den Einstellungen konfigurieren, wenn Sie möchten.",
-      "connectTitle": "Verbinden Sie Ihr KI-Modell",
+      "connectTitle": "Verbinden Sie Ihren Modellanbieter",
       "connectDescription": "AiderDesk unterstützt mehrere KI-Anbieter einschließlich OpenAI, Anthropic, Google Gemini und mehr. Ihre API-Schlüssel werden sicher auf Ihrem lokalen Rechner gespeichert und niemals geteilt.",
       "advancedUsersNote": "Fortgeschrittene Benutzer: Sie können Anbieter auch über Umgebungsvariablen im Aider-Konfigurationsabschnitt des nächsten Schritts konfigurieren.",
       "advancedSettings": "Erweiterte Einstellungen",
@@ -242,22 +264,26 @@
       "sortDescription": "Anbieter nach Preis oder Durchsatz sortieren.",
       "requireParameters": "Parameter erforderlich",
       "requireParametersDescription": "Nur Anbieter verwenden, die alle Parameter in Ihrer Anfrage unterstützen.",
-      "setupLater": "Sie können die Anbieter und Modelle auch später in der Modellbibliothek konfigurieren."
+      "setupLater": "Sie können die Anbieter und Modelle auch später in der Modellbibliothek konfigurieren.",
+      "showAll": "Alle anzeigen",
+      "extensionInstalled": "Erweiterung {{name}} installiert. Deren Anbieter ist jetzt unten verfügbar.",
+      "extensionInstallFailed": "Installation der Erweiterung {{name}} ist fehlgeschlagen",
+      "extensionChip": "Erweiterung",
+      "installingExtension": "Erweiterung wird installiert..."
     },
     "agent": {
       "title": "Lernen Sie Ihren KI-Agenten kennen",
       "description": "Entdecken Sie die Kraft autonomer KI-Unterstützung mit dem Agent-Modus von AiderDesk. Ihr KI-Agent kann selbstständig arbeiten, um komplexe Aufgaben zu erledigen.",
       "capabilities": "Fähigkeiten des Agenten:",
-      "autonomousPlanning": "Autonome Aufgabenplanung:",
-      "autonomousPlanningDesc": "Zerlegt komplexe Anfragen in überschaubare Schritte und führt sie systematisch aus.",
-      "toolUse": "Werkzeugnutzung:",
-      "toolUseDesc": "Nutzt verschiedene Werkzeuge für Dateivorgänge, Websuchen und Codeanalyse.",
-      "extensible": "Erweiterbar über MCP:",
-      "extensibleDesc": "Verbinden Sie sich mit Model Context Protocol-Servern für erweiterte Fähigkeiten.",
       "configureAgent": "Agent konfigurieren",
       "finishLater": "Einrichtung abschließen (Agent später konfigurieren)",
       "configureTitle": "Konfigurieren Sie Ihren Agenten (optional)",
-      "configureDescription": "Passen Sie Ihr Standard-Agent-Profil an Ihren Workflow an. Sie können Einstellungen wie Werkzeugberechtigungen, Kontextpräferenzen und Verhaltensregeln anpassen."
+      "mainModelTitle": "Haupt-Agent-Modell",
+      "configureDescription": "Wählen Sie das Standard-Agent-Modell, konfigurieren Sie KI-Helfer im Hintergrund (Aufgabenstatus, Aufgabennamensgenerierung, Commit-Nachrichten) und die Kontextkompaktierung. Alles kann später in Einstellungen → Agenten angepasst werden."
+    },
+    "extensions": {
+      "title": "Erweiterungen",
+      "description": "AiderDesk wurde entwickelt, um erweitert zu werden. Stöbere in einer umfangreichen Bibliothek fertiger Erweiterungen und installiere, was zu deinem Workflow passt."
     },
     "complete": {
       "title": "Einrichtung abgeschlossen!",
@@ -280,6 +306,11 @@
       "tasks": {
         "title": "Einstellungen → Aufgaben",
         "description": "Aufgabenverhalten, Automatisierung und intelligente Status"
+      },
+      "telemetry": {
+        "enabledLabel": "Hilf mit, AiderDesk mit anonymen Nutzungsdaten zu verbessern",
+        "description": "Teilt anonyme Produktnutzungsdaten, z. B. welche Modi du verwendest. Dein Code, Prompts und persönliche Daten werden nie erfasst. Standardmäßig deaktiviert — jederzeit änderbar unter Einstellungen → Über.",
+        "funnelNote": "Um das Setup-Erlebnis weiter zu verbessern, werden anonyme Onboarding-Daten (welche Schritte du abschließt) unabhängig von dieser Auswahl erfasst."
       }
     },
     "errors": {
@@ -288,8 +319,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "Modell auswählen",
+    "runAgent": "Agenten starten",
     "welcome": "Willkommen bei",
-    "description": "Öffnen Sie zunächst ein Projektverzeichnis. Dadurch kann Aider mit Ihrem Code arbeiten."
+    "description": "Öffne einen Projektordner, um mit deinem Code zu arbeiten."
   },
   "home": {
     "title": "Startseite",
@@ -486,6 +519,10 @@
     "getApiKeyLink": "Mistral-API-Schlüssel abrufen",
     "apiKey": "API-Schlüssel"
   },
+  "morse": {
+    "getApiKeyLink": "Morse-API-Schlüssel abrufen",
+    "apiKey": "API-Schlüssel"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Kimi Coding Plan API-Schlüssel abrufen",
     "apiKey": "API-Schlüssel"
@@ -616,8 +653,10 @@
     "lmstudio": "LM Studio",
     "litellm": "LiteLLM",
     "llmapi": "LLM API",
+    "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",
@@ -773,6 +812,7 @@
       "closeTask": "Aufgabe schließen",
       "browseFolder": "Ordner durchsuchen",
       "commandPalette": "Befehlspalette",
+      "commandPaletteFiles": "Befehlspalette (Dateien)",
       "enterHotkey": "Tastenkürzel eingeben...",
       "resetToDefaults": "Auf Standard zurücksetzen",
       "hotkeyFormat": "Tastenkürzel-Format:",
@@ -816,8 +856,12 @@
     },
     "startup": {
       "title": "Start",
+      "taskMode": "Beim Start",
+      "recovery": "Wiederherstellung",
       "emptyTask": "Mit leerer Aufgabe starten",
-      "lastTask": "Letzte Aufgabe laden"
+      "lastTask": "Letzte Aufgabe laden",
+      "resumeAgentAfterRestart": "Unterbrochenen Agenten nach Neustart fortsetzen",
+      "resumeAgentAfterRestartTooltip": "Wenn aktiviert, wird ein Agentenlauf, der durch Schließen oder Absturz der App unterbrochen wurde, beim nächsten Öffnen des Projekts automatisch fortgesetzt. Wiedergabesichere Tools können erneut ausgeführt werden; Tools mit Seiteneffekten werden nicht wiederholt. Bei Deaktivierung bleiben unterbrochene Läufe unverändert."
     },
     "tasks": {
       "title": "Aufgaben",
@@ -834,11 +878,12 @@
       "defaultProjectModeTooltip": "Wird als Anfangsmodus für die erste Aufgabe eines Projekts verwendet (wenn es keine vorherigen Aufgaben zum Erben gibt). Wird automatisch während des Onboardings festgelegt.",
       "contextManagement": "Kontextverwaltung",
       "contextCompactingThreshold": "Schwellenwert für automatisches Komprimieren",
-      "contextCompactingThresholdTooltip": "Wenn die Token-Nutzung diesen Schwellenwert überschreitet, wird die Konversation automatisch gemäß dem ausgewählten Komprimierungstyp verwaltet. Auf 0 setzen, um zu deaktivieren.",
+      "contextCompactingThresholdTooltip": "Prozentsatz des Kontextfensters des Modells, bei dessen Überschreiten die Konversation automatisch gemäß dem ausgewählten Komprimierungstyp verwaltet wird. Auf 0 setzen, um die automatische Komprimierung vollständig zu deaktivieren.",
       "contextCompactingThresholdOff": "Aus",
       "contextCompactingThresholdTokens": "Max. Token",
-      "contextCompactingThresholdTokensTooltip": "Maximaler Token-Anzahl-Schwellenwert. Die Komprimierung wird ausgelöst, wenn der niedrigere der prozentualen und der Token-Schwellenwerte überschritten wird.",
-      "contextCompactingThresholdLowerNote": "Für die Komprimierung wird der niedrigere Wert aus dem prozentualen und dem Token-Schwellenwert verwendet.",
+      "contextCompactingThresholdTokensTooltip": "Absolutes Token-Limit. Die Komprimierung wird ausgelöst, wenn die Nutzung den niedrigeren Wert aus diesem Limit und dem prozentualen Schwellenwert überschreitet. Leer lassen, um kein absolutes Token-Limit zu verwenden. Unter 150k Token zu bleiben hält das Modell in der 'Smart Zone' für maximale Denkleistung.",
+      "contextCompactingThresholdTokensNotSet": "Nicht festgelegt",
+      "contextCompactingThresholdLowerNote": "Die automatische Komprimierung wird ausgelöst, wenn die Token-Nutzung den niedrigeren der beiden Schwellenwerte überschreitet. Setzen Sie den Prozentsatz auf 0, um die automatische Komprimierung zu deaktivieren; lassen Sie Max. Token leer, um kein absolutes Token-Limit zu verwenden.",
       "contextCompactionType": "Komprimierungstyp",
       "contextCompactionTypeCompact": "Kompakt",
       "contextCompactionTypeCompactTooltip": "Fasst die Konversation innerhalb der Aufgabe mithilfe eines LLM zusammen.",
@@ -950,7 +995,7 @@
       "autoCompactThresholdPercentage": "Schwellenwert für automatisches Komprimieren %",
       "autoCompactThresholdPercentageTooltip": "Überschreibt den globalen prozentualen Schwellenwert für automatisches Komprimieren für dieses Profil. Wenn die Token-Nutzung diesen Prozentsatz der Modellkapazität überschreitet, wird die Komprimierung ausgelöst.",
       "autoCompactThresholdTokens": "Max. Token für automatisches Komprimieren",
-      "autoCompactThresholdTokensTooltip": "Überschreibt den globalen Token-Schwellenwert für automatisches Komprimieren für dieses Profil. Die Komprimierung wird ausgelöst, wenn der niedrigere der prozentualen und der Token-Schwellenwerte überschritten wird.",
+      "autoCompactThresholdTokensTooltip": "Überschreibt den globalen Token-Schwellenwert für automatisches Komprimieren für dieses Profil. Die Komprimierung wird ausgelöst, wenn der niedrigere der prozentualen und der Token-Schwellenwerte überschritten wird. Auf 0 setzen, um kein absolutes Token-Limit zu verwenden.",
       "autoCompactionType": "Komprimierungstyp",
       "autoCompactionTypeTooltip": "Überschreibt den globalen Komprimierungstyp für dieses Profil. Wählen Sie, wie der Konversationskontext verwaltet werden soll, wenn der Token-Schwellenwert überschritten wird.",
       "selectOrCreateProfile": "Agent-Profil auswählen oder neues erstellen",
@@ -964,8 +1009,9 @@
       "envVarPlaceholder": "{{envVar}}",
       "envVarFoundPlaceholder": "Gefunden in: {{source}}",
       "createNewProfile": "Neu erstellen",
+      "builtinTools": "Integriert",
       "genericTools": "Werkzeuge",
-      "extensionTools": "Erweiterungswerkzeuge",
+      "extensionTools": "Erweiterungen",
       "noGenericToolsConfigured": "Keine Werkzeuge konfiguriert.",
       "todoTools": "Todo-Werkzeuge",
       "includeTodoToolsTooltip": "Erlaubt dem Agenten, eine Liste von Aufgabeneinträgen zu verwalten, einschließlich Festlegen, Abrufen, Aktualisieren und Löschen.",
@@ -1051,7 +1097,10 @@
     },
     "common": {
       "showSecrets": "Geheimnisse anzeigen",
-      "learnMore": "Mehr erfahren"
+      "learnMore": "Mehr erfahren",
+      "scopeGlobal": "Global",
+      "previousContext": "Vorheriger Kontext",
+      "nextContext": "Nächster Kontext"
     },
     "notificationsEnabled": "Benachrichtigungen aktiviert",
     "zoom": "Zoomstufe",
@@ -1198,6 +1247,10 @@
       "viewMode": "Nachrichtenansichtsmodus",
       "viewModeFull": "Vollständig",
       "viewModeCompact": "Kompakt",
+      "viewModeZen": "Zen",
+      "style": "Nachrichtenstil",
+      "styleFull": "Vollständig",
+      "styleClean": "Schlicht",
       "fullMessageRendering": "Vollständiges Nachrichten-Rendering verwenden (veraltet)",
       "fullMessageRenderingTooltip": "Rendert alle Nachrichten im DOM ohne Virtualisierung. Kann die Leistung bei großen Konversationsverläufen beeinträchtigen.",
       "messageMap": "Nachrichtenkarte anzeigen"
@@ -1274,6 +1327,23 @@
     "cancelEdit": "Abbrechen",
     "group": "Gruppe",
     "scrollToBottom": "Nach unten scrollen",
+    "zenActivity": "Aktivität",
+    "zenActivityRunning": "Wird ausgeführt…",
+    "zenActivitySteps_one": "{{count}} Schritt",
+    "zenActivitySteps_other": "{{count}} Schritte",
+    "zenActivityEdited_one": "{{count}} Datei bearbeitet",
+    "zenActivityEdited_other": "{{count}} Dateien bearbeitet",
+    "zenActivityThinking": "Denkt nach",
+    "zenRunningThinking": "Denkt nach...",
+    "zenRunningReading": "Lese {{target}}...",
+    "zenRunningEditing": "Bearbeite {{target}}...",
+    "zenRunningWriting": "Schreibe {{target}}...",
+    "zenRunningRunning": "Führe {{target}} aus...",
+    "zenRunningCommand": "Führe Befehl aus, um {{target}}...",
+    "zenRunningSearching": "Suche {{target}}...",
+    "zenRunningFinding": "Finde {{target}}...",
+    "zenRunningFetching": "Rufe {{target}} ab...",
+    "zenRunningTool": "{{target}}...",
     "previousUserMessage": "Vorherige Benutzernachricht",
     "nextUserMessage": "Nächste Benutzernachricht",
     "map": {
@@ -1362,7 +1432,8 @@
   "addFileDialog": {
     "title": "Kontextdateien hinzufügen",
     "browse": "Dateien durchsuchen",
-    "readOnly": "Nur-Lesen"
+    "readOnly": "Nur-Lesen",
+    "dropFilesNotSupportedInBrowser": "Das Ablegen lokaler Dateien wird im Browser-Modus nicht unterstützt. Füge Dateien hinzu, indem du ihren Pfad eingibst."
   },
   "fileFinder": {
     "addPathTooltip": "Pfad hinzufügen",
@@ -1409,6 +1480,7 @@
     "title": "Editor"
   },
   "contextFiles": {
+    "dropFilesNotSupportedInBrowser": "Das Ablegen lokaler Dateien wird im Browser-Modus nicht unterstützt. Füge Dateien hinzu, indem du ihren Pfad eingibst.",
     "renamedFrom": "Umbenannt von {{path}}",
     "workspaceTitle": "Arbeitsbereich",
     "title": "Kontextdateien",
@@ -1589,7 +1661,26 @@
     "approval": {
       "never": "Nie",
       "always": "Immer",
-      "ask": "Fragen"
+      "ask": "Fragen",
+      "label": "Genehmigungsmodus",
+      "description": "Steuert, wie Werkzeugaufrufe vor der Ausführung genehmigt werden. Wird nur verwendet, wenn die Aufgabe im manuellen Autonomie-Modus läuft.",
+      "descriptions": {
+        "always": "Wird automatisch ohne Bestätigung ausgeführt.",
+        "never": "Blockiert die Verwendung des Tools.",
+        "ask": "Fragt bei jeder Verwendung des Tools um Bestätigung."
+      }
+    },
+    "recovery": {
+      "forget": "Unvollständige verwerfen",
+      "safe": "Sicher wiederholen",
+      "notify": "Unterbrochene benachrichtigen",
+      "label": "Wiederherstellungsmodus",
+      "description": "Steuert, wie nicht abgeschlossene Tool-Aufrufe behandelt werden, wenn eine Aufgabe nach einer unerwarteten Unterbrechung fortgesetzt wird, z. B. nach einem Absturz der App.",
+      "descriptions": {
+        "forget": "Nicht abgeschlossene Aufrufe verwerfen, wenn die Aufgabe fortgesetzt wird.",
+        "safe": "Nicht abgeschlossene Aufrufe beim Fortsetzen erneut ausführen. Das Tool muss Wiederholungen tolerieren.",
+        "notify": "Ein unbekanntes Ergebnis melden, damit das Modell vor dem erneuten Versuch den Zustand prüft."
+      }
     }
   },
   "autocompletion": {
@@ -1628,6 +1719,9 @@
     "cacheReadTokens": "Cache-Lese-Token"
   },
   "compaction": {
+    "smartResult": "Intelligent komprimiert (Stufe {{level}}): ~{{before}} → ~{{after}} Tokens (~{{saved}} eingespart).",
+    "smartTargetMissed": "Auch nach einem Versuch mit der höchsten Stufe liegt der Wert über dem Grenzwert von {{threshold}} Tokens.",
+    "smartHeadroomMissed": "Innerhalb des Komprimierungsgrenzwerts, aber auch nach der höchsten Stufe noch über dem Ziel von {{target}} Tokens.",
     "fileEdited": "Datei bearbeitet (Kontext komprimiert)"
   },
   "thinkingAnswer": {
@@ -1635,6 +1729,11 @@
     "answer": "ANTWORT"
   },
   "toolMessage": {
+    "truncatedResult": {
+      "notice": "Tool-Ergebnis gekürzt. Nur eine Vorschau ist verfügbar.",
+      "originalLength": "Ursprüngliches Ergebnis: {{length}} Zeichen",
+      "unavailable": "Das Ergebnis konnte nicht serialisiert werden; keine Vorschau verfügbar."
+    },
     "toolLabel": "{{server}}: {{tool}}",
     "arguments": "Argumente:",
     "executing": "Werkzeug wird ausgeführt...",
@@ -1849,27 +1948,28 @@
     "autonomyAutonomousTooltip": "Autonomer Modus: Der Agent plant und führt ohne Unterbrechung aus, bis die Aufgabe abgeschlossen ist. Am besten für vertrauenswürdige Aufgaben, bei denen Sie wegtreten möchten.",
     "autonomyLockTooltip": "Durch das Sperren wird der aktuelle Autonomiemodus für neu erstellte Aufgaben beibehalten",
     "placeholders": {
-      "0": "Aktualisiere die Klasse UserValidator, um eine Validierung des E-Mail-Formats hinzuzufügen...",
-      "1": "Behebe das Speicherleck in DataProcessor.processBatch(), indem ... geschlossen wird...",
-      "2": "Füge Fehlerbehandlung zu PaymentService.chargeCard() mit geeigneter ... hinzu",
-      "3": "Erstelle eine React-Komponente UserProfileCard mit Props-Interface...",
-      "4": "Optimiere die SQL-Abfrage in UserRepository.findByEmail(), indem ... hinzugefügt wird...",
-      "5": "Füge Unit-Tests für AuthController.login() mit Jest und ... hinzu",
-      "6": "Implementiere die fehlende Methode handleResize() in ChartComponent...",
-      "7": "Aktualisiere package.json, um die TypeScript-Abhängigkeit hinzuzufügen und ... zu konfigurieren",
-      "8": "Füge Eingabevalidierung zur handleSubmit-Funktion von ContactForm hinzu...",
-      "9": "Behebe den Fehler in calculateTotal(), bei dem Dezimalwerte ... werden",
-      "10": "Füge Logging zur API-Middleware mit Winston für Anfrage... hinzu",
-      "11": "Erstelle ein Dockerfile für eine Node.js-Anwendung mit mehrstufigem...",
-      "12": "Füge Rate-Limiting-Middleware zum Endpunkt /api/users mit ... hinzu",
-      "13": "Implementiere die fehlende Funktion deleteTodo() in TodoService...",
-      "14": "Füge TypeScript-Interfaces für API-Antwortobjekte in ... hinzu",
-      "15": "Behebe das CSS-Problem, bei dem das mobile Menü nicht angezeigt wird...",
-      "16": "Füge Umgebungsvariablen-Validierung mit dotenv und ... hinzu",
-      "17": "Erstelle eine Datenbankmigration, um die Spalte 'last_login' zu ... hinzuzufügen",
-      "18": "Füge Fehlergrenzen zur React-App hinzu, um Komponenten... abzufangen",
-      "19": "Implementiere die Paginierungslogik in fetchProducts von ProductList..."
+      "0": "Behebe den fehlgeschlagenen Test in auth.service.spec.ts und erkläre die Ursache...",
+      "1": "Prüfe meinen letzten Commit auf Fehler und schlage Verbesserungen vor...",
+      "2": "/handoff implementiere die Unit-Tests",
+      "3": "/compact merke dir unbedingt den aktualisierten Authentifizierungsfluss",
+      "4": "Untersuche diesen Stack-Trace, finde die Ursache und behebe sie...",
+      "5": "/skill:code-review-excellence letzter Commit",
+      "6": "/create-agent erstelle einen neuen Agenten, der Code-Reviews durchführt",
+      "7": "/create-extension ich möchte eine Extension in diesem Projekt, die...",
+      "8": "/create-extension lass uns den folgenden Workflow für meinen Anwendungsfall bauen: ...",
+      "9": "Füge src/api schreibgeschützt zum Kontext hinzu und analysiere den Authentifizierungsfluss...",
+      "10": "Baue einen benutzerdefinierten Befehl, der beim Speichern lintet und automatisch korrigiert...",
+      "11": "Implementiere den Dunkelmodus mit Erkennung der Systemeinstellung...",
+      "12": "Aktualisiere die Abhängigkeiten auf die neueste Version und behebe Breaking Changes...",
+      "13": "Füge Rate-Limiting-Middleware zu /api/users hinzu...",
+      "14": "Hänge einen Screenshot an und baue diese UI als React-Komponente nach...",
+      "15": "Schreibe eine Migration, die die Spalte last_login zur Tabelle users hinzufügt...",
+      "16": "Optimiere die langsame Abfrage in findByEmail und füge einen Index hinzu...",
+      "17": "Richte einen GitHub-Actions-Workflow für Typecheck und Tests ein...",
+      "18": "Generiere JSDoc für die öffentliche API in src/services/...",
+      "19": "Behebe den CORS-Fehler beim API-Aufruf aus dem Frontend..."
     },
+    "chatPlaceholder": "Antworten, verfeinern oder eine Folgeanfrage in die Warteschlange stellen...",
     "questionPlaceholder": "...oder etwas anderes vorschlagen",
     "queueTitle": "In Warteschlange stehende Prompts",
     "queuedPrompt": "In Warteschlange",
@@ -1910,7 +2010,8 @@
     "tools": "Werkzeuge",
     "model": "Modell",
     "selectProfile": "Auswählen...",
-    "useAsProjectDefault": "Als Projektstandard verwenden"
+    "useAsProjectDefault": "Als Projektstandard verwenden",
+    "infoTooltip": "Agenten steuern, welches Modell und welche Tools die KI für Ihre Aufgaben verwendet – wechseln Sie zwischen ihnen oder legen Sie eines als Projektstandard fest. Sie können die KI auch direkt bitten, ein neues Agentenprofil für Sie zu erstellen."
   },
   "projectBar": {
     "editFormatTooltip": "Dies ist das Format, das zum Bearbeiten von Code verwendet wird. Eine Änderung kann dazu führen, dass das Modell nicht wie erwartet funktioniert.",
@@ -1980,6 +2081,7 @@
     "commit": "Nicht gestagete Änderungen im Repo committen",
     "context": "In den Kontext-Modus wechseln. Fordern Sie Änderungen an, und Aider fügt relevante Dateien zum Kontext hinzu",
     "compact": "Die Konversation zusammenfassen",
+    "smart-compact": "Komprimiert die Konversation deterministisch über regelbasierte Durchläufe, ohne ein LLM: fasst Werkzeugergebnisse, Datei-Lese- und Bearbeitungsvorgänge zusammen, um Kontextplatz freizugeben",
     "copy-context": "Den aktuellen Chat-Kontext als Markdown kopieren, geeignet zum Einfügen in eine Web-UI",
     "drop": "Dateien aus dem Kontext entfernen, um Kontextplatz freizugeben",
     "edit-last": "Bearbeitet die letzte Benutzernachricht",
@@ -2238,6 +2340,10 @@
     "behindCommitsSyncHint": "Verwenden Sie Rebase von '{{branch}}', um zu synchronisieren"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "Starte deinen ersten Agenten",
+      "description": "Wähle den Agentenmodus, gib eine Anweisung ein und sende sie."
+    },
     "title": "AiderDesk",
     "subtitle": "Ihr KI-gestützter Coding-Assistent",
     "features": {
@@ -2398,5 +2504,32 @@
     "actionNotAvailableInWorktree": "Diese Aktion ist im Worktree-Modus nicht verfügbar",
     "updateFromRemote": "Von '{{upstream}}' aktualisieren",
     "branchUpdated": "Zweig '{{branch}}' vom Remote aktualisiert"
+  },
+  "atlasCloud": {
+    "getApiKeyLink": "Atlas Cloud API-Schlüssel erhalten",
+    "apiKey": "API-Schlüssel"
+  },
+  "durability": {
+    "notices": {
+      "interrupted": "Die Tool-Ausführung wurde unterbrochen. Ihr Ergebnis ist unbekannt. Prüfen Sie den Zustand, bevor Sie es erneut versuchen.",
+      "finalizationInterrupted": "Die Tool-Ausführung wurde abgeschlossen, aber ihre finalisierte Ausgabe ist nicht verfügbar. Wiederholen Sie sie nicht nur, um die Ausgabe wiederherzustellen.",
+      "unavailable": "Das unterbrochene Tool ist nicht mehr verfügbar oder nicht mehr erlaubt.",
+      "argumentsChanged": "Die Wiederherstellung wurde gestoppt, da sich die Tool-Argumente geändert haben oder die Validierung fehlgeschlagen ist.",
+      "ownerChanged": "Die Wiederherstellung wurde gestoppt, da sich der Besitzer des Tools geändert hat.",
+      "identityConflict": "Ausführung verweigert: Diese Aufruf-Identität gehört zu einem anderen Vorgang."
+    },
+    "labels": {
+      "interrupted": "Unterbrochen",
+      "finalizationInterrupted": "Finalisierung unterbrochen",
+      "unavailable": "Nicht verfügbar",
+      "argumentsChanged": "Argumente geändert",
+      "ownerChanged": "Besitzer geändert",
+      "identityConflict": "Identitätskonflikt"
+    },
+    "recovery": {
+      "detailsTitle": "Bewahrte Ausgabe",
+      "noOutput": "Es wurde keine zusätzliche Ausgabe bewahrt."
+    },
+    "missingProfile": "Aufgabe kann nicht wiederhergestellt werden: Agentenprofil ist nicht verfügbar."
   }
 }

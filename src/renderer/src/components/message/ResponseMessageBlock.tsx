@@ -1,4 +1,5 @@
 import { clsx } from 'clsx';
+import { CgSpinner } from 'react-icons/cg';
 import { RiRobot2Line } from 'react-icons/ri';
 import { ResponseMessage } from '@common/types';
 
@@ -15,6 +16,8 @@ type Props = {
   compact?: boolean;
   hideMessageBar?: boolean;
   showThinking?: boolean;
+  inProgress?: boolean;
+  isLast?: boolean;
   onRemove?: () => void;
   onFork?: () => void;
   onRemoveUpTo?: () => void;
@@ -29,6 +32,8 @@ export const ResponseMessageBlock = ({
   compact = false,
   hideMessageBar = false,
   showThinking = true,
+  inProgress = false,
+  isLast = false,
   onRemove,
   onFork,
   onRemoveUpTo,
@@ -44,6 +49,7 @@ export const ResponseMessageBlock = ({
   return (
     <div
       data-message-block
+      data-message-role="assistant"
       className={clsx(
         baseClasses,
         'relative flex flex-col group',
@@ -52,8 +58,8 @@ export const ResponseMessageBlock = ({
       )}
     >
       <div className="flex items-start gap-2">
-        <div className="mt-[1px] relative">
-          <RiRobot2Line className="text-text-muted w-4 h-4" />
+        <div data-message-avatar className="mt-[1px] relative">
+          {inProgress && isLast ? <CgSpinner className="w-4 h-4 animate-spin text-text-secondary" /> : <RiRobot2Line className="text-text-muted w-4 h-4" />}
         </div>
         <div className="flex-grow-1 w-full overflow-hidden">{parsedContent}</div>
       </div>

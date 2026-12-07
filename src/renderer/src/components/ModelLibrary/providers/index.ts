@@ -15,6 +15,7 @@ export * from './LitellmParameters';
 export * from './LlmApiParameters';
 export * from './MinimaxParameters';
 export * from './MistralParameters';
+export * from './MorseParameters';
 export * from './NeuralwattParameters';
 export * from './LmStudioParameters';
 export * from './OllamaParameters';

@@ -64,6 +64,7 @@ export const Accordion = ({
       <div
         role="button"
         tabIndex={0}
+        aria-expanded={isOpen}
         onClick={handleOpenChange}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {

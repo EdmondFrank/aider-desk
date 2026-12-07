@@ -31,6 +31,7 @@
   },
   "languages": {
     "en": "English",
+    "es": "Español",
     "zh": "中文",
     "ru": "俄语",
     "ko": "한국어"
@@ -49,6 +50,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "消息视图模式：完整",
+    "messageViewModeCompact": "消息视图模式：紧凑",
+    "messageViewModeZen": "消息视图模式：禅模式",
+    "messageStyleFull": "消息样式：完整",
+    "messageStyleClean": "消息样式：简洁",
+    "cycleMessageViewMode": "循环切换消息视图模式",
+    "toggleMessageStyle": "切换消息样式",
     "openModelSelector": "打开模型选择器",
     "changeAgentProfile": "更改代理配置",
     "setAutonomyMode": "切换自主模式",
@@ -150,8 +158,19 @@
     "nextResult": "下一个结果 (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "打开你的第一个项目",
+      "description": "选择包含要处理的代码的文件夹。你也可以稍后打开项目。",
+      "ready": "项目已就绪：{{path}}",
+      "openFailed": "无法打开项目。"
+    },
+    "modelReminder": {
+      "title": "添加模型以开始",
+      "dismiss": "关闭模型提醒"
+    },
     "title": "欢迎使用 AiderDesk",
-    "description": "面向专业软件工程师的透明、可操控的 AI 编排平台。不仅是 Aider 的图形界面——更是一个完整的编排层，帮助您：",
+    "subtitle": "面向专业软件工程师的透明、可操控的 AI 编排平台。",
+    "description": "不仅是 Aider 的图形界面——更是一个完整的编排层，帮助您：",
     "skipForNow": "暂时跳过",
     "finish": "完成设置",
     "features": {
@@ -163,6 +182,7 @@
     },
     "getStarted": "让我们从连接您的 AI 模型开始。",
     "steps": {
+      "openProject": "项目",
       "welcome": "欢迎",
       "connectModel": "连接AI模型",
       "language": "语言",
@@ -171,9 +191,11 @@
       "providers": "提供商",
       "finish": "完成",
       "choosePath": "选择使用方式",
-      "configure": "配置"
+      "configure": "配置",
+      "extensions": "扩展"
     },
     "choice": {
+      "advanced": "高级：选择启动模式",
       "title": "您打算如何使用 AiderDesk？",
       "description": "这将定制您的设置流程并设置默认模式。您可以随时在“设置 → 常规”中更改。",
       "recommended": "推荐",
@@ -222,7 +244,7 @@
       "title": "模型提供商",
       "description": "配置您的 LLM 提供商以在 Aider 和 Agent 模式中使用。您可以为各种提供商设置 API 密钥和其他设置。",
       "configureLater": "如果您愿意，可以稍后在设置中配置这些。",
-      "connectTitle": "连接您的AI模型",
+      "connectTitle": "连接您的模型提供商",
       "connectDescription": "AiderDesk 支持多个AI提供商，包括OpenAI、Anthropic、Google Gemini等。您的API密钥安全存储在本地机器上，绝不会被共享。",
       "advancedUsersNote": "高级用户：您也可以在下一步的Aider配置部分使用环境变量配置提供商。",
       "advancedSettings": "高级设置",
@@ -242,22 +264,26 @@
       "sortDescription": "按价格或吞吐量对提供商进行排序",
       "requireParameters": "要求参数",
       "requireParametersDescription": "是否要求提供商支持模型参数。",
-      "setupLater": "您也可以稍后在设置中配置这些。"
+      "setupLater": "您也可以稍后在设置中配置这些。",
+      "showAll": "显示全部",
+      "extensionInstalled": "{{name}} 扩展已安装，其提供商现在可在下方使用。",
+      "extensionInstallFailed": "安装 {{name}} 扩展失败",
+      "extensionChip": "扩展",
+      "installingExtension": "正在安装扩展..."
     },
     "agent": {
       "title": "认识您的AI代理",
       "description": "通过 AiderDesk 的代理模式发现自主AI辅助的强大功能。您的AI代理可以独立工作来完成复杂任务。",
       "capabilities": "代理功能：",
-      "autonomousPlanning": "自主任务规划：",
-      "autonomousPlanningDesc": "将复杂请求分解为可管理的步骤并系统性地执行它们。",
-      "toolUse": "工具使用：",
-      "toolUseDesc": "利用各种工具进行文件操作、网络搜索和代码分析。",
-      "extensible": "通过MCP扩展：",
-      "extensibleDesc": "连接到模型上下文协议服务器以增强功能。",
       "configureAgent": "配置代理",
       "finishLater": "完成设置（稍后配置代理）",
       "configureTitle": "配置您的代理（可选）",
-      "configureDescription": "自定义您的默认代理配置以匹配您的工作流程。您可以调整工具权限、上下文偏好和行为规则等设置。"
+      "mainModelTitle": "主代理模型",
+      "configureDescription": "选择默认的代理模型，配置后台 AI 辅助功能（任务状态、任务名称生成、提交信息）和上下文压缩。你可以稍后在“设置 → 代理”中进一步调整。"
+    },
+    "extensions": {
+      "title": "扩展",
+      "description": "AiderDesk 专为扩展而设计。浏览丰富的现成扩展库，安装适合你工作流程的扩展。"
     },
     "complete": {
       "title": "设置完成！",
@@ -280,6 +306,11 @@
       "tasks": {
         "title": "设置 → 任务",
         "description": "任务行为、自动化和智能状态"
+      },
+      "telemetry": {
+        "enabledLabel": "通过匿名使用数据帮助改进 AiderDesk",
+        "description": "分享匿名的产品使用数据，例如您使用的模式。绝不会收集您的代码、提示词和个人数据。默认关闭 — 可随时在 设置 → 关于 中更改。",
+        "funnelNote": "为持续改进首次使用体验，无论此项选择如何，都会收集引导流程的匿名数据（您完成了哪些步骤）。"
       }
     },
     "errors": {
@@ -288,8 +319,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "选择模型",
+    "runAgent": "运行智能体",
     "welcome": "欢迎使用",
-    "description": "要开始使用，请打开一个项目目录。这将允许您熟悉和喜爱的 Aider 与您的代码一起工作。"
+    "description": "打开项目文件夹，开始处理你的代码。"
   },
   "home": {
     "title": "首页",
@@ -320,6 +353,7 @@
   },
   "model": {
     "label": "模型",
+    "labelMultiple": "模型",
     "selectLabel": "模型",
     "placeholder": "输入模型名称",
     "chooseModelsToAdd": "选择要添加的模型...",
@@ -543,6 +577,10 @@
     "getApiKeyLink": "获取 Mistral API 密钥",
     "apiKey": "API 密钥"
   },
+  "morse": {
+    "getApiKeyLink": "获取 Morse API 密钥",
+    "apiKey": "API 密钥"
+  },
   "kimiPlan": {
     "getApiKeyLink": "获取 Kimi Coding Plan API 密钥",
     "apiKey": "API 密钥"
@@ -595,7 +633,9 @@
   "requesty": {
     "getApiKeyLink": "获取 Requesty API 密钥",
     "apiKey": "API 密钥",
-    "modelPlaceholder": "例如 claude-4-sonnet"
+    "modelPlaceholder": "例如 claude-4-sonnet",
+    "autoCacheLabel": "使用自动缓存",
+    "autoCacheTooltip": "这将指示路由器尝试缓存提供商的响应。如果之前已缓存过类似请求，可能会直接从缓存提供（取决于提供商的缓存策略和 TTL）。"
   },
   "azure": {
     "apiKey": "API 密钥",
@@ -624,6 +664,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "Minimax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",
@@ -641,7 +682,6 @@
   },
   "select": {
     "placeholder": "选择选项",
-    "loadingTasks": "正在加载任务...",
     "noMatches": "未找到匹配项"
   },
   "settings": {
@@ -651,7 +691,6 @@
     "navigation": "导航",
     "tabs": {
       "general": "通用",
-      "providers": "模型提供者",
       "aider": "Aider",
       "agents": "代理",
       "mcpServers": "MCP 服务器",
@@ -777,6 +816,7 @@
       "closeTask": "关闭任务",
       "browseFolder": "浏览文件夹",
       "commandPalette": "命令面板",
+      "commandPaletteFiles": "命令面板（文件）",
       "enterHotkey": "输入快捷键...",
       "resetToDefaults": "重置为默认值",
       "hotkeyFormat": "快捷键格式：",
@@ -842,11 +882,12 @@
       "defaultProjectModeTooltip": "作为项目第一个任务（没有可继承的前置任务时）的初始模式。会在引导流程中自动设置。",
       "contextManagement": "上下文管理",
       "contextCompactingThreshold": "自动压缩阈值",
-      "contextCompactingThresholdTooltip": "当令牌使用量超过此阈值时，将根据所选的压缩类型自动管理对话。设置为 0 可禁用。",
+      "contextCompactingThresholdTooltip": "模型上下文窗口的百分比，当令牌使用量超过此百分比时，将根据所选的压缩类型自动管理对话。设置为 0 可完全禁用自动压缩。",
       "contextCompactingThresholdOff": "关闭",
       "contextCompactingThresholdTokens": "最大令牌数",
-      "contextCompactingThresholdTokensTooltip": "最大令牌数阈值。当百分比和令牌阈值中较低的一个被超出时，将触发压缩。",
-      "contextCompactingThresholdLowerNote": "压缩将使用百分比和令牌阈值中较低的值。",
+      "contextCompactingThresholdTokensTooltip": "绝对令牌数上限。当使用量超过此上限与百分比阈值中较低的一个时，将触发压缩。留空则不使用绝对令牌上限。保持在 150k 令牌以下可使模型处于“智能区间”，实现最佳推理准确度。",
+      "contextCompactingThresholdTokensNotSet": "未设置",
+      "contextCompactingThresholdLowerNote": "当令牌使用量超过两个阈值中较低的一个时，将触发自动压缩。将百分比设置为 0 可关闭自动压缩；将最大令牌数留空则不使用绝对令牌上限。",
       "contextCompactionType": "压缩类型",
       "contextCompactionTypeCompact": "压缩",
       "contextCompactionTypeCompactTooltip": "使用LLM在任务内总结对话。",
@@ -917,15 +958,16 @@
       "provider": "提供商",
       "providerSettings": "提供商设置",
       "context": "上下文",
-      "addRuleFiles": "将项目中的 `.aider-desk/rules` 目录下的规则文件添加为只读文件。",
       "runSettings": "运行参数",
       "maxIterations": "最大迭代次数",
       "infinite": "无限",
       "minTimeBetweenToolCalls": "工具调用最小间隔时间(毫秒)",
       "maxTokens": "最大令牌数",
       "temperature": "温度",
+      "customInstructions": "附加规则",
       "rules": "自定义指令",
       "rulesInfo": "您可以使用自定义指令为特定的 MCP 服务器添加特定指令，或控制代理的流程。",
+      "ruleFilesInfo": "项目中 <file>.aider-desk/rules</file> 目录中的任何文件都会自动包含在规则中。示例见<a>此处</a>。",
       "noServersConfigured": "未配置 MCP 服务器。",
       "configureMcpServers": "配置 MCP 服务器",
       "computationalResources": "代理每次运行的最大迭代次数。有助于控制计算资源。",
@@ -957,7 +999,7 @@
       "autoCompactThresholdPercentage": "自动压缩阈值 %",
       "autoCompactThresholdPercentageTooltip": "覆盖此配置的全局自动压缩百分比阈值。当令牌使用量超过模型容量的此百分比时，将触发压缩。",
       "autoCompactThresholdTokens": "自动压缩最大令牌数",
-      "autoCompactThresholdTokensTooltip": "覆盖此配置的全局自动压缩令牌阈值。当百分比和令牌阈值中较低的一个被超出时，将触发压缩。",
+      "autoCompactThresholdTokensTooltip": "覆盖此配置的全局自动压缩令牌阈值。当百分比和令牌阈值中较低的一个被超出时，将触发压缩。设置为 0 则不使用绝对令牌上限。",
       "autoCompactionType": "压缩类型",
       "autoCompactionTypeTooltip": "覆盖此配置的全局压缩类型。选择当令牌阈值超出时如何管理对话上下文。",
       "selectOrCreateProfile": "选择或创建新的代理配置",
@@ -971,8 +1013,9 @@
       "envVarPlaceholder": "{{envVar}}",
       "envVarFoundPlaceholder": "找到于: {{source}}",
       "createNewProfile": "创建新配置",
+      "builtinTools": "内置",
       "genericTools": "工具",
-      "extensionTools": "扩展工具",
+      "extensionTools": "扩展",
       "noGenericToolsConfigured": "未配置工具。",
       "todoTools": "待办工具",
       "includeTodoToolsTooltip": "允许代理管理待办事项列表，包括设置、获取、更新和清除它们。",
@@ -1043,6 +1086,7 @@
       "envVarsPlaceholder": "#################\n# LLM 参数:\n#\n# 包含 xxx_API_KEY 参数和您的 LLM 所需的其他参数。\n# 详情请见 https://aider.chat/docs/llms.html\n\n## OpenAI\n#OPENAI_API_KEY=\n\n## Anthropic\n#ANTHROPIC_API_KEY=",
       "optionsDocumentation": "查看文档了解可用选项：https://aider.chat/docs/faq.html#how-can-i-pass-command-line-options-to-aider",
       "envVarsDocumentation": "查看文档了解环境变量：https://aider.chat/docs/llms.html",
+      "context": "上下文",
       "addRuleFiles": "将项目中的 `.aider-desk/rules` 目录下的规则文件添加为只读文件。",
       "confirmBeforeEdit": "编辑文件前确认",
       "models": "模型",
@@ -1068,15 +1112,15 @@
     "font": "字体",
     "fontSize": "字体大小",
     "fontOptions": {
-      "sono": "Sono (色)",
-      "poppins": "Poppins ",
-      "nunito": "Nunito",
-      "quicksand": "Quicksand",
-      "playfairDisplay": "Playfair Display",
-      "lora": "Lora",
-      "merriweather": "Merriweather",
-      "spaceGrotesk": "Space Grotesk",
-      "orbitron": "Orbitron"
+      "Sono": "Sono (默认)",
+      "PlayfairDisplay": "Playfair Display",
+      "SpaceGrotesk": "Space Grotesk",
+      "GoogleSansCode": "Google Sans Code",
+      "JetBrainsMono": "JetBrains Mono",
+      "RobotoMono": "Roboto Mono",
+      "SourceCodePro": "Source Code Pro",
+      "SpaceMono": "Space Mono",
+      "UbuntuMono": "Ubuntu Mono"
     },
     "themeOptions": {
       "dark": "深色",
@@ -1091,6 +1135,7 @@
       "charcoal": "炭灰",
       "aurora": "极光",
       "serenity": "宁静",
+      "cappuccino": "卡布奇诺",
       "fresh": "清新",
       "botanical-garden": "植物园",
       "botanical-garden-dark": "植物园（深色）",
@@ -1143,6 +1188,10 @@
       "viewMode": "消息视图模式",
       "viewModeFull": "完整",
       "viewModeCompact": "紧凑",
+      "viewModeZen": "禅模式",
+      "style": "消息样式",
+      "styleFull": "完整",
+      "styleClean": "简洁",
       "fullMessageRendering": "使用完整消息渲染（旧版）",
       "fullMessageRenderingTooltip": "在 DOM 中渲染所有消息而不使用虚拟化。在对话历史较多时可能影响性能。",
       "messageMap": "显示消息地图"
@@ -1200,6 +1249,69 @@
     },
     "notificationsAndFiles": {
       "title": "通知与文件"
+    },
+    "promptBehavior": {
+      "title": "提示行为",
+      "showSuggestions": "显示建议",
+      "automaticallyWhileTyping": "输入时自动显示",
+      "onlyWhenTabPressed": "仅在按 TAB 键时显示",
+      "suggestionsDelay": "建议延迟",
+      "requireCommandConfirmation": "需要命令确认",
+      "addCommand": "/add",
+      "readOnlyCommand": "/read-only",
+      "modelCommand": "/model",
+      "modeSwitchingCommands": "模式切换命令 (/code, /agent, ...)",
+      "modeAtSign": "@ 提及模式",
+      "keyBindings": "快捷键绑定",
+      "useVimBindings": "使用 Vim 快捷键",
+      "useVimBindingsTooltip": "启用 Vim 快捷键，用于在提示输入框中导航和编辑文本。"
+    },
+    "network": {
+      "proxy": "代理",
+      "enableProxy": "启用代理",
+      "enableProxyDescription": "通过代理服务器路由所有 HTTP/HTTPS 流量。影响 LLM API 调用、扩展获取、更新检查和所有其他出站请求。",
+      "proxyUrl": "代理 URL",
+      "proxyUrlPlaceholder": "http://127.0.0.1:8888",
+      "proxyUrlDescription": "HTTP 或 SOCKS5 代理服务器地址",
+      "noProxy": "不使用代理",
+      "noProxyPlaceholder": "localhost,127.0.0.1,.internal.example.com",
+      "noProxyDescription": "逗号分隔的应绕过代理的主机或域名列表。支持精确主机名、IP 地址和通配符域名（例如 .example.com）"
+    },
+    "server": {
+      "status": "服务器状态",
+      "description": "启用 服务器，允许您通过浏览器在端口 24337 访问 AiderDesk",
+      "running": "运行中",
+      "enableBasicAuth": "启用基本身份验证",
+      "enableBasicAuthDescription": "需要用户名和密码用于浏览器访问和 API 调用",
+      "enableReadonly": "只读模式",
+      "enableReadonlyDescription": "限制浏览器客户端只能查看任务和对话的只读视图。Electron 桌面应用保留完全访问权限。需要重启服务器才能生效。",
+      "enableReadonlyExtensionUi": "启用扩展 UI 组件",
+      "enableReadonlyExtensionUiDescription": "在只读视图中渲染扩展 UI 组件。刷新浏览器后生效。",
+      "username": "用户名",
+      "password": "密码",
+      "controlServer": "REST API 服务器",
+      "starting": "正在启动...",
+      "stopping": "正在停止...",
+      "start": "启动",
+      "stop": "停止",
+      "stopped": "已停止",
+      "copyUrl": "复制 URL",
+      "tunnelManagement": "隧道管理",
+      "tunnelDescription": "创建 Cloudflare 隧道以安全地从外部网络访问您的服务器。当对外暴露服务器时，请务必使用身份验证。",
+      "cors": "CORS",
+      "enableCors": "启用 CORS",
+      "enableCorsDescription": "允许来自外部网站的跨域请求。默认情况下，仅允许来自 AiderDesk UI 的同源请求。",
+      "corsOrigins": "允许的来源",
+      "corsOriginPlaceholder": "https://example.com",
+      "addCorsOrigin": "添加来源",
+      "corsOriginsDescription": "允许访问 API 的来源列表（例如 https://your-dashboard.example.com）。"
+    },
+    "viewMenu": {
+      "title": "视图",
+      "showLogs": "显示日志"
+    },
+    "telemetry": {
+      "title": "遥测"
     }
   },
   "messages": {
@@ -1219,6 +1331,23 @@
     "cancelEdit": "取消编辑",
     "group": "分组",
     "scrollToBottom": "滚动到底部",
+    "zenActivity": "活动",
+    "zenActivityRunning": "运行中…",
+    "zenActivitySteps_one": "{{count}} 个步骤",
+    "zenActivitySteps_other": "{{count}} 个步骤",
+    "zenActivityEdited_one": "已编辑 {{count}} 个文件",
+    "zenActivityEdited_other": "已编辑 {{count}} 个文件",
+    "zenActivityThinking": "思考",
+    "zenRunningThinking": "思考中...",
+    "zenRunningReading": "正在读取 {{target}}...",
+    "zenRunningEditing": "正在编辑 {{target}}...",
+    "zenRunningWriting": "正在写入 {{target}}...",
+    "zenRunningRunning": "正在运行 {{target}}...",
+    "zenRunningCommand": "正在执行命令以 {{target}}...",
+    "zenRunningSearching": "正在搜索 {{target}}...",
+    "zenRunningFinding": "正在查找 {{target}}...",
+    "zenRunningFetching": "正在获取 {{target}}...",
+    "zenRunningTool": "{{target}}...",
     "previousUserMessage": "上一条用户消息",
     "nextUserMessage": "下一条用户消息",
     "map": {
@@ -1307,7 +1436,8 @@
   "addFileDialog": {
     "title": "添加上下文文件",
     "browse": "浏览文件",
-    "readOnly": "只读"
+    "readOnly": "只读",
+    "dropFilesNotSupportedInBrowser": "浏览器模式下不支持拖放本地文件。请改为输入路径来添加文件。"
   },
   "fileFinder": {
     "addPathTooltip": "添加路径",
@@ -1354,6 +1484,7 @@
     "title": "编辑器"
   },
   "contextFiles": {
+    "dropFilesNotSupportedInBrowser": "浏览器模式下不支持拖放本地文件。请改为输入路径来添加文件。",
     "renamedFrom": "重命名自 {{path}}",
     "workspaceTitle": "工作区",
     "title": "上下文文件",
@@ -1489,37 +1620,16 @@
     "outputCostPerMillion": "每百万输出令牌成本"
   },
   "mcp": {
-    "noDescription": "无描述",
     "initializingServers": "正在初始化 MCP 服务器...",
     "serverToolStatus": "已启用{{enabledCount}}个工具，共{{count}}个",
-    "loading": "加载中...",
     "toolsCount_one": "{{count}}个工具",
     "toolsCount_other": "{{count}}个工具",
     "loadToolsError": "加载MCP服务器工具失败",
     "noToolsFound": "未找到工具。请检查您的配置。",
-    "server_one": "服务器",
-    "server_other": "服务器",
-    "aider": "aider",
-    "aiderOnly": "仅aider",
-    "withFiles": "包含文件",
-    "useAiderTools": "使用Aider工具",
-    "usePowerTools": "使用 Power 工具",
-    "powerToolsTooltip": "允许代理使用强大的工具进行直接文件操作（读、写、编辑）、搜索（glob、grep、语义搜索）和执行 shell 命令（bash）。",
-    "aiderToolsTooltip": "代理可以使用Aider执行添加/删除上下文文件操作和运行提示。",
-    "includeContextFiles": "包含上下文文件",
-    "includeFilesTooltip": "将上下文文件内容添加到代理的聊天中。这将增加令牌使用量。",
-    "includeRepoMap": "包含仓库地图",
-    "includeRepoMapTooltip": "在代理的上下文中包含仓库地图。这有助于代理理解项目结构，但可能会增加token使用量。",
     "servers": "MCP服务器",
     "selectServer": "从列表中选择一个 MCP 服务器以查看其工具",
     "reloadServer": "重新加载服务器",
     "reload": "重新加载",
-    "configureServers": "配置服务器",
-    "approval": {
-      "never": "从不",
-      "always": "总是",
-      "ask": "询问"
-    },
     "tools": "工具",
     "all": "全部",
     "oauth": {
@@ -1555,7 +1665,14 @@
     "approval": {
       "never": "从不",
       "always": "总是",
-      "ask": "询问"
+      "ask": "询问",
+      "label": "审批模式",
+      "description": "控制工具调用在执行前如何获得批准。仅在任务使用手动自主模式时生效。",
+      "descriptions": {
+        "always": "自动执行，无需请求批准。",
+        "never": "禁止使用该工具。",
+        "ask": "每次使用该工具时都请求批准。"
+      }
     },
     "recovery": {
       "forget": "忘记未完成调用",
@@ -1606,6 +1723,9 @@
     "cacheReadTokens": "缓存读取令牌"
   },
   "compaction": {
+    "smartResult": "已进行第 {{level}} 级智能压缩：约 {{before}} → {{after}} 个令牌（节省约 {{saved}} 个）。",
+    "smartTargetMissed": "尝试最高级别后，仍超过 {{threshold}} 个令牌的阈值。",
+    "smartHeadroomMissed": "未超过压缩阈值，但尝试最高级别后仍高于 {{target}} 个令牌的目标。",
     "fileEdited": "文件已编辑（上下文已压缩）"
   },
   "thinkingAnswer": {
@@ -1722,6 +1842,7 @@
         "title": "在",
         "findingMatches": "正在查找...",
         "in": "中",
+        "for": "，搜索",
         "foundMatches": "找到 {{count}} 个匹配项",
         "noMatches": "未找到匹配项",
         "contextLines": "({{count}} 行上下文)",
@@ -1821,6 +1942,8 @@
   },
   "promptField": {
     "voiceUnavailable": "麦克风访问不可用。浏览器的 MediaDevices API 在此环境中不支持。请使用 HTTPS 或 localhost。",
+    "startRecording": "开始监听",
+    "stopRecording": "停止监听",
     "savePrompt": "保存提示",
     "savePromptDescription": "保存提示而不执行",
     "saveError": "保存提示失败: {{error}}",
@@ -1829,27 +1952,28 @@
     "autonomyAutonomousTooltip": "自主模式：代理不间断地规划和执行，直到任务完成。适用于您想离开的受信任任务。",
     "autonomyLockTooltip": "锁定后，新建任务将保持当前自主模式",
     "placeholders": {
-      "0": "更新 UserValidator 类以添加邮箱格式验证...",
-      "1": "修复 DataProcessor.processBatch() 中的内存泄漏，通过关闭...",
-      "2": "为 PaymentService.chargeCard() 添加错误处理，使用适当的...",
-      "3": "创建 React 组件 UserProfileCard，包含 props 接口...",
-      "4": "通过添加索引来优化 UserRepository.findByEmail() 中的 SQL 查询...",
-      "5": "使用 Jest 和模拟为 AuthController.login() 添加单元测试...",
-      "6": "在 ChartComponent 中实现缺失的 handleResize() 方法...",
-      "7": "更新 package.json 添加 TypeScript 依赖并配置...",
-      "8": "为 ContactForm 的 handleSubmit 函数添加输入验证...",
-      "9": "修复 calculateTotal() 中小数值被错误处理的 bug...",
-      "10": "使用 Winston 为 API 中间件添加请求日志记录...",
-      "11": "为 Node.js 应用创建多阶段构建的 Dockerfile...",
-      "12": "使用 express-rate-limit 为 /api/users 端点添加限流中间件...",
-      "13": "在 TodoService 中实现缺失的 deleteTodo() 函数...",
-      "14": "为 API 响应对象添加 TypeScript 接口...",
-      "15": "修复移动端菜单显示不正确的 CSS 问题...",
-      "16": "使用 dotenv 和 zod 添加环境变量验证...",
-      "17": "创建数据库迁移，为 users 表添加 'last_login' 列...",
-      "18": "为 React 应用添加错误边界以捕获组件错误...",
-      "19": "在 ProductList 的 fetchProducts 方法中实现分页逻辑..."
+      "0": "修复 auth.service.spec.ts 中失败的测试并解释根本原因...",
+      "1": "检查我上次的提交，查找 bug 并提出改进建议...",
+      "2": "/handoff 实现单元测试",
+      "3": "/compact 确保记住更新后的身份验证流程",
+      "4": "调查此堆栈跟踪，找出根本原因并修复...",
+      "5": "/skill:code-review-excellence 最后一次提交",
+      "6": "/create-agent 创建一个用于执行代码审查的新 agent",
+      "7": "/create-extension 我想在这个项目中创建一个扩展，它可以...",
+      "8": "/create-extension 让我们为我的用例构建以下工作流：...",
+      "9": "将 src/api 以只读方式加入上下文并分析身份验证流程...",
+      "10": "构建一个保存时自动 lint 并修复的自定义命令...",
+      "11": "实现跟随系统偏好的深色模式切换...",
+      "12": "将依赖更新到最新版本并修复破坏性变更...",
+      "13": "为 /api/users 添加限流中间件...",
+      "14": "附加截图并使用 React 组件重现此 UI...",
+      "15": "编写为 users 表添加 last_login 列的迁移...",
+      "16": "优化 findByEmail 中的慢查询并添加索引...",
+      "17": "设置用于类型检查和测试的 GitHub Actions 工作流...",
+      "18": "为 src/services/ 中的公共 API 生成 JSDoc...",
+      "19": "修复从前端调用 API 时的 CORS 错误..."
     },
+    "chatPlaceholder": "回复、微调或排队一个后续任务...",
     "questionPlaceholder": "...或建议其他内容",
     "queueTitle": "排队的提示",
     "queuedPrompt": "排队",
@@ -1961,6 +2085,7 @@
     "commit": "提交仓库中未暂存的更改",
     "context": "切换到上下文模式。请求更改，Aider 将添加相关文件到上下文。",
     "compact": "总结对话",
+    "smart-compact": "基于规则的确定性对话压缩（不使用 LLM）：总结工具结果、文件读取和编辑内容，释放上下文空间",
     "copy-context": "将当前聊天上下文复制为 Markdown 格式，适合粘贴到 Web UI 中。",
     "drop": "从上下文中删除文件以释放上下文空间。",
     "edit-last": "编辑最后一条用户消息",
@@ -1989,65 +2114,8 @@
   "telemetry": {
     "title": "遥测信息",
     "message": "为了帮助我们改进 AiderDesk，我们会收集匿名遥测数据。这包括功能使用情况和性能指标等信息。绝不会收集个人数据或代码。",
+    "fullInfo": "收集内容的完整信息可在<a>此处</a>查看。",
     "enabledLabel": "启用匿名遥测"
-  },
-  "promptBehavior": {
-    "title": "提示行为",
-    "showSuggestions": "显示建议",
-    "automaticallyWhileTyping": "输入时自动显示",
-    "onlyWhenTabPressed": "仅在按 TAB 键时显示",
-    "suggestionsDelay": "建议延迟",
-    "requireCommandConfirmation": "需要命令确认",
-    "addCommand": "/add",
-    "readOnlyCommand": "/read-only",
-    "modelCommand": "/model",
-    "modeSwitchingCommands": "模式切换命令 (/code, /agent, ...)",
-    "modeAtSign": "@ 提及模式"
-  },
-  "network": {
-    "proxy": "代理",
-    "enableProxy": "启用代理",
-    "enableProxyDescription": "通过代理服务器路由所有 HTTP/HTTPS 流量。影响 LLM API 调用、扩展获取、更新检查和所有其他出站请求。",
-    "proxyUrl": "代理 URL",
-    "proxyUrlPlaceholder": "http://127.0.0.1:8888",
-    "proxyUrlDescription": "HTTP 或 SOCKS5 代理服务器地址",
-    "noProxy": "不使用代理",
-    "noProxyPlaceholder": "localhost,127.0.0.1,.internal.example.com",
-    "noProxyDescription": "逗号分隔的应绕过代理的主机或域名列表。支持精确主机名、IP 地址和通配符域名（例如 .example.com）"
-  },
-  "server": {
-    "description": "启用 服务器，允许您通过浏览器在端口 24337 访问 AiderDesk",
-    "serverStatus": "服务器状态",
-    "running": "运行中",
-    "enableBasicAuth": "启用基本身份验证",
-    "enableBasicAuthDescription": "需要用户名和密码用于浏览器访问和 API 调用",
-    "enableReadonly": "只读模式",
-    "enableReadonlyDescription": "限制浏览器客户端只能查看任务和对话的只读视图。Electron 桌面应用保留完全访问权限。需要重启服务器才能生效。",
-    "enableReadonlyExtensionUi": "启用扩展 UI 组件",
-    "enableReadonlyExtensionUiDescription": "在只读视图中渲染扩展 UI 组件。刷新浏览器后生效。",
-    "username": "用户名",
-    "password": "密码",
-    "controlServer": "REST API 服务器",
-    "starting": "正在启动...",
-    "stopping": "正在停止...",
-    "start": "启动",
-    "stop": "停止",
-    "stopped": "已停止",
-    "tunnelStatus": "隧道状态",
-    "tunnelRunning": "运行中",
-    "tunnelStopped": "已停止",
-    "tunnelStarting": "正在启动...",
-    "tunnelStopping": "正在停止...",
-    "copyUrl": "复制 URL",
-    "tunnelManagement": "隧道管理",
-    "tunnelDescription": "创建 Cloudflare 隧道以安全地从外部网络访问您的服务器。当对外暴露服务器时，请务必使用身份验证。",
-    "cors": "CORS",
-    "enableCors": "启用 CORS",
-    "enableCorsDescription": "允许来自外部网站的跨域请求。默认情况下，仅允许来自 AiderDesk UI 的同源请求。",
-    "corsOrigins": "允许的来源",
-    "corsOriginPlaceholder": "https://example.com",
-    "addCorsOrigin": "添加来源",
-    "corsOriginsDescription": "允许访问 API 的来源列表（例如 https://your-dashboard.example.com）。"
   },
   "multiselect": {
     "noneSelected": "未选择",
@@ -2276,6 +2344,10 @@
     "behindCommitsSyncHint": "使用从 '{{branch}}' 变基来同步"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "运行你的第一个智能体",
+      "description": "选择智能体模式，然后输入并发送提示词。"
+    },
     "title": "AiderDesk",
     "subtitle": "您的 AI 驱动编程助手",
     "features": {

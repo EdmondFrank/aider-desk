@@ -82,12 +82,14 @@ export const createMockApi = (overrides: Partial<ApplicationAPI> = {}): MockedOb
 
     // Dialog operations
     isOpenDialogSupported: vi.fn((): boolean => true),
+    isGetPathForFileSupported: vi.fn((): boolean => true),
     showOpenDialog: vi.fn((): Promise<OpenDialogResult> => Promise.resolve({ canceled: false, filePaths: [] })),
     getPathForFile: vi.fn((): string => '/mock/path'),
 
     // Open projects operations
     getOpenProjects: vi.fn((): Promise<ProjectData[]> => Promise.resolve([])),
     checkProject: vi.fn(() => Promise.resolve({ agents: [], mcpServers: [], extensions: [] })),
+    trackOnboarding: vi.fn(async () => {}),
     addOpenProject: vi.fn((): Promise<ProjectData[]> => Promise.resolve([])),
     setActiveProject: vi.fn((): Promise<ProjectData[]> => Promise.resolve([])),
     removeOpenProject: vi.fn((): Promise<ProjectData[]> => Promise.resolve([])),

@@ -3,11 +3,12 @@ import { toPng } from 'html-to-image';
 import { MdKeyboardDoubleArrowDown } from 'react-icons/md';
 import { useTranslation } from 'react-i18next';
 import { LegendList, type LegendListRef } from '@legendapp/list/react';
-import { GroupMessage, isUserMessage, Message, MessageViewMode } from '@common/types';
+import { GroupMessage, isUserMessage, Message, MessageStyle, MessageViewMode } from '@common/types';
 import { twMerge } from 'tailwind-merge';
 
 import { MessageBlockWrapper } from './MessageBlockWrapper';
 import { MessageMap } from './MessageMap';
+import { groupZenMessages } from './zenMessages';
 
 import { IconButton } from '@/components/common/IconButton';
 import { groupAssistantMessages, groupMessagesByPromptContext } from '@/components/message/utils';
@@ -62,15 +63,18 @@ const VirtualizedMessagesComponent = forwardRef<VirtualizedMessagesRef, Props>(
   ) => {
     const { t } = useTranslation();
     const messageViewMode = useSettingsStore((state) => state.settings?.messageViewMode);
+    const messageStyle = useSettingsStore((state) => state.settings?.messageStyle ?? MessageStyle.Full);
     const showMessageMap = useSettingsStore((state) => state.settings?.showMessageMap ?? true);
     const listRef = useRef<LegendListRef>(null);
     const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(null);
-    const isCompactMode = messageViewMode === MessageViewMode.Compact;
 
     const processedMessages = useMemo(() => {
       const grouped = groupMessagesByPromptContext(messages);
-      return isCompactMode ? groupAssistantMessages(grouped) : grouped;
-    }, [messages, isCompactMode]);
+      if (messageViewMode === MessageViewMode.Zen) {
+        return groupZenMessages(grouped);
+      }
+      return messageViewMode === MessageViewMode.Compact ? groupAssistantMessages(grouped) : grouped;
+    }, [messages, messageViewMode]);
 
     const [messagesLength, setMessagesLength] = useState(processedMessages.length);
     if (messagesLength !== processedMessages.length) {
@@ -351,7 +355,7 @@ const VirtualizedMessagesComponent = forwardRef<VirtualizedMessagesRef, Props>(
 
     const renderItem = useCallback(
       ({ item, index }) => (
-        <div className={twMerge('py-1', index === messagesLength - 1 && 'pb-4', index === 0 && 'pt-4')}>
+        <div className={twMerge(messageStyle === MessageStyle.Clean ? 'py-0.5 pl-2' : 'py-1', index === messagesLength - 1 && 'pb-4', index === 0 && 'pt-4')}>
           <MessageBlockWrapper
             baseDir={baseDir}
             taskId={taskId}
@@ -359,6 +363,7 @@ const VirtualizedMessagesComponent = forwardRef<VirtualizedMessagesRef, Props>(
             allFiles={allFiles}
             renderMarkdown={renderMarkdown}
             inProgress={inProgress}
+            isLast={index === messagesLength - 1}
             removeMessage={removeMessage}
             removeGroup={removeGroup}
             redoUserPrompt={redoUserPrompt}
@@ -383,11 +388,12 @@ const VirtualizedMessagesComponent = forwardRef<VirtualizedMessagesRef, Props>(
         onForkFromMessage,
         onRemoveUpToMessage,
         messagesLength,
+        messageStyle,
       ],
     );
 
     return (
-      <div className="relative h-full">
+      <div className="relative h-full" data-messages-area data-message-style={messageStyle}>
         <LegendList
           key={taskId}
           ref={handleListRef}

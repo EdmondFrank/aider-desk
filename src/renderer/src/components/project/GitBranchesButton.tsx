@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FaArrowsRotate, FaBan, FaCodeMerge, FaCompress, FaDownload, FaFileLines, FaPlay, FaPlus, FaRobot, FaUpload } from 'react-icons/fa6';
 import { TbDeviceImacDown } from 'react-icons/tb';
 import { FaPencilAlt } from 'react-icons/fa';
@@ -9,12 +9,27 @@ import { MdKeyboardArrowDown } from 'react-icons/md';
 import { useTranslation } from 'react-i18next';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useLocalStorage } from '@reactuses/core';
-import { BranchInfo, GitSyncCommits, TaskGitStatus } from '@common/types';
+import { BranchInfo, TaskGitStatus } from '@common/types';
 
 import { useApi } from '@/contexts/ApiContext';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useConfiguredHotkeys } from '@/hooks/useConfiguredHotkeys';
 import { invokeAction, registerAction, unregisterAction } from '@/stores/actionsStore';
+import {
+  acquireGitState,
+  invalidateGitState,
+  loadGitBranches,
+  loadGitMainBranch,
+  loadGitSyncCommits,
+  releaseGitSubscriber,
+  resetGitSyncAge,
+  setGitSubscriberActive,
+  updateGitMeta,
+  useGitBranches,
+  useGitLoadingState,
+  useGitMainBranchName,
+  useGitSyncCommits,
+} from '@/stores/gitStateStore';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Checkbox } from '@/components/common/Checkbox';
 import { RadioButton } from '@/components/common/RadioButton';
@@ -36,7 +51,6 @@ enum PullStrategy {
 
 const MAX_BRANCH_NAME_LENGTH = 50;
 const TRUNCATED_TAIL_LENGTH = 5;
-const GIT_STATE_REFRESH_INTERVAL_MS = 30_000;
 
 const slugifyBranchName = (name: string) => {
   return name
@@ -112,10 +126,6 @@ export const GitBranchesButton = ({
   const { GIT_HOTKEYS } = useConfiguredHotkeys();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [branches, setBranches] = useState<BranchInfo[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [syncLoading, setSyncLoading] = useState(false);
-  const [syncCommits, setSyncCommits] = useState<GitSyncCommits>({ outgoing: { count: 0, commits: [] }, incoming: { count: 0, commits: [] } });
   const [pullStrategy, setPullStrategy] = useLocalStorage<PullStrategy>('git-pull-strategy', PullStrategy.Merge);
   const [recentBranches, setRecentBranches] = useState<string[]>(() => {
     try {
@@ -155,30 +165,21 @@ export const GitBranchesButton = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const rebaseInProgress = status?.rebaseState.inProgress ?? false;
   const prevRebaseInProgress = useRef(rebaseInProgress);
+  const gitSubscriberIdRef = useRef<number | null>(null);
 
   useClickOutside(dropdownRef, () => setIsOpen(false), isOpen);
 
   const statusCurrentBranch = status?.currentBranch;
   const isWorktree = Boolean(worktreePath);
   const worktreeBaseBranch = isWorktree ? status?.worktree?.baseBranch || status?.worktree?.targetBranch : undefined;
-  const refreshState = useMemo(
-    () => ({
-      currentBranch: statusCurrentBranch,
-      hasWorktree: Boolean(worktreePath),
-      queryBranches: () => api.listGitBranches(baseDir, taskId, true),
-      queryMainBranch: () => api.listBranches(baseDir),
-      querySyncCommits: () => api.getSyncCommits(baseDir, taskId, worktreeBaseBranch),
-      valid: true,
-      branchesLoaded: false,
-      mainBranchLoaded: false,
-      lastSyncAt: null as number | null,
-      branchesRequest: null as Promise<void> | null,
-      mainBranchRequest: null as Promise<void> | null,
-      syncRequest: null as Promise<void> | null,
-    }),
-    [api, baseDir, taskId, worktreePath, worktreeBaseBranch, statusCurrentBranch],
-  );
-  const currentBranch = branches.find((b) => b.isCurrent)?.name || refreshState.currentBranch || '';
+  const taskDir = worktreePath ?? baseDir;
+
+  const branches = useGitBranches(taskDir);
+  const syncCommits = useGitSyncCommits(taskDir);
+  const mainBranchName = useGitMainBranchName(taskDir);
+  const { loading, syncLoading } = useGitLoadingState(taskDir);
+
+  const currentBranch = branches.find((b) => b.isCurrent)?.name || statusCurrentBranch || '';
   const hasUpstream = Boolean(branches.find((b) => b.isCurrent)?.upstream);
   const baseBranchInfo = branches.find((branch) => branch.name === worktreeBaseBranch);
   const baseBranchUpstream = baseBranchInfo?.isRemote
@@ -191,193 +192,57 @@ export const GitBranchesButton = ({
   const outgoingCount = syncCommits.outgoing.count;
   const recentBranchesWithCurrent = currentBranch ? [currentBranch, ...recentBranches.filter((name) => name !== currentBranch)] : recentBranches;
 
-  const [mainBranchName, setMainBranchName] = useState<string | null>(null);
   const rebaseBranch = status?.worktree?.baseBranch || mainBranchName;
 
   useEffect(() => {
-    refreshState.valid = true;
+    const subscriberId = acquireGitState(api, baseDir, taskId, taskDir, {
+      hasWorktree: Boolean(worktreePath),
+      worktreeBaseBranch,
+      currentBranch: statusCurrentBranch,
+    });
+    gitSubscriberIdRef.current = subscriberId;
     return () => {
-      refreshState.valid = false;
+      releaseGitSubscriber(taskDir, subscriberId);
+      gitSubscriberIdRef.current = null;
     };
-  }, [refreshState]);
+    // worktreeBaseBranch changes are propagated via updateGitMeta to avoid tearing down the shared state on status updates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, baseDir, taskId, taskDir]);
 
-  const loadBranches = useCallback(
-    (force = false): Promise<void> => {
-      if (refreshState.branchesRequest) {
-        return force
-          ? refreshState.branchesRequest.then(() => {
-              if (refreshState.valid) {
-                return loadBranches();
-              }
-              return undefined;
-            })
-          : refreshState.branchesRequest;
-      }
+  useEffect(() => {
+    updateGitMeta(taskDir, { hasWorktree: Boolean(worktreePath), worktreeBaseBranch, currentBranch: statusCurrentBranch });
+  }, [taskDir, worktreePath, worktreeBaseBranch, statusCurrentBranch]);
 
-      setLoading(true);
-      refreshState.branchesRequest = (async () => {
-        try {
-          const list = await refreshState.queryBranches();
-          if (refreshState.valid) {
-            setBranches(list);
-            refreshState.branchesLoaded = true;
-          }
-        } catch (error) {
-          if (refreshState.valid) {
-            showErrorNotification(error instanceof Error ? error.message : String(error));
-            setBranches([]);
-          }
-        } finally {
-          refreshState.branchesRequest = null;
-          if (refreshState.valid) {
-            setLoading(false);
-          }
-        }
-      })();
-      return refreshState.branchesRequest;
-    },
-    [refreshState],
-  );
-
-  const loadMainBranch = useCallback(() => {
-    if (!refreshState.hasWorktree) {
-      return Promise.resolve();
+  useEffect(() => {
+    if (gitSubscriberIdRef.current === null) {
+      return;
     }
-    if (refreshState.mainBranchRequest) {
-      return refreshState.mainBranchRequest;
-    }
-
-    refreshState.mainBranchRequest = (async () => {
-      try {
-        const list = await refreshState.queryMainBranch();
-        if (refreshState.valid) {
-          setMainBranchName(list.find((b) => b.isCurrent)?.name || null);
-          refreshState.mainBranchLoaded = true;
-        }
-      } catch {
-        if (refreshState.valid) {
-          setMainBranchName(null);
-        }
-      } finally {
-        refreshState.mainBranchRequest = null;
-      }
-    })();
-    return refreshState.mainBranchRequest;
-  }, [refreshState]);
-
-  const loadSyncCommits = useCallback(
-    (force = true): Promise<void> => {
-      if (refreshState.syncRequest) {
-        return force
-          ? refreshState.syncRequest.then(() => {
-              if (refreshState.valid) {
-                return loadSyncCommits();
-              }
-              return undefined;
-            })
-          : refreshState.syncRequest;
-      }
-      if (!force && refreshState.lastSyncAt !== null && Date.now() - refreshState.lastSyncAt < GIT_STATE_REFRESH_INTERVAL_MS) {
-        return Promise.resolve();
-      }
-
-      setSyncLoading(true);
-      refreshState.syncRequest = (async () => {
-        try {
-          const result = await refreshState.querySyncCommits();
-          if (refreshState.valid) {
-            setSyncCommits(result);
-            refreshState.lastSyncAt = Date.now();
-          }
-        } catch {
-          if (refreshState.valid) {
-            setSyncCommits({ outgoing: { count: 0, commits: [] }, incoming: { count: 0, commits: [] } });
-          }
-        } finally {
-          refreshState.syncRequest = null;
-          if (refreshState.valid) {
-            setSyncLoading(false);
-          }
-        }
-      })();
-      return refreshState.syncRequest;
-    },
-    [refreshState],
-  );
+    setGitSubscriberActive(gitSubscriberIdRef.current, taskDir, Boolean(isActive));
+  }, [isActive, taskDir]);
 
   useEffect(() => {
     if (prevRebaseInProgress.current && !rebaseInProgress) {
-      refreshState.branchesLoaded = false;
-      refreshState.lastSyncAt = null;
+      invalidateGitState(taskDir);
       if (isActive && document.visibilityState === 'visible' && document.hasFocus()) {
-        void loadBranches();
-        void loadSyncCommits();
+        void loadGitBranches(taskDir);
+        void loadGitSyncCommits(taskDir);
       }
     }
     prevRebaseInProgress.current = rebaseInProgress;
-  }, [isActive, rebaseInProgress, loadBranches, loadSyncCommits, refreshState]);
+  }, [isActive, rebaseInProgress, taskDir]);
 
   useEffect(() => {
     if (isActive && isOpen) {
-      refreshState.lastSyncAt = null;
-      void loadBranches();
-      void loadMainBranch();
-      void loadSyncCommits(false);
+      resetGitSyncAge(taskDir);
+      void loadGitBranches(taskDir);
+      void loadGitMainBranch(taskDir);
+      void loadGitSyncCommits(taskDir, false);
     }
-  }, [isActive, isOpen, refreshState, loadBranches, loadMainBranch, loadSyncCommits]);
+  }, [isActive, isOpen, taskDir]);
 
-  useEffect(() => {
-    if (!isActive) {
-      return;
-    }
-
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let generation = 0;
-    const pause = () => {
-      generation += 1;
-      clearTimeout(timer);
-      timer = undefined;
-    };
-    const resume = () => {
-      pause();
-      if (document.visibilityState !== 'visible' || !document.hasFocus()) {
-        return;
-      }
-
-      if (!refreshState.branchesLoaded) {
-        void loadBranches();
-      }
-      if (!refreshState.mainBranchLoaded) {
-        void loadMainBranch();
-      }
-
-      const currentGeneration = generation;
-      const poll = async () => {
-        if (currentGeneration !== generation || document.visibilityState !== 'visible' || !document.hasFocus()) {
-          return;
-        }
-        await loadSyncCommits(false);
-        if (currentGeneration !== generation) {
-          return;
-        }
-        const age = refreshState.lastSyncAt === null ? 0 : Date.now() - refreshState.lastSyncAt;
-        timer = setTimeout(poll, Math.max(1, GIT_STATE_REFRESH_INTERVAL_MS - age));
-      };
-      void poll();
-    };
-
-    resume();
-    window.addEventListener('focus', resume);
-    window.addEventListener('blur', pause);
-    document.addEventListener('visibilitychange', resume);
-
-    return () => {
-      pause();
-      window.removeEventListener('focus', resume);
-      window.removeEventListener('blur', pause);
-      document.removeEventListener('visibilitychange', resume);
-    };
-  }, [isActive, refreshState, loadBranches, loadMainBranch, loadSyncCommits]);
+  const refreshGitState = async (dir: string) => {
+    await Promise.all([loadGitBranches(dir, true), loadGitSyncCommits(dir)]);
+  };
 
   const handleError = useCallback((error: unknown) => {
     // The error is already logged to the task chat by the backend with a 'Resolve with AI' action
@@ -420,8 +285,7 @@ export const GitBranchesButton = ({
       trackRecentBranch(trimmedName);
       setShowNewBranchInput(false);
       setNewBranchName('');
-      await loadBranches(true);
-      await loadSyncCommits();
+      await refreshGitState(taskDir);
     } catch (error) {
       handleError(error);
     }
@@ -449,8 +313,7 @@ export const GitBranchesButton = ({
       trackRecentBranch(trimmedName);
       setBranchToBase(null);
       setNewBranchFromName('');
-      await loadBranches(true);
-      await loadSyncCommits();
+      await refreshGitState(taskDir);
     } catch (error) {
       handleError(error);
     }
@@ -504,12 +367,10 @@ export const GitBranchesButton = ({
         showInfoNotification(t('git.checkedOutBranch', { branch: branch.name }));
       }
       trackRecentBranch(branch.name);
-      await loadBranches(true);
-      await loadSyncCommits();
+      await refreshGitState(taskDir);
     } catch (error) {
       handleError(error);
-      await loadBranches(true);
-      await loadSyncCommits();
+      await refreshGitState(taskDir);
     } finally {
       checkoutInProgress.current = false;
     }
@@ -533,8 +394,7 @@ export const GitBranchesButton = ({
       } else {
         showInfoNotification(t('git.mergedIntoCurrent', { branch: branch.name }));
       }
-      await loadBranches(true);
-      await loadSyncCommits();
+      await refreshGitState(taskDir);
     } catch (error) {
       handleError(error);
     }
@@ -548,8 +408,7 @@ export const GitBranchesButton = ({
       } else {
         showInfoNotification(t('git.rebasedOnto', { branch: branch.name }));
       }
-      await loadBranches(true);
-      await loadSyncCommits();
+      await refreshGitState(taskDir);
     } catch (error) {
       handleError(error);
     }
@@ -585,8 +444,7 @@ export const GitBranchesButton = ({
       await api.deleteGitBranch(baseDir, taskId, branchToDelete.name, forceDelete);
       showInfoNotification(t('git.branchDeleted', { branch: branchToDelete.name }));
       setBranchToDelete(null);
-      await loadBranches(true);
-      await loadSyncCommits();
+      await refreshGitState(taskDir);
     } catch (error) {
       setBranchToDelete(null);
       if (!forceDelete && error instanceof Error && error.message.includes('not fully merged')) {
@@ -603,11 +461,11 @@ export const GitBranchesButton = ({
       const result = await api.gitPull(baseDir, taskId, pullStrategy === PullStrategy.Rebase);
       const isUpToDate = /up to date/i.test(result.output);
       showInfoNotification(isUpToDate ? t('git.pullUpToDate') : t('git.pullSuccess'));
-      await loadSyncCommits();
+      await loadGitSyncCommits(taskDir);
     } catch (error) {
       handleError(error);
     }
-  }, [api, baseDir, taskId, pullStrategy, t, loadSyncCommits, handleError]);
+  }, [api, baseDir, taskId, pullStrategy, t, taskDir, handleError]);
 
   const handlePull = useCallback(() => {
     handleCloseDropdown();
@@ -632,8 +490,7 @@ export const GitBranchesButton = ({
     try {
       await api.updateGitBranch(baseDir, taskId, branch.name);
       showInfoNotification(t('git.branchUpdated', { branch: branch.name }));
-      await loadBranches(true);
-      await loadSyncCommits();
+      await refreshGitState(taskDir);
     } catch (error) {
       handleError(error);
     }
@@ -661,7 +518,7 @@ export const GitBranchesButton = ({
         await api.gitPush(baseDir, taskId, forcePush, !hasUpstream);
       }
       showInfoNotification(t('git.pushSuccess'));
-      await loadSyncCommits();
+      await loadGitSyncCommits(taskDir);
     } catch (error) {
       if (error instanceof Error && /fetch first|non-fast-forward|rejected because the tip|remote contains work/i.test(error.message)) {
         showErrorNotification(isBasePush ? error.message : t('git.pushRejectedPullFirst'));

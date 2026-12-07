@@ -27,19 +27,22 @@ export class ExtensionFetcher {
   private static readonly GITHUB_REPO = /^[A-Za-z0-9_.-]{1,100}$/;
 
   private cache = new Map<string, CacheEntry>();
-  private getAvailableExtensionsPromise: Promise<AvailableExtension[]> | null = null;
+  private getAvailableExtensionsPromises = new Map<string, Promise<AvailableExtension[]>>();
 
   async getAvailableExtensions(repositories: string[], forceRefresh = false): Promise<AvailableExtension[]> {
-    if (!forceRefresh && this.getAvailableExtensionsPromise) {
-      return await this.getAvailableExtensionsPromise;
+    const key = [...repositories].sort().join('\n');
+    const cached = this.getAvailableExtensionsPromises.get(key);
+    if (!forceRefresh && cached) {
+      return await cached;
     }
 
-    this.getAvailableExtensionsPromise = this.getAvailableExtensionsInternal(repositories, forceRefresh);
+    const promise = this.getAvailableExtensionsInternal(repositories, forceRefresh);
+    this.getAvailableExtensionsPromises.set(key, promise);
 
     try {
-      return await this.getAvailableExtensionsPromise;
+      return await promise;
     } catch (error) {
-      this.getAvailableExtensionsPromise = null;
+      this.getAvailableExtensionsPromises.delete(key);
       throw error;
     }
   }
@@ -131,8 +134,19 @@ export class ExtensionFetcher {
 
     await this.ensureReposCacheDir();
 
-    logger.info(`[ExtensionFetcher] Cloning repository to ${repoDir}`);
-    await execWithShellPath(['git', 'clone', cloneUrl, repoDir], { cwd: EXTENSIONS_REPOS_CACHE_DIR });
+    const subPath = this.getExtensionSubPath(repoUrl);
+    if (subPath) {
+      // Only the extension subdirectory is needed - a sparse shallow clone avoids
+      // downloading the full repository history and tree (200MB+ for the official repo).
+      logger.info(`[ExtensionFetcher] Cloning repository (shallow, sparse) to ${repoDir}`);
+      await execWithShellPath(['git', 'clone', '--depth', '1', '--filter=blob:none', '--sparse', cloneUrl, repoDir], {
+        cwd: EXTENSIONS_REPOS_CACHE_DIR,
+      });
+      await execWithShellPath(['git', '-C', repoDir, 'sparse-checkout', 'set', subPath], { cwd: EXTENSIONS_REPOS_CACHE_DIR });
+    } else {
+      logger.info(`[ExtensionFetcher] Cloning repository (shallow) to ${repoDir}`);
+      await execWithShellPath(['git', 'clone', '--depth', '1', cloneUrl, repoDir], { cwd: EXTENSIONS_REPOS_CACHE_DIR });
+    }
 
     return repoDir;
   }

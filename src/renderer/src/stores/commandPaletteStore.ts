@@ -8,6 +8,19 @@ export enum PaletteItemType {
   Project = 'project',
 }
 
+export enum PaletteTab {
+  All = 'all',
+  Files = 'file',
+  Actions = 'action',
+  Tasks = 'task',
+  Projects = 'project',
+}
+
+export type OpenPaletteOptions = {
+  initialTab?: PaletteTab;
+  filesOnly?: boolean;
+};
+
 export type PaletteItem = {
   id: string;
   label: string;
@@ -22,10 +35,11 @@ export type PaletteItem = {
 
 type CommandPaletteStore = {
   isOpen: boolean;
+  openOptions: OpenPaletteOptions | null;
   providersByScope: Map<string, () => PaletteItem[]>;
   recentlyUsed: string[];
 
-  openPalette: () => void;
+  openPalette: (options?: OpenPaletteOptions) => void;
   closePalette: () => void;
   togglePalette: () => void;
   setItemsProvider: (scope: string, provider: () => PaletteItem[]) => void;
@@ -67,12 +81,13 @@ export const useCommandPaletteStore = createWithEqualityFn<CommandPaletteStore>(
   devtools(
     (set, get) => ({
       isOpen: false,
+      openOptions: null,
       providersByScope: new Map(),
       recentlyUsed: loadRecentlyUsed(),
 
-      openPalette: () => set({ isOpen: true }),
-      closePalette: () => set({ isOpen: false }),
-      togglePalette: () => set((state) => ({ isOpen: !state.isOpen })),
+      openPalette: (options) => set({ isOpen: true, openOptions: options ? { ...options } : null }),
+      closePalette: () => set({ isOpen: false, openOptions: null }),
+      togglePalette: () => set((state) => ({ isOpen: !state.isOpen, openOptions: null })),
 
       setItemsProvider: (scope, provider) => {
         const providersByScope = new Map(get().providersByScope);

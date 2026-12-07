@@ -29,19 +29,37 @@ const loadKimiPlanModels = async (profile: ProviderProfile, settings: SettingsDa
   // Return hardcoded models instead of fetching from API
   const models: Model[] = [
     {
-      id: 'kimi-k2-thinking',
+      id: 'k3.1-pro',
+      providerId: profile.id,
+      maxInputTokens: 1048576,
+      maxOutputTokensLimit: 32768,
+    },
+    {
+      id: 'k3.1-pro-highspeed',
+      providerId: profile.id,
+      maxInputTokens: 1048576,
+      maxOutputTokensLimit: 32768,
+    },
+    {
+      id: 'k3',
+      providerId: profile.id,
+      maxInputTokens: 1048576,
+      maxOutputTokensLimit: 32768,
+    },
+    {
+      id: 'k3-256k',
       providerId: profile.id,
       maxInputTokens: 262144,
       maxOutputTokensLimit: 32768,
     },
     {
-      id: 'k2p5',
+      id: 'kimi-for-coding',
       providerId: profile.id,
-      maxInputTokens: 262144,
+      maxInputTokens: 1048576,
       maxOutputTokensLimit: 32768,
     },
     {
-      id: 'k2p6',
+      id: 'kimi-for-coding-highspeed',
       providerId: profile.id,
       maxInputTokens: 262144,
       maxOutputTokensLimit: 32768,

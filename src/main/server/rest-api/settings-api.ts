@@ -62,6 +62,14 @@ export class SettingsApi extends BaseApi {
       }),
     );
 
+    router.post(
+      '/settings/onboarding',
+      this.handleRequest(async (req, res) => {
+        this.eventsHandler.trackOnboarding(req.body);
+        res.sendStatus(204);
+      }),
+    );
+
     // Get recent projects
     router.get(
       '/settings/recent-projects',

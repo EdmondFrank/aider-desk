@@ -896,11 +896,11 @@ describe('Agent - compactMessagesIfNeeded', () => {
   let agent: Agent;
   let mockProfile: ReturnType<typeof createMockAgentProfile>;
 
-  const buildAgent = (getModelSettings: () => unknown, percentage = 90) => {
+  const buildAgent = (getModelSettings: () => unknown, percentage = 90, tokens: number | 'unset' = 100000) => {
     const mockStore = {
       getSettings: vi.fn(() => ({
         taskSettings: {
-          contextCompactingThreshold: { percentage, tokens: 100000 },
+          contextCompactingThreshold: { percentage, tokens: tokens === 'unset' ? undefined : tokens },
           contextCompactionType: ContextCompactionType.Compact,
         },
       })),
@@ -953,6 +953,7 @@ describe('Agent - compactMessagesIfNeeded', () => {
     task.getContextMessages = vi.fn().mockResolvedValue([]);
     task.addLogMessage = vi.fn();
     task.reloadGroupMessages = vi.fn();
+    task.sendTaskMessageRemoved = vi.fn();
 
     agent['prepareMessages'] = vi.fn().mockResolvedValue([]);
 
@@ -1012,6 +1013,25 @@ describe('Agent - compactMessagesIfNeeded', () => {
 
     // 50000 + 1000 = 51000 < 100000 token threshold
     const task = await runCompact(makeResultMessages(50000));
+
+    expect(task.compactConversation).not.toHaveBeenCalled();
+  });
+
+  it('should use only the percentage threshold when the token threshold is unset', async () => {
+    // maxInputTokens known: 200000, percentage 90 -> 180000; no absolute token cap
+    agent = buildAgent(() => ({ id: 'test-model', providerId: 'test-provider', maxInputTokens: 200000 }), 90, 'unset');
+
+    const below = await runCompact(makeResultMessages(150000));
+    expect(below.compactConversation).not.toHaveBeenCalled();
+
+    const above = await runCompact(makeResultMessages(190000));
+    expect(above.compactConversation).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not compact when the token threshold is unset and the context size is unknown', async () => {
+    agent = buildAgent(() => undefined, 90, 'unset');
+
+    const task = await runCompact(makeResultMessages(120000));
 
     expect(task.compactConversation).not.toHaveBeenCalled();
   });
@@ -1124,6 +1144,57 @@ describe('Agent - compactMessagesIfNeeded', () => {
     const taskNearThreshold = await runCompact([...makeResultMessages(50000), toolMessage], 51500);
 
     expect(taskNearThreshold.compactConversation).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes a target 10% below the effective threshold to task smart compaction', async () => {
+    agent = buildAgent(() => ({ maxInputTokens: 200000 }));
+    mockProfile.autoCompactionType = ContextCompactionType.Smart;
+
+    const task = await runCompact(makeResultMessages(120000), 80000);
+
+    expect(task.smartCompactConversation).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Array),
+      undefined,
+      { tokenTarget: { tokensBefore: 121000, threshold: 80000, targetTokens: 72000 } },
+      undefined,
+    );
+  });
+
+  it('does not trigger smart compaction when usage is between the target and threshold', async () => {
+    agent = buildAgent(() => ({ maxInputTokens: 200000 }));
+    mockProfile.autoCompactionType = ContextCompactionType.Smart;
+
+    const task = await runCompact(makeResultMessages(75000), 80000);
+
+    expect(task.smartCompactConversation).not.toHaveBeenCalled();
+  });
+
+  it('reloads a subagent conversation once and reports when it fits without the requested headroom', async () => {
+    agent = buildAgent(() => ({ maxInputTokens: 200000 }));
+    mockProfile.isSubagent = true;
+    mockProfile.autoCompactionType = ContextCompactionType.Smart;
+    const text = 'File content '.repeat(1000);
+    const task = await runCompact([
+      { id: 'read-call', role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'read', toolName: 'power---file_read', input: {} }] },
+      {
+        id: 'read-result',
+        role: 'tool',
+        content: [{ type: 'tool-result', toolCallId: 'read', toolName: 'power---file_read', output: { type: 'text', value: text } }],
+      },
+      ...Array.from({ length: 9 }, (_, i) => ({ id: `user-${i}`, role: 'user', content: 'continue' })),
+      ...makeResultMessages(100000),
+    ]);
+
+    expect(task.smartCompactConversation).not.toHaveBeenCalled();
+    expect(task.reloadGroupMessages).toHaveBeenCalledTimes(1);
+    expect(task.addLogMessage).toHaveBeenCalledExactlyOnceWith(
+      'info',
+      expect.stringMatching(/Smart-compacted at level 3: .* tokens \(saved ~.* Within the compaction threshold, but still above the 90000-token target/),
+      false,
+      undefined,
+      undefined,
+      true,
+    );
   });
 
   it('should not compact when the trailing tool result keeps the total below the threshold', async () => {

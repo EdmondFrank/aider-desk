@@ -39,34 +39,41 @@ You can manage profiles in **Settings > Agent**, or directly edit the files for 
 
 ## Pre-defined Profiles
 
-AiderDesk comes with three pre-configured profiles that showcase different capabilities:
+AiderDesk comes with four pre-configured profiles covering main coding workflows and focused subagent delegation:
 
-### Power Tools
+### Coder
 
-This profile gives the agent direct file system access for analysis and modification—tools you might know from other AI agentic applications. It's ideal for:
+The default general-purpose coding agent with direct file system access and shell tools. It's ideal for:
 
-- Quick file operations and modifications
-- Code analysis and search
-- System commands and automation
-- Tasks that don't require full codebase context management
+- Investigation, implementation, debugging, and verification using direct file and shell tools
+- Quick file operations and targeted edits
+- Running tests, builds, and system commands
+- Delegating focused investigation or review tasks to `Explorer` and `Reviewer`
 
 ### Aider
 
-This profile leverages Aider's powerful code generation and modification capabilities as a tool for the agent. It's perfect for:
+An Aider-backed coding agent that combines Aider's code generation and repository map with Power Tools for reading, searching, and shell verification (with direct file edit/write tools disabled so code modifications go through Aider). It's ideal for:
 
-- Complex refactoring tasks
-- Multi-file code changes
+- Complex refactoring and multi-file code changes using Aider
 - Maintaining code consistency across large codebases
-- Tasks that benefit from Aider's deep understanding of project context
+- Investigating code with search/read tools and verifying changes with tests or shell commands
+- Delegating focused investigation or review tasks to `Explorer` and `Reviewer`
 
-### Aider with Power Search
+### Explorer
 
-This profile combines the best of both worlds—it offers the search capabilities of Power Tools and uses Aider for the heavy lifting of code generation. It's excellent for:
+A read-only subagent enabled for automatic delegation to investigate focused codebase questions without modifying files or running shell commands. It's ideal for:
 
-- Finding and understanding existing code patterns
-- Making targeted changes to specific parts of the codebase
-- Tasks that require both discovery and modification
-- Working with large, unfamiliar codebases
+- Locating implementations, definitions, callers, and dependencies
+- Tracing behavior and data flow across files
+- Returning concise, evidence-based findings with file and line references
+
+### Reviewer
+
+An independent code-review subagent enabled for automatic delegation to review changes without implementing fixes. It can inspect diffs and request verification commands while keeping file edits disabled. It's ideal for:
+
+- Reviewing changes for correctness, regressions, security, error handling, and test gaps
+- Validating suspected issues through focused inspection and checks
+- Returning prioritized, actionable findings with concrete failure scenarios
 
 ## Profile Configuration
 

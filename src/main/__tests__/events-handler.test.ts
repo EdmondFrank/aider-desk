@@ -29,6 +29,7 @@ describe('EventsHandler', () => {
     } as unknown as ModelManager;
     const telemetryManager = {
       captureProjectOpened: vi.fn(),
+      captureFirstProjectAdded: vi.fn(),
     } as unknown as TelemetryManager;
     const agentProfileManager = {
       getDefaultAgentProfileId: vi.fn(() => 'default-profile'),

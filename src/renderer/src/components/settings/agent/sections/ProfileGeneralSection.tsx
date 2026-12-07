@@ -19,6 +19,7 @@ type Props = {
 
 export const ProfileGeneralSection = ({ profile, settings, onSettingChange }: Props) => {
   const { t } = useTranslation();
+  const effectiveThresholdPercentage = profile.autoCompactThresholdPercentage ?? settings.taskSettings.contextCompactingThreshold.percentage;
 
   const renderCompactionTypeButton = (type: ContextCompactionType, label: string, tooltip: string) => {
     const handleClick = () => {
@@ -195,43 +196,45 @@ export const ProfileGeneralSection = ({ profile, settings, onSettingChange }: Pr
             </div>
           )}
 
-          {/* Auto-compact Threshold Tokens */}
-          <div className="space-y-2">
-            <div className="flex items-center text-xs">
-              <span className="flex-shrink-0 whitespace-nowrap">{t('settings.agent.autoCompactThresholdTokens')}</span>
-              <InfoIcon tooltip={t('settings.agent.autoCompactThresholdTokensTooltip')} className="ml-1" />
-              {profile.autoCompactThresholdTokens === undefined && (
-                <div className="flex items-center justify-end w-full">
-                  <Button
-                    variant="text"
-                    size="xs"
-                    onClick={() => onSettingChange('autoCompactThresholdTokens', settings.taskSettings.contextCompactingThreshold.tokens)}
-                  >
-                    {t('settings.agent.override')}
-                  </Button>
+          {/* Auto-compact Threshold Tokens (not used when auto-compaction is off) */}
+          {effectiveThresholdPercentage !== 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center text-xs">
+                <span className="flex-shrink-0 whitespace-nowrap">{t('settings.agent.autoCompactThresholdTokens')}</span>
+                <InfoIcon tooltip={t('settings.agent.autoCompactThresholdTokensTooltip')} className="ml-1" />
+                {profile.autoCompactThresholdTokens === undefined && (
+                  <div className="flex items-center justify-end w-full">
+                    <Button
+                      variant="text"
+                      size="xs"
+                      onClick={() => onSettingChange('autoCompactThresholdTokens', settings.taskSettings.contextCompactingThreshold.tokens ?? 150000)}
+                    >
+                      {t('settings.agent.override')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {profile.autoCompactThresholdTokens !== undefined && (
+                <div className="flex items-center gap-2 w-full">
+                  <div className="flex-1">
+                    <Input
+                      type="number"
+                      min={0}
+                      step={10000}
+                      value={profile.autoCompactThresholdTokens.toString()}
+                      onChange={(e) => onSettingChange('autoCompactThresholdTokens', Number(e.target.value))}
+                    />
+                  </div>
+                  <IconButton
+                    icon={<FaTimes className="w-3 h-3" />}
+                    onClick={() => onSettingChange('autoCompactThresholdTokens', undefined)}
+                    tooltip={t('settings.agent.clearOverride')}
+                    className="p-1 hover:bg-bg-tertiary-emphasis hover:text-text-error rounded-sm"
+                  />
                 </div>
               )}
             </div>
-            {profile.autoCompactThresholdTokens !== undefined && (
-              <div className="flex items-center gap-2 w-full">
-                <div className="flex-1">
-                  <Input
-                    type="number"
-                    min={0}
-                    step={10000}
-                    value={profile.autoCompactThresholdTokens.toString()}
-                    onChange={(e) => onSettingChange('autoCompactThresholdTokens', Number(e.target.value))}
-                  />
-                </div>
-                <IconButton
-                  icon={<FaTimes className="w-3 h-3" />}
-                  onClick={() => onSettingChange('autoCompactThresholdTokens', undefined)}
-                  tooltip={t('settings.agent.clearOverride')}
-                  className="p-1 hover:bg-bg-tertiary-emphasis hover:text-text-error rounded-sm"
-                />
-              </div>
-            )}
-          </div>
+          )}
 
           {/* Compaction Type */}
           <div className="space-y-2">

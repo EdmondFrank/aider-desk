@@ -2,6 +2,7 @@ import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { CgSpinner } from 'react-icons/cg';
 import { FaFolder } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { ProjectCheckResult, ProjectData } from '@common/types';
 import { useHotkeys } from 'react-hotkeys-hook';
 
@@ -276,6 +277,12 @@ export const OpenProjectDialog = ({ onClose, onAddProject, openProjects }: Props
     );
   }
 
+  const openProjectMessage = isProjectAlreadyOpen
+    ? t('dialogs.projectAlreadyOpenWarning')
+    : !isValidPath && projectPath.length > 0
+      ? t('dialogs.cantOpenProject')
+      : null;
+
   return (
     <ConfirmDialog
       title={t('dialogs.openProjectTitle')}
@@ -319,9 +326,7 @@ export const OpenProjectDialog = ({ onClose, onAddProject, openProjects }: Props
             onSubmit={handleAddProject}
           />
 
-          {isProjectAlreadyOpen && <div className="text-error text-2xs mt-1 px-2">{t('dialogs.projectAlreadyOpenWarning')}</div>}
-
-          {!isValidPath && projectPath.length > 0 && <div className="text-error text-2xs mt-1 px-2">{t('dialogs.cantOpenProject')}</div>}
+          <div className={clsx('text-error text-2xs mt-1 px-2', !openProjectMessage && 'invisible')}>{openProjectMessage ?? '\u00A0'}</div>
 
           {recentProjects.length > 0 && (
             <Accordion className="mt-2" title={<div className="flex items-center gap-2 text-sm">{t('dialogs.recentProjects')}</div>}>

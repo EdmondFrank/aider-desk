@@ -28,6 +28,7 @@ import { startEventLoopMonitor, stopEventLoopMonitor } from '@/diagnostics';
 
 export interface ManagersResult {
   eventsHandler: EventsHandler;
+  telemetryManager: TelemetryManager;
   serverController: ServerController;
   cleanup: () => Promise<void>;
   modelManager: ModelManager;
@@ -69,12 +70,21 @@ export const initManagers = async (store: Store, windowManager?: WindowManager):
   const pythonInstaller = new PythonDependenciesInstaller(eventManager);
 
   // Initialize model manager
+  const existingProviderIds = new Set(store.getProviders().map((provider) => provider.id));
   const modelManager = new ModelManager(store, eventManager, networkManager);
 
   const telemetryManager = new TelemetryManager(store, modelManager);
-  telemetryManager.init().catch((error) => {
-    logger.error('[Telemetry] Telemetry initialization failed, continuing without analytics:', error);
-  });
+  const detectedProvider = store.getProviders().find((provider) => !provider.disabled && !existingProviderIds.has(provider.id));
+  void telemetryManager
+    .init()
+    .then(() => {
+      if (detectedProvider) {
+        telemetryManager.captureFirstProviderConfigured(detectedProvider.provider.name);
+      }
+    })
+    .catch((error) => {
+      logger.error('[Telemetry] Telemetry initialization failed, continuing without analytics:', error);
+    });
 
   // Initialize data manager
   const dataManager = new DataManager();
@@ -252,6 +262,7 @@ export const initManagers = async (store: Store, windowManager?: WindowManager):
 
   return {
     eventsHandler,
+    telemetryManager,
     serverController,
     cleanup,
     modelManager,

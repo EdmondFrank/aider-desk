@@ -18,6 +18,7 @@ import {
 } from '@/stores/projectStore';
 import { unloadTasks } from '@/stores/taskStore';
 import { releaseTaskFiles, useTaskAllFiles } from '@/stores/taskFilesStore';
+import { releaseTaskGitState } from '@/stores/gitStateStore';
 import { getTaskDir, getSortedVisibleTasks } from '@/utils/task-utils';
 import { cleanupProjectCache, cleanupTaskCache } from '@/stores/extensionUIStore';
 import { cleanupProcessingResponseMessage } from '@/hooks/useTaskResponseHandlers';
@@ -42,6 +43,7 @@ import { useActiveAgentProfile } from '@/utils/agents';
 import { PaletteItem, PaletteItemType, useCommandPaletteStore } from '@/stores/commandPaletteStore';
 import { invokeAction, registerAction, unregisterAction } from '@/stores/actionsStore';
 import { FileEditorModal } from '@/components/Workspace/FileEditorModal';
+import { URL_PARAMS, encodeBaseDir, ROUTES } from '@/utils/routes';
 
 const MAX_MOUNTED_TASKS = 5;
 
@@ -61,7 +63,9 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
   const [storedShowArchived, setShowArchived] = useLocalStorage(`task-sidebar-show-archived-${projectDir}`, false);
   const showArchived = storedShowArchived ?? false;
   const showArchivedRef = useRef(showArchived);
-  showArchivedRef.current = showArchived;
+  useEffect(() => {
+    showArchivedRef.current = showArchived;
+  }, [showArchived]);
   const { TASK_HOTKEYS, PROJECT_HOTKEYS } = useConfiguredHotkeys();
   const { isMobile } = useResponsive();
   const setItemsProvider = useCommandPaletteStore((state) => state.setItemsProvider);
@@ -106,6 +110,7 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
     (taskId: string) => {
       unloadTasks([taskId]);
       releaseTaskFiles(taskId);
+      releaseTaskGitState(taskId);
       cleanupProcessingResponseMessage(taskId);
       cleanupTaskCache(projectDir, taskId);
     },
@@ -142,27 +147,28 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
         return;
       }
 
+      const targetParentId = parentId || null;
+      const existingNewTask = tasks.find((task) => !task.createdAt && task.parentId === targetParentId);
+      if (existingNewTask) {
+        if (activeTaskId === existingNewTask.id) {
+          focusActiveTaskPrompt();
+          return;
+        }
+        activateTask(existingNewTask.id);
+        return;
+      }
+
+      const createOptions = parentId ? { parentId } : undefined;
       creatingTaskRef.current = true;
 
       try {
-        const existingNewTask = tasks.find((task) => !task.createdAt && task.parentId === (parentId || null));
-        if (existingNewTask) {
-          if (activeTaskId === existingNewTask.id) {
-            focusActiveTaskPrompt();
-            return;
-          }
-          activateTask(existingNewTask.id);
-          return;
-        }
-
-        const newTask = await api.createNewTask(projectDir, parentId ? { parentId } : undefined);
+        const newTask = await api.createNewTask(projectDir, createOptions);
         activateTask(newTask.id, false, true);
       } catch (error) {
         // eslint-disable-next-line no-console
         console.error('Failed to create new task:', error);
-      } finally {
-        creatingTaskRef.current = false;
       }
+      creatingTaskRef.current = false;
     },
     [starting, tasksLoading, tasks, api, projectDir, activateTask, activeTaskId, focusActiveTaskPrompt],
   );
@@ -211,11 +217,9 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
             startupTask = existingNewTask;
           } else if (!creatingTaskRef.current) {
             creatingTaskRef.current = true;
-            try {
-              startupTask = await api.createNewTask(projectDir);
-            } finally {
+            startupTask = await api.createNewTask(projectDir).finally(() => {
               creatingTaskRef.current = false;
-            }
+            });
           }
           break;
         }
@@ -227,11 +231,9 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
               startupTask = existingNewTask;
             } else if (!creatingTaskRef.current) {
               creatingTaskRef.current = true;
-              try {
-                startupTask = await api.createNewTask(projectDir);
-              } finally {
+              startupTask = await api.createNewTask(projectDir).finally(() => {
                 creatingTaskRef.current = false;
-              }
+              });
             }
           }
           break;
@@ -271,6 +273,7 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
         ?.find((t) => t.id === taskData.id);
       if (existingTask && getTaskDir(existingTask) !== getTaskDir(taskData)) {
         releaseTaskFiles(taskData.id);
+        releaseTaskGitState(taskData.id);
       }
       addProjectTask(projectDir, taskData);
       if ((!existingTask || existingTask.archived) && !taskData.archived) {
@@ -301,6 +304,7 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
     const handleTaskDeleted = (taskData: TaskData) => {
       removeProjectTask(projectDir, taskData.id);
       releaseTaskFiles(taskData.id);
+      releaseTaskGitState(taskData.id);
       setMountedTaskIds((current) => (current.includes(taskData.id) ? current.filter((id) => id !== taskData.id) : current));
     };
 
@@ -378,6 +382,7 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
       clearProjectTasks(projectDir);
       unloadTasks(taskIds);
       taskIds.forEach(releaseTaskFiles);
+      taskIds.forEach(releaseTaskGitState);
       taskIds.forEach(cleanupProcessingResponseMessage);
       cleanupProjectCache(projectDir);
     };
@@ -1027,7 +1032,13 @@ export const ProjectView = ({ projectDir, isProjectActive = false, initialTaskId
           </div>
           {(isEditorOpen || editorOpenFiles.length > 0) && (
             <Activity mode={isEditorOpen ? 'visible' : 'hidden'}>
-              <FileEditorModal baseDir={projectDir} activeTaskId={activeTaskId ?? undefined} onClose={() => closeEditor(projectDir)} />
+              <FileEditorModal
+                baseDir={projectDir}
+                activeTaskId={activeTaskId ?? undefined}
+                onClose={() => closeEditor(projectDir)}
+                openInWindowUrl={`#${ROUTES.FileEditor}?${URL_PARAMS.PROJECT}=${encodeBaseDir(projectDir)}`}
+                openInWindowTitle={t('fileEditor.title')}
+              />
             </Activity>
           )}
         </div>

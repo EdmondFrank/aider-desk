@@ -6,6 +6,7 @@ import {
   FileWatchMode,
   MemoryEmbeddingProvider,
   MessageViewMode,
+  MessageStyle,
   ProjectData,
   ProjectSettings,
   ProjectStartMode,
@@ -62,6 +63,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   fullMessageRendering: false,
   aiderDeskAutoUpdate: true,
   messageViewMode: MessageViewMode.Compact,
+  messageStyle: MessageStyle.Full,
   showMessageMap: true,
   diffViewMode: DiffViewMode.SideBySide,
   aider: {
@@ -75,7 +77,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   },
   preferredModels: [],
   llmProviders: {},
-  telemetryEnabled: true,
+  telemetryEnabled: false,
   windowTitleTemplate: 'AiderDesk - {project}',
   promptBehavior: {
     suggestionMode: SuggestionMode.Automatically,
@@ -114,8 +116,8 @@ export const DEFAULT_SETTINGS: SettingsData = {
     showTaskStateActions: true,
     worktreeSymlinkFolders: ['node_modules', 'vendor', '__pycache__', '.venv', 'venv'],
     worktreePostCreateCommand: '',
-    contextCompactingThreshold: { percentage: 90, tokens: 100000 },
-    contextCompactionType: ContextCompactionType.Compact,
+    contextCompactingThreshold: { percentage: 90, tokens: 150000 },
+    contextCompactionType: ContextCompactionType.Smart,
     defaultWorkingMode: 'local',
     worktreeBranchPrefix: 'aider-desk/task/',
     renameBranchOnNameGeneration: true,
@@ -136,7 +138,15 @@ const compareBaseDirs = (baseDir1: string, baseDir2: string): boolean => {
   return normalizeBaseDir(baseDir1) === normalizeBaseDir(baseDir2);
 };
 
+export interface ActivationMilestones {
+  firstLaunchAt: number;
+  firstProjectAddedAt?: number | null;
+  firstAgentRunAt?: number;
+  firstProviderConfiguredAt?: number | null;
+}
+
 interface StoreSchema {
+  activationMilestones?: ActivationMilestones;
   windowState: WindowState;
   openProjects: ProjectData[];
   recentProjects: string[]; // baseDir paths of recently closed projects
@@ -166,6 +176,28 @@ export class Store {
     if (settings) {
       await this.migrateSettings(settings, openProjects, providers);
     }
+    this.getActivationMilestones();
+  }
+
+  getActivationMilestones(): ActivationMilestones {
+    const milestones = this.store.get('activationMilestones');
+    if (milestones) {
+      return milestones;
+    }
+
+    const initialMilestones: ActivationMilestones = { firstLaunchAt: Date.now() };
+    if (this.getOpenProjects().length || this.getRecentProjects().length) {
+      initialMilestones.firstProjectAddedAt = null;
+    }
+    if (this.getProviders().some((provider) => !provider.disabled)) {
+      initialMilestones.firstProviderConfiguredAt = null;
+    }
+    this.saveActivationMilestones(initialMilestones);
+    return initialMilestones;
+  }
+
+  saveActivationMilestones(milestones: ActivationMilestones): void {
+    this.store.set('activationMilestones', milestones);
   }
 
   getUserId(): string {
@@ -499,7 +531,7 @@ export class Store {
       height: 670,
       x: undefined,
       y: undefined,
-      isMaximized: false,
+      isMaximized: true,
     };
   }
 

@@ -1,6 +1,6 @@
 import { screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { TaskData, ModelsData, Message, DefaultTaskState } from '@common/types';
+import { TaskData, ModelsData, Message, DefaultTaskState, UpdatedFile } from '@common/types';
 import { toast } from 'react-toastify';
 
 import { TaskView } from '../TaskView';
@@ -31,6 +31,7 @@ vi.mock('@/contexts/ApiContext', () => ({
 }));
 
 vi.mock('@/stores/settingsStore', () => ({
+  useSaveSettings: vi.fn(),
   useSettingsStore: vi.fn(),
 }));
 
@@ -73,9 +74,15 @@ vi.mock('@/stores/taskStore', () => ({
   useTaskQueuedPrompts: vi.fn(),
 }));
 
+const EMPTY_UPDATED_FILES: UpdatedFile[] = [];
+
 vi.mock('@/stores/taskFilesStore', () => ({
   useTaskAllFiles: vi.fn(() => []),
   useTaskAutocompletionWords: vi.fn(() => []),
+  useTaskUpdatedFiles: vi.fn(() => EMPTY_UPDATED_FILES),
+  fetchTaskUpdatedFiles: vi.fn().mockResolvedValue(undefined),
+  setTaskUpdatedFiles: vi.fn(),
+  updateTaskUpdatedFiles: vi.fn(),
 }));
 
 vi.mock('@/contexts/ModelProviderContext', () => ({
@@ -319,7 +326,7 @@ describe('TaskView', () => {
     await act(async () => {
       fireEvent.click(screen.getByText('Run Prompt'));
     });
-    expect(mockApi.runPrompt).toHaveBeenCalledWith(projectDir, mockTask.id, 'hello', 'code', undefined);
+    expect(mockApi.runPrompt).toHaveBeenCalledWith(projectDir, mockTask.id, 'hello', 'code', undefined, expect.any(String));
   });
 
   it('saves an edited sole saved prompt without running it', async () => {

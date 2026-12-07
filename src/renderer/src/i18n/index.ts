@@ -8,6 +8,7 @@ import zh from '@common/locales/zh.json';
 import ru from '@common/locales/ru.json';
 import ko from '@common/locales/ko.json';
 import it from '@common/locales/it.json';
+import es from '@common/locales/es.json';
 
 export const SUPPORTED_LANGUAGES = {
   en: {
@@ -34,6 +35,10 @@ export const SUPPORTED_LANGUAGES = {
     label: 'Italiano',
     countryCode: 'IT',
   },
+  es: {
+    label: 'Español',
+    countryCode: 'ES',
+  },
 };
 
 // eslint-disable-next-line import/no-named-as-default-member
@@ -48,6 +53,7 @@ void i18n
       ru: { translation: ru },
       ko: { translation: ko },
       it: { translation: it },
+      es: { translation: es },
     },
     fallbackLng: 'en',
     interpolation: {

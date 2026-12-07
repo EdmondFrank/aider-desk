@@ -90,7 +90,7 @@ import type { ToolContent, JSONValue } from '@common/types';
 import type { RegisteredCommand } from '@/extensions/extension-manager';
 import type { WatchHandle } from '@/file-watcher-manager';
 import type { SmartCompactionPassSelection } from '@/agent/smart-compaction';
-import type { ContextGenerationOptions, ContextGenerationResult, SmartCompactionOptions } from '@common/extensions';
+import type { ContextGenerationOptions, ContextGenerationResult } from '@common/extensions';
 
 import { shutdown } from '@/shutdown';
 import { translate } from '@/utils/i18n';
@@ -108,7 +108,7 @@ import {
   isLiteFork,
 } from '@/constants';
 import { Agent, AgentProfileManager, McpConfigManager, McpManager } from '@/agent';
-import { DurabilityManager } from '@/agent/durability/durability-manager';
+import { DurabilityManager, LIVENESS_STALE_MS } from '@/agent/durability/durability-manager';
 import { safeJsonStringify } from '@/agent/utils';
 import { createSubagentPromptContext, findEnabledSubagent, runSubagentTask } from '@/agent/subagent';
 import { Connector } from '@/connector';
@@ -121,7 +121,7 @@ import { CustomCommandManager, ShellCommandError } from '@/custom-commands';
 import { TelemetryManager } from '@/telemetry';
 import { EventManager } from '@/events';
 import { execWithShellPath, getEnvironmentVariablesForAider, isDirectory } from '@/utils';
-import { ContextManager } from '@/task/context-manager';
+import { ContextManager, getMaxReferencedCheckpointId } from '@/task/context-manager';
 import { Project } from '@/project';
 import { AiderManager } from '@/task/aider-manager';
 import { SkillManager } from '@/skills/skill-manager';
@@ -131,7 +131,14 @@ import { getElectronApp } from '@/app';
 import { PromptsManager } from '@/prompts';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
 import { getNetworkEnvVars } from '@/network-manager';
-import { CompactionLevel, extractSummary, smartCompactMessages } from '@/agent/compaction';
+import {
+  CompactionLevel,
+  extractSummary,
+  formatSmartCompactionResult,
+  smartCompactMessages,
+  smartCompactToTokenTarget,
+  type TaskSmartCompactionOptions,
+} from '@/agent/compaction';
 
 export const INTERNAL_TASK_ID = 'internal';
 // fork: 10 ms flushed ~100 socket.io events per second per task, and every flush also waits for
@@ -172,6 +179,8 @@ const getTaskFinishedNotificationText = (task: TaskData) => {
 
 export class Task {
   private initialized = false;
+  private recoveryWaitTimer?: NodeJS.Timeout;
+  private cancelRecoveryWait?: () => void;
   private initPromise: Promise<void> | null = null;
   private worktreeSetupPromise: Promise<void> | null = null;
   private connectors: Connector[] = [];
@@ -932,6 +941,8 @@ export class Task {
 
   public async close(clearContext = false, cleanupEmptyTask = true) {
     const track = <T>(stage: string, run: () => T | Promise<T>) => shutdown.track(`task.${stage}`, run, { baseDir: this.project.baseDir, taskId: this.taskId });
+    this.cancelRecoveryWait?.();
+    this.cancelRecoveryWait = undefined;
     this.stopFileWatching();
     if (!this.initialized) {
       return;
@@ -1067,54 +1078,74 @@ export class Task {
       return [];
     }
 
-    await this.ensureWorktreeCreated();
-
-    let skillsToActivate: string[] | undefined;
-    let inputHistoryOverride: string | undefined;
-    const skillCommand = parseSkillCommand(prompt);
-    if (skillCommand) {
-      try {
-        await this.validateUserInvocableSkill(skillCommand.skillName);
-      } catch (error) {
-        logger.error('Failed to activate skill from prompt', { baseDir: this.project.baseDir, taskId: this.taskId, error });
-        this.addLogMessage('error', error instanceof Error ? error.message : String(error));
-        return [];
+    // Mark the task as InProgress before any setup work so every task-updated event emitted from
+    // here on (worktree setup, extension hooks, profile saving) already carries the running state
+    // instead of briefly reverting the UI's optimistic in-progress state.
+    const stateBeforePrompt = this.task.state;
+    const revertEarlyInProgress = async () => {
+      if (stateBeforePrompt !== DefaultTaskState.InProgress && this.task.state === DefaultTaskState.InProgress) {
+        await this.saveTask({ state: stateBeforePrompt });
       }
-
-      skillsToActivate = [skillCommand.skillName];
-      inputHistoryOverride = prompt;
-      prompt = skillCommand.prompt || `Execute ${skillCommand.skillName} skill`;
+    };
+    if (stateBeforePrompt !== DefaultTaskState.InProgress) {
+      await this.saveTask({ state: DefaultTaskState.InProgress });
     }
 
+    let skillsToActivate: string[] | undefined;
     let promptContext: PromptContext = {
       id: AIDER_MODES.includes(mode) ? userMessageId : uuidv4(),
       userMessageId,
     };
 
-    const extensionResult = await this.extensionManager.dispatchEvent('onPromptStarted', { prompt, mode, promptContext }, this.project, this);
-    if (extensionResult.blocked) {
-      logger.debug('Prompt blocked by extension');
-      return [];
+    try {
+      await this.ensureWorktreeCreated();
+
+      let inputHistoryOverride: string | undefined;
+      const skillCommand = parseSkillCommand(prompt);
+      if (skillCommand) {
+        try {
+          await this.validateUserInvocableSkill(skillCommand.skillName);
+        } catch (error) {
+          logger.error('Failed to activate skill from prompt', { baseDir: this.project.baseDir, taskId: this.taskId, error });
+          this.addLogMessage('error', error instanceof Error ? error.message : String(error));
+          await revertEarlyInProgress();
+          return [];
+        }
+
+        skillsToActivate = [skillCommand.skillName];
+        inputHistoryOverride = prompt;
+        prompt = skillCommand.prompt || `Execute ${skillCommand.skillName} skill`;
+      }
+
+      const extensionResult = await this.extensionManager.dispatchEvent('onPromptStarted', { prompt, mode, promptContext }, this.project, this);
+      if (extensionResult.blocked) {
+        logger.debug('Prompt blocked by extension');
+        await revertEarlyInProgress();
+        return [];
+      }
+      prompt = extensionResult.prompt;
+      mode = extensionResult.mode;
+      promptContext = extensionResult.promptContext;
+
+      logger.info('Running prompt:', {
+        baseDir: this.project.baseDir,
+        prompt: prompt.substring(0, 100),
+        mode,
+        promptContext,
+      });
+
+      if (addToInputHistory) {
+        await this.project.addToInputHistory(inputHistoryOverride ?? prompt);
+      }
+
+      this.addUserMessage(userMessageId, prompt, promptContext, images);
+      this.addLogMessage('loading');
+
+      await this.telemetryManager.captureRunPrompt(this, mode);
+    } catch (error) {
+      await revertEarlyInProgress();
+      throw error;
     }
-    prompt = extensionResult.prompt;
-    mode = extensionResult.mode;
-    promptContext = extensionResult.promptContext;
-
-    logger.info('Running prompt:', {
-      baseDir: this.project.baseDir,
-      prompt: prompt.substring(0, 100),
-      mode,
-      promptContext,
-    });
-
-    if (addToInputHistory) {
-      await this.project.addToInputHistory(inputHistoryOverride ?? prompt);
-    }
-
-    this.addUserMessage(userMessageId, prompt, promptContext, images);
-    this.addLogMessage('loading');
-
-    await this.telemetryManager.captureRunPrompt(this, mode);
 
     let responses: ResponseCompletedData[] = [];
     if (!AIDER_MODES.includes(mode)) {
@@ -1122,6 +1153,7 @@ export class Task {
       logger.debug('AgentProfile:', profile);
 
       if (!profile) {
+        await revertEarlyInProgress();
         throw new Error('No active Agent profile found');
       }
 
@@ -1222,8 +1254,22 @@ export class Task {
     sendNotification = true,
     skillsToActivate?: string[],
   ): Promise<ResponseCompletedData[]> {
+    const stateAtEntry = this.task.state;
+
     await this.waitForCurrentPromptToFinish();
     await this.ensureWorktreeCreated();
+
+    if (this.task.state !== stateAtEntry) {
+      // The task state changed while preparing the prompt (e.g. the user interrupted during
+      // worktree setup) - don't flip the state back to InProgress.
+      logger.info('Task state changed while preparing the prompt, skipping aider run:', {
+        baseDir: this.project.baseDir,
+        taskId: this.taskId,
+        stateAtEntry,
+        currentState: this.task.state,
+      });
+      return [];
+    }
 
     await this.saveTask({
       name: this.task.name || this.getTaskNameFromPrompt(prompt),
@@ -1278,6 +1324,17 @@ export class Task {
     promptContext = extensionResult.promptContext;
     messages = extensionResult.messages;
     files = extensionResult.files;
+
+    if (this.task.state !== stateAtEntry) {
+      // The task was interrupted while preparing the aider prompt - don't send it.
+      logger.info('Task state changed while preparing the aider prompt, skipping it:', {
+        baseDir: this.project.baseDir,
+        taskId: this.taskId,
+        stateAtEntry,
+        currentState: this.task.state,
+      });
+      return [];
+    }
 
     const effectiveAutonomyMode = extensionResult.autonomyMode ?? this.task.autonomyMode ?? DEFAULT_AUTONOMY_MODE;
     let responses = await this.sendPromptToAider(prompt, promptContext, mode, messages, files, {
@@ -1346,6 +1403,8 @@ export class Task {
     images?: string[],
     skillsToActivate?: string[],
   ): Promise<ResponseCompletedData[]> {
+    const stateAtEntry = this.task.state;
+
     if (waitForCurrentAgentToFinish) {
       await this.waitForCurrentAgentToFinish();
     }
@@ -1355,6 +1414,18 @@ export class Task {
     }
 
     await this.ensureWorktreeCreated();
+
+    if (this.task.state !== stateAtEntry) {
+      // The task state changed while preparing the prompt (e.g. the user interrupted during
+      // worktree setup) - don't start the agent and don't flip the state back to InProgress.
+      logger.info('Task state changed while preparing the prompt, skipping agent run:', {
+        baseDir: this.project.baseDir,
+        taskId: this.taskId,
+        stateAtEntry,
+        currentState: this.task.state,
+      });
+      return [];
+    }
 
     await this.saveTask({
       name: this.task.name || this.getTaskNameFromPrompt(prompt || ''),
@@ -2069,6 +2140,7 @@ export class Task {
 
     await this.sendContextFilesUpdated();
     await this.updateContextInfo(true, true);
+    await this.updateAutocompletionData();
 
     return true;
   }
@@ -2091,6 +2163,7 @@ export class Task {
 
     await this.sendContextFilesUpdated();
     await this.updateContextInfo(true, true);
+    await this.updateAutocompletionData();
   }
 
   public sendDropFile(filePath: string, readOnly?: boolean, noUpdate?: boolean): void {
@@ -3058,6 +3131,41 @@ export class Task {
     if (DISABLE_RECOVERY) {
       return;
     }
+    // Only touch heartbeat data before recovery: the heartbeat column is advanced exclusively
+    // by the liveness ticker, unlike updated_at which checkpoint repair writes also bump.
+    const isLive = (heartbeatAt: number | undefined) => heartbeatAt !== undefined && Date.now() - heartbeatAt < LIVENESS_STALE_MS;
+    let freshness = this.durabilityManager.getJournalFreshness();
+    if ([...freshness.values()].some(isLive)) {
+      // The journal heartbeat looks fresh, but the owner may have just crashed. Wait out the
+      // staleness window and re-check: a live owner keeps advancing heartbeat_at, a dead one
+      // does not. The wait is unref'd and cancelled by close().
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, LIVENESS_STALE_MS);
+        timer.unref?.();
+        this.recoveryWaitTimer = timer;
+        this.cancelRecoveryWait = () => {
+          clearTimeout(timer);
+          this.recoveryWaitTimer = undefined;
+          resolve();
+        };
+      });
+      if (!this.recoveryWaitTimer) {
+        return;
+      }
+      this.recoveryWaitTimer = undefined;
+      this.cancelRecoveryWait = undefined;
+      freshness = this.durabilityManager.getJournalFreshness();
+    }
+    const recoverableRoots = this.durabilityManager.getRecoverableRoots();
+    const liveRoots = recoverableRoots.filter((execution) => isLive(freshness.get(execution.promptContext.id)));
+    if (liveRoots.length > 0) {
+      logger.info('Skipping recovery of task executions that appear to be running in another app instance', {
+        baseDir: this.project.baseDir,
+        taskId: this.taskId,
+        executions: liveRoots.map((execution) => execution.promptContext.id),
+      });
+      return;
+    }
     await this.durabilityManager.flushCancelled(this.persistDurableMessages.bind(this));
     if (this.store.getSettings().resumeAgentAfterRestart === false) {
       return;
@@ -3166,8 +3274,8 @@ export class Task {
       taskId: this.taskId,
     });
     this.durabilityManager.clear();
-    this.contextManager.clearContextFiles();
-    this.contextManager.clearMessages();
+    this.contextManager.clearContextFiles(false);
+    this.contextManager.clearMessages(false);
     await this.contextManager.save();
   }
 
@@ -3590,8 +3698,27 @@ export class Task {
     }
 
     if (!AIDER_MODES.includes(mode)) {
-      const profile = await this.getTaskAgentProfile();
+      // Mark the task as InProgress before loading the profile so no stale task-updated event is
+      // emitted with the old state while resuming.
+      const stateBeforeResume = this.task.state;
+      const revertEarlyInProgress = async () => {
+        if (stateBeforeResume !== DefaultTaskState.InProgress && this.task.state === DefaultTaskState.InProgress) {
+          await this.saveTask({ state: stateBeforeResume });
+        }
+      };
+      if (stateBeforeResume !== DefaultTaskState.InProgress) {
+        await this.saveTask({ state: DefaultTaskState.InProgress });
+      }
+
+      let profile: AgentProfile | null;
+      try {
+        profile = await this.getTaskAgentProfile();
+      } catch (error) {
+        await revertEarlyInProgress();
+        throw error;
+      }
       if (!profile) {
+        await revertEarlyInProgress();
         throw new Error('No active Agent profile found for resume');
       }
 
@@ -3763,9 +3890,10 @@ export class Task {
   public async smartCompactConversation(
     contextMessages?: ContextMessage[],
     infoMessage = 'Conversation smart-compacted.',
-    options?: SmartCompactionOptions,
+    options?: TaskSmartCompactionOptions,
     executionId?: string,
   ): Promise<ContextMessage[]> {
+    const tokenTarget = options?.tokenTarget;
     if (!contextMessages) {
       contextMessages = await this.contextManager.getContextMessages();
     }
@@ -3775,16 +3903,18 @@ export class Task {
       return [];
     }
 
-    const contextIds = new Set(contextMessages.map((message) => message.id));
-    const retainedLogs = (await this.contextManager.getContextMessages()).filter((message) => message.role === 'log' && !contextIds.has(message.id));
-    contextMessages = [...contextMessages, ...retainedLogs];
+    if (!tokenTarget) {
+      const contextIds = new Set(contextMessages.map((message) => message.id));
+      const retainedLogs = (await this.contextManager.getContextMessages()).filter((message) => message.role === 'log' && !contextIds.has(message.id));
+      contextMessages = [...contextMessages, ...retainedLogs];
+    }
 
     // backing up the current context before compacting so the pre-compaction history stays available
     const checkpointId = await this.contextManager.backupContext();
 
     if (options?.compactionLevel !== undefined) {
       this.smartCompactionLevel = Math.min(Math.max(Math.round(options.compactionLevel), 1), CompactionLevel.Max) as CompactionLevel;
-    } else if (!options) {
+    } else if (!options || tokenTarget) {
       // Determine compaction level based on messages since last compaction
       const messagesSinceLastCompaction = contextMessages.length - this.lastSmartCompactionMessageCount;
       if (messagesSinceLastCompaction <= 3) {
@@ -3807,12 +3937,18 @@ export class Task {
     });
     const protectedMessageCount = options?.protectedMessageCount ?? 10;
     const passes: SmartCompactionPassSelection | undefined = options?.passes;
-    const compactedMessages = await smartCompactMessages(contextMessages, protectedMessageCount, this.smartCompactionLevel, passes);
+    const adaptiveResult = tokenTarget ? await smartCompactToTokenTarget(contextMessages, this.smartCompactionLevel, tokenTarget, options) : undefined;
+    const compactedMessages =
+      adaptiveResult?.messages ?? (await smartCompactMessages(contextMessages, protectedMessageCount, this.smartCompactionLevel, passes));
     const compactedIds = new Set(compactedMessages.map((message) => message.id));
     const currentLogs = (await this.contextManager.getContextMessages()).filter((message) => message.role === 'log' && !compactedIds.has(message.id));
     compactedMessages.push(...currentLogs);
 
     this.lastSmartCompactionMessageCount = compactedMessages.length;
+    if (adaptiveResult && tokenTarget) {
+      this.smartCompactionLevel = adaptiveResult.level;
+      infoMessage = formatSmartCompactionResult(this.store.getSettings().language, tokenTarget, adaptiveResult);
+    }
 
     await this.contextManager.loadMessages(compactedMessages, false, executionId, true);
     await this.updateContextInfo();
@@ -4124,7 +4260,17 @@ export class Task {
       this.eventManager.sendUpdateAutocompletion(this.project.baseDir, this.taskId, words);
     }
 
-    const allFiles = await getAllFiles(this.getTaskDir(), useGit);
+    const projectFiles = await getAllFiles(this.getTaskDir(), useGit);
+    // include context files that are outside of the project so they are offered in autocompletion as well
+    const taskDir = this.getTaskDir();
+    const outsideContextFiles = (await this.getContextFiles())
+      .map((file) => file.path)
+      .filter((filePath) => {
+        const relativePath = path.relative(taskDir, path.resolve(taskDir, filePath));
+        return relativePath.startsWith('..') || path.isAbsolute(relativePath);
+      });
+    const allFiles = [...new Set([...projectFiles, ...outsideContextFiles])];
+
     if (force || !this.autocompletionAllFiles || !isEqual(this.autocompletionAllFiles, allFiles)) {
       this.eventManager.sendUpdateAutocompletion(this.project.baseDir, this.taskId, words, allFiles);
     }
@@ -4646,7 +4792,7 @@ ${error.stderr}`,
   private async sendTaskGitStatusUpdated() {
     // These methods are often invoked fire-and-forget (void); never let them produce unhandled rejections
     try {
-      this.eventManager.sendTaskGitStatusUpdated(this.project.baseDir, this.taskId, await this.getTaskGitStatus());
+      this.eventManager.sendTaskGitStatusUpdated(this.project.baseDir, this.taskId, this.getTaskDir(), await this.getTaskGitStatus());
     } catch (error) {
       logger.error('Failed to send task git status update:', error);
     }
@@ -6029,6 +6175,9 @@ ${error.stderr}`,
     const messages = await sourceTask.getContextMessages();
     this.contextManager.setContextMessages(messages);
 
+    // Copy compaction checkpoints so undo actions in copied messages keep working
+    await this.contextManager.copyCompactionCheckpointsFrom(sourceTask.contextManager);
+
     await this.updateContextInfo();
 
     // Copy todos
@@ -6057,8 +6206,9 @@ ${error.stderr}`,
     await this.addFiles(...contextFiles);
 
     const forkedMessages = typeof forkPoint === 'string' ? sourceTask.contextManager.getMessagesUpTo(forkPoint) : forkPoint;
-    if (checkpointId) {
-      await this.contextManager.copyCompactionCheckpointsFrom(sourceTask.contextManager, checkpointId);
+    const checkpointToCopy = checkpointId ?? getMaxReferencedCheckpointId(forkedMessages);
+    if (checkpointToCopy) {
+      await this.contextManager.copyCompactionCheckpointsFrom(sourceTask.contextManager, checkpointToCopy);
     }
 
     // Save forked messages into new task

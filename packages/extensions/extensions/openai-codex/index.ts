@@ -879,6 +879,7 @@ export default class OpenAICodexAuthExtension implements Extension {
     description: 'OpenAI Codex provider using ChatGPT Plus/Pro OAuth authentication with a dedicated sign-in UI (browser or device code)',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/openai-codex/icon.png',
     author: 'wladimiiir',
+    capabilities: ['providers'],
   };
 
   private configComponentJsx = '';

@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext, useEffect, useMemo } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo } from 'react';
 import { UIComponentProps, UIComponents } from '@common/extensions';
 import { BUILT_IN_TASK_STATE_DEFINITIONS } from '@common/task-states';
 import { AgentProfile, TaskData, Message } from '@common/types';
@@ -24,6 +24,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { Button } from '@/components/common/Button';
 import { SplitButton } from '@/components/common/SplitButton';
 import { initExtensionLibraryLoader } from '@/utils/extension-library-loader';
+import { useFileEditorStore } from '@/stores/fileEditorStore';
 import { ModalOverlayLayout } from '@/components/common/ModalOverlayLayout';
 import { CodeBlock } from '@/components/common/CodeBlock';
 import { ExpandableMessageBlock } from '@/components/message/ExpandableMessageBlock';
@@ -134,6 +135,12 @@ export const useExtensions = (): ExtensionsHookResult => {
   const { projectDir, task, agentProfile, activateTask } = useExtensionsContext();
   const modelProviders = useOptionalModelProviders();
   const icons = useReactIcons();
+  const openFileInEditor = useCallback(
+    (path: string) => {
+      useFileEditorStore.getState().openFile(projectDir ?? '', path, task?.id ?? '');
+    },
+    [projectDir, task?.id],
+  );
   const componentProps = useMemo<UIComponentProps>(
     () => ({
       projectDir,
@@ -145,8 +152,9 @@ export const useExtensions = (): ExtensionsHookResult => {
       icons: icons ?? reactIcons,
       libraries: EMPTY_LIBRARIES,
       activateTask,
+      openFileInEditor,
     }),
-    [projectDir, task, agentProfile, modelProviders, icons, activateTask],
+    [projectDir, task, agentProfile, modelProviders, icons, activateTask, openFileInEditor],
   );
 
   return { componentProps };

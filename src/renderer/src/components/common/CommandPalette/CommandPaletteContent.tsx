@@ -4,17 +4,9 @@ import { clsx } from 'clsx';
 import { useLocalStorage } from '@reactuses/core';
 
 import { TaskStateChip } from '@/components/common/TaskStateChip';
-import { collectPaletteItems, PaletteItem, PaletteItemType, useCommandPaletteStore } from '@/stores/commandPaletteStore';
+import { collectPaletteItems, PaletteItem, PaletteItemType, PaletteTab, useCommandPaletteStore } from '@/stores/commandPaletteStore';
 
 const PAGE_SIZE = 20;
-
-enum PaletteTab {
-  All = 'all',
-  Files = 'file',
-  Actions = 'action',
-  Tasks = 'task',
-  Projects = 'project',
-}
 
 const TABS = [PaletteTab.All, PaletteTab.Files, PaletteTab.Actions, PaletteTab.Tasks, PaletteTab.Projects];
 
@@ -61,8 +53,11 @@ export const CommandPaletteContent = () => {
   const providersByScope = useCommandPaletteStore((state) => state.providersByScope);
   const recentlyUsed = useCommandPaletteStore((state) => state.recentlyUsed);
   const addRecentlyUsed = useCommandPaletteStore((state) => state.addRecentlyUsed);
+  const openOptions = useCommandPaletteStore((state) => state.openOptions);
   const [storedActiveTab, setActiveTab] = useLocalStorage<PaletteTab>('command-palette-active-tab', PaletteTab.All);
-  const activeTab = storedActiveTab ?? PaletteTab.All;
+  const [sessionActiveTab, setSessionActiveTab] = useState<PaletteTab | null>(() => openOptions?.initialTab ?? null);
+  const activeTab = openOptions?.filesOnly ? PaletteTab.Files : (sessionActiveTab ?? storedActiveTab ?? PaletteTab.All);
+  const tabs = useMemo(() => (openOptions?.filesOnly ? [PaletteTab.Files] : TABS), [openOptions?.filesOnly]);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -184,13 +179,19 @@ export const CommandPaletteContent = () => {
 
   const selectTab = useCallback(
     (tab: PaletteTab) => {
-      setActiveTab(tab);
+      // When the palette was opened with an explicit tab (e.g. Files-only mode), keep the
+      // session override instead of overwriting the user's persisted default tab
+      if (sessionActiveTab !== null) {
+        setSessionActiveTab(tab);
+      } else {
+        setActiveTab(tab);
+      }
       shouldScrollSelectionIntoViewRef.current = true;
       setSelectedId(null);
       setVisibleCount(PAGE_SIZE);
       inputRef.current?.focus();
     },
-    [setActiveTab],
+    [sessionActiveTab, setActiveTab],
   );
 
   const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -217,10 +218,10 @@ export const CommandPaletteContent = () => {
     (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === 'Tab') {
         event.preventDefault();
-        const currentIndex = TABS.indexOf(activeTab);
+        const currentIndex = tabs.indexOf(activeTab);
         const direction = event.shiftKey ? -1 : 1;
-        const nextIndex = (currentIndex + direction + TABS.length) % TABS.length;
-        selectTab(TABS[nextIndex]);
+        const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
+        selectTab(tabs[nextIndex]);
       } else if (event.key === 'ArrowDown') {
         event.preventDefault();
         moveSelection(1);
@@ -235,7 +236,7 @@ export const CommandPaletteContent = () => {
         }
       }
     },
-    [activeTab, executeItem, moveSelection, selectTab, selectedIndex, visibleItems],
+    [activeTab, executeItem, moveSelection, selectTab, selectedIndex, tabs, visibleItems],
   );
 
   const handleBackdropClick = () => {
@@ -253,7 +254,7 @@ export const CommandPaletteContent = () => {
         onClick={handleContentClick}
       >
         <div className="px-2 pt-2 flex gap-1 border-b border-bg-tertiary-strong">
-          {TABS.map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab}
               className={clsx(

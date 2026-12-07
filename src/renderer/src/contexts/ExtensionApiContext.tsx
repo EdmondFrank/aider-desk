@@ -1,7 +1,8 @@
 import { ExtensionDisplayAPI } from '@common/api';
-import { createContext, ReactNode, useContext } from 'react';
+import { createContext, ReactNode, useContext, useEffect } from 'react';
 
 import { useApi } from '@/contexts/ApiContext';
+import { subscribeToExtensionComponentReloads } from '@/stores/extensionUIStore';
 
 const ExtensionApiContext = createContext<ExtensionDisplayAPI | undefined>(undefined);
 
@@ -11,6 +12,8 @@ type Props = {
 };
 
 export const ExtensionApiProvider = ({ api, children }: Props) => {
+  useEffect(() => subscribeToExtensionComponentReloads(api), [api]);
+
   return <ExtensionApiContext.Provider value={api}>{children}</ExtensionApiContext.Provider>;
 };
 

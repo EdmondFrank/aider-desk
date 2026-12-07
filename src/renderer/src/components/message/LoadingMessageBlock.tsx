@@ -16,7 +16,7 @@ export const LoadingMessageBlock = ({ message, baseDir, taskId, onInterrupt }: P
   const baseClasses = 'rounded-md p-3 max-w-full break-words whitespace-pre-wrap text-xs bg-bg-secondary border border-border-dark-light text-text-primary';
 
   return (
-    <div className={`${baseClasses} text-text-secondary relative group flex items-center`}>
+    <div data-message-block className={`${baseClasses} text-text-secondary relative group flex items-center`}>
       <span className="flex-grow">{displayedText || ' '}</span>
       {message.actions && (
         <div className="flex flex-wrap justify-end">

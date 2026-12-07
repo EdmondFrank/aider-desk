@@ -53,6 +53,7 @@ const PROVIDER_OVERRIDES_MAP: Partial<Record<LlmProviderName, ComponentType<Prov
   lmstudio: DefaultModelOverrides,
   minimax: DefaultModelOverrides,
   mistral: DefaultModelOverrides,
+  morse: DefaultModelOverrides,
   neuralwatt: NeuralwattModelOverrides,
   ollama: DefaultModelOverrides,
   synthetic: DefaultModelOverrides,

@@ -36,6 +36,8 @@ export const UserMessageBlock = ({ baseDir, message, allFiles, renderMarkdown, c
   return (
     <AnimatePresence>
       <motion.div
+        data-message-block
+        data-message-role="user"
         id={`user-message-${message.id}`}
         className={clsx(baseClasses, 'relative flex flex-col group', !renderMarkdown && 'break-words whitespace-pre-wrap')}
         initial={message.isOptimistic ? { opacity: 0, transform: 'translateY(50px)' } : undefined}

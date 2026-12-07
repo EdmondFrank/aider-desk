@@ -1,6 +1,9 @@
 import { AgentProfile, ExtensionToolInfo, GenericTool, McpServerConfig, ToolApprovalState, ToolRecoveryMode } from '@common/types';
 import { useTranslation } from 'react-i18next';
 import { FaPlug } from 'react-icons/fa';
+import { HiUserGroup } from 'react-icons/hi';
+import { MdFlashOn, MdOutlineChecklist, MdOutlineHdrAuto, MdPsychology } from 'react-icons/md';
+import { LuBrain, LuClipboardList } from 'react-icons/lu';
 import {
   AIDER_TOOL_ADD_CONTEXT_FILES,
   AIDER_TOOL_DESCRIPTIONS,
@@ -47,34 +50,11 @@ import {
 import { McpServerItem } from '../../mcp/McpServerItem';
 import { GenericToolGroupItem } from '../GenericToolGroupItem';
 
+import type { ReactElement } from 'react';
+
 import { Button } from '@/components/common/Button';
 
 const tools: Record<string, GenericTool[]> = {
-  [SUBAGENTS_TOOL_GROUP_NAME]: [
-    { groupName: SUBAGENTS_TOOL_GROUP_NAME, name: SUBAGENTS_TOOL_RUN_TASK, description: POWER_TOOL_DESCRIPTIONS[SUBAGENTS_TOOL_RUN_TASK] },
-  ],
-  [AIDER_TOOL_GROUP_NAME]: [
-    {
-      groupName: AIDER_TOOL_GROUP_NAME,
-      name: AIDER_TOOL_GET_CONTEXT_FILES,
-      description: AIDER_TOOL_DESCRIPTIONS[AIDER_TOOL_GET_CONTEXT_FILES],
-    },
-    {
-      groupName: AIDER_TOOL_GROUP_NAME,
-      name: AIDER_TOOL_ADD_CONTEXT_FILES,
-      description: AIDER_TOOL_DESCRIPTIONS[AIDER_TOOL_ADD_CONTEXT_FILES],
-    },
-    {
-      groupName: AIDER_TOOL_GROUP_NAME,
-      name: AIDER_TOOL_DROP_CONTEXT_FILES,
-      description: AIDER_TOOL_DESCRIPTIONS[AIDER_TOOL_DROP_CONTEXT_FILES],
-    },
-    {
-      groupName: AIDER_TOOL_GROUP_NAME,
-      name: AIDER_TOOL_RUN_PROMPT,
-      description: AIDER_TOOL_DESCRIPTIONS[AIDER_TOOL_RUN_PROMPT],
-    },
-  ],
   [POWER_TOOL_GROUP_NAME]: [
     {
       groupName: POWER_TOOL_GROUP_NAME,
@@ -115,28 +95,6 @@ const tools: Record<string, GenericTool[]> = {
       groupName: POWER_TOOL_GROUP_NAME,
       name: POWER_TOOL_FETCH,
       description: POWER_TOOL_DESCRIPTIONS[POWER_TOOL_FETCH],
-    },
-  ],
-  [TODO_TOOL_GROUP_NAME]: [
-    {
-      groupName: TODO_TOOL_GROUP_NAME,
-      name: TODO_TOOL_SET_ITEMS,
-      description: TODO_TOOL_DESCRIPTIONS[TODO_TOOL_SET_ITEMS],
-    },
-    {
-      groupName: TODO_TOOL_GROUP_NAME,
-      name: TODO_TOOL_GET_ITEMS,
-      description: TODO_TOOL_DESCRIPTIONS[TODO_TOOL_GET_ITEMS],
-    },
-    {
-      groupName: TODO_TOOL_GROUP_NAME,
-      name: TODO_TOOL_UPDATE_ITEM_COMPLETION,
-      description: TODO_TOOL_DESCRIPTIONS[TODO_TOOL_UPDATE_ITEM_COMPLETION],
-    },
-    {
-      groupName: TODO_TOOL_GROUP_NAME,
-      name: TODO_TOOL_CLEAR_ITEMS,
-      description: TODO_TOOL_DESCRIPTIONS[TODO_TOOL_CLEAR_ITEMS],
     },
   ],
   [TASKS_TOOL_GROUP_NAME]: [
@@ -205,6 +163,63 @@ const tools: Record<string, GenericTool[]> = {
       description: 'Execute a skill. Description is generated dynamically at runtime based on discovered skills.',
     },
   ],
+  [AIDER_TOOL_GROUP_NAME]: [
+    {
+      groupName: AIDER_TOOL_GROUP_NAME,
+      name: AIDER_TOOL_GET_CONTEXT_FILES,
+      description: AIDER_TOOL_DESCRIPTIONS[AIDER_TOOL_GET_CONTEXT_FILES],
+    },
+    {
+      groupName: AIDER_TOOL_GROUP_NAME,
+      name: AIDER_TOOL_ADD_CONTEXT_FILES,
+      description: AIDER_TOOL_DESCRIPTIONS[AIDER_TOOL_ADD_CONTEXT_FILES],
+    },
+    {
+      groupName: AIDER_TOOL_GROUP_NAME,
+      name: AIDER_TOOL_DROP_CONTEXT_FILES,
+      description: AIDER_TOOL_DESCRIPTIONS[AIDER_TOOL_DROP_CONTEXT_FILES],
+    },
+    {
+      groupName: AIDER_TOOL_GROUP_NAME,
+      name: AIDER_TOOL_RUN_PROMPT,
+      description: AIDER_TOOL_DESCRIPTIONS[AIDER_TOOL_RUN_PROMPT],
+    },
+  ],
+  [TODO_TOOL_GROUP_NAME]: [
+    {
+      groupName: TODO_TOOL_GROUP_NAME,
+      name: TODO_TOOL_SET_ITEMS,
+      description: TODO_TOOL_DESCRIPTIONS[TODO_TOOL_SET_ITEMS],
+    },
+    {
+      groupName: TODO_TOOL_GROUP_NAME,
+      name: TODO_TOOL_GET_ITEMS,
+      description: TODO_TOOL_DESCRIPTIONS[TODO_TOOL_GET_ITEMS],
+    },
+    {
+      groupName: TODO_TOOL_GROUP_NAME,
+      name: TODO_TOOL_UPDATE_ITEM_COMPLETION,
+      description: TODO_TOOL_DESCRIPTIONS[TODO_TOOL_UPDATE_ITEM_COMPLETION],
+    },
+    {
+      groupName: TODO_TOOL_GROUP_NAME,
+      name: TODO_TOOL_CLEAR_ITEMS,
+      description: TODO_TOOL_DESCRIPTIONS[TODO_TOOL_CLEAR_ITEMS],
+    },
+  ],
+  [SUBAGENTS_TOOL_GROUP_NAME]: [
+    { groupName: SUBAGENTS_TOOL_GROUP_NAME, name: SUBAGENTS_TOOL_RUN_TASK, description: POWER_TOOL_DESCRIPTIONS[SUBAGENTS_TOOL_RUN_TASK] },
+  ],
+};
+
+const groupIcons: Record<string, ReactElement> = {
+  [POWER_TOOL_GROUP_NAME]: <MdFlashOn className="w-3.5 h-3.5 text-agent-power-tools" />,
+  [TASKS_TOOL_GROUP_NAME]: <LuClipboardList className="w-3.5 h-3.5 text-agent-tasks-tools" />,
+  [MEMORY_TOOL_GROUP_NAME]: <LuBrain className="w-3.5 h-3.5 text-agent-memory-tools" />,
+  [SKILLS_TOOL_GROUP_NAME]: <MdPsychology className="w-3.5 h-3.5 text-agent-skills-tools" />,
+  [AIDER_TOOL_GROUP_NAME]: <MdOutlineHdrAuto className="w-3.5 h-3.5 text-agent-aider-tools" />,
+  [TODO_TOOL_GROUP_NAME]: <MdOutlineChecklist className="w-3.5 h-3.5 text-agent-todo-tools" />,
+  [SUBAGENTS_TOOL_GROUP_NAME]: <HiUserGroup className="w-3.5 h-3.5 text-agent-subagents-tools" />,
 };
 
 type Props = {
@@ -234,7 +249,7 @@ export const ProfileToolsSection = ({
   return (
     <div className="space-y-6">
       <div>
-        <div className="text-sm font-medium text-text-primary mb-3">{t('settings.agent.genericTools')}</div>
+        <div className="text-sm font-medium text-text-primary mb-3">{t('settings.agent.builtinTools')}</div>
         <div className="space-y-1">
           {Object.entries(tools).map(([groupName, groupTools]) => {
             const isGroupEnabled =
@@ -250,6 +265,7 @@ export const ProfileToolsSection = ({
                 <GenericToolGroupItem
                   name={groupName}
                   tools={groupTools}
+                  icon={groupIcons[groupName]}
                   profile={profile}
                   onApprovalChange={onApprovalChange}
                   onProfileChange={onSettingChange}
@@ -275,39 +291,47 @@ export const ProfileToolsSection = ({
               </div>
             );
           })}
-          {extensionToolsInfo.map((extInfo) => {
-            const extTools: GenericTool[] = extInfo.tools.map((tool) => ({
-              groupName: extInfo.extensionId,
-              name: tool.name,
-              description: tool.description,
-              recoveryMode: tool.recoveryMode,
-            }));
-            const isExtEnabled = !(profile.disabledExtensionTools ?? []).includes(extInfo.extensionId);
-            const handleExtEnabledChange = (enabled: boolean) => {
-              const disabled = profile.disabledExtensionTools ?? [];
-              const updated = enabled ? disabled.filter((id) => id !== extInfo.extensionId) : [...disabled, extInfo.extensionId];
-              onSettingChange('disabledExtensionTools', updated);
-            };
-            return (
-              <div key={extInfo.extensionId}>
-                <GenericToolGroupItem
-                  name={extInfo.extensionId}
-                  displayName={extInfo.extensionName}
-                  tools={extTools}
-                  profile={profile}
-                  onApprovalChange={onApprovalChange}
-                  onProfileChange={onSettingChange}
-                  enabled={isExtEnabled}
-                  onEnabledChange={handleExtEnabledChange}
-                />
-              </div>
-            );
-          })}
+          {Object.keys(tools).length === 0 && extensionToolsInfo.length === 0 && (
+            <div className="text-xs text-text-muted-light my-4 text-center">{t('settings.agent.noGenericToolsConfigured')}</div>
+          )}
         </div>
-        {Object.keys(tools).length === 0 && extensionToolsInfo.length === 0 && (
-          <div className="text-xs text-text-muted-light my-4 text-center">{t('settings.agent.noGenericToolsConfigured')}</div>
-        )}
       </div>
+
+      {extensionToolsInfo.length > 0 && (
+        <div className="border-t border-border-default-dark pt-4">
+          <div className="text-sm font-medium text-text-primary mb-3">{t('settings.agent.extensionTools')}</div>
+          <div className="space-y-1">
+            {extensionToolsInfo.map((extInfo) => {
+              const extTools: GenericTool[] = extInfo.tools.map((tool) => ({
+                groupName: extInfo.extensionId,
+                name: tool.name,
+                description: tool.description,
+                recoveryMode: tool.recoveryMode,
+              }));
+              const isExtEnabled = !(profile.disabledExtensionTools ?? []).includes(extInfo.extensionId);
+              const handleExtEnabledChange = (enabled: boolean) => {
+                const disabled = profile.disabledExtensionTools ?? [];
+                const updated = enabled ? disabled.filter((id) => id !== extInfo.extensionId) : [...disabled, extInfo.extensionId];
+                onSettingChange('disabledExtensionTools', updated);
+              };
+              return (
+                <div key={extInfo.extensionId}>
+                  <GenericToolGroupItem
+                    name={extInfo.extensionId}
+                    displayName={extInfo.extensionName}
+                    tools={extTools}
+                    profile={profile}
+                    onApprovalChange={onApprovalChange}
+                    onProfileChange={onSettingChange}
+                    enabled={isExtEnabled}
+                    onEnabledChange={handleExtEnabledChange}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="border-t border-border-default-dark pt-4">
         <div className="text-sm font-medium text-text-primary mb-3">{t('settings.agent.mcpServers')}</div>

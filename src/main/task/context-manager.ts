@@ -57,6 +57,36 @@ export const getPreCompactionBackupFiles = async (dir: string): Promise<string[]
   }
 };
 
+export const getMaxReferencedCheckpointId = (messages: ContextMessage[]): string | undefined => {
+  let maxId: string | undefined;
+  let maxSequence = 0;
+  for (const message of messages) {
+    if (message.role !== 'log' || !message.actions) {
+      continue;
+    }
+    const actions = message.actions.flatMap((action) => [action, ...(action.alternativeActions ?? [])]);
+    for (const action of actions) {
+      if (action.id !== 'undoContextChange' && action.id !== 'forkTaskFromCheckpoint') {
+        continue;
+      }
+      const data = action.data;
+      if (!data || typeof data !== 'object' || Array.isArray(data) || !('checkpointId' in data)) {
+        continue;
+      }
+      const checkpointId = data.checkpointId;
+      if (typeof checkpointId !== 'string') {
+        continue;
+      }
+      const sequence = getBackupSequence(checkpointId);
+      if (sequence > maxSequence) {
+        maxSequence = sequence;
+        maxId = checkpointId;
+      }
+    }
+  }
+  return maxId;
+};
+
 export class ContextManager {
   private messages: ContextMessage[];
   private files: ContextFile[];
@@ -714,9 +744,15 @@ export class ContextManager {
     }) as { role: MessageRole; content: string }[];
   }
 
+  private get lockScope(): string {
+    // Lock names are global to the app; scope them by project so identical task ids
+    // (e.g. 'internal') in different projects never contend on the same lock
+    return `${this.task.getProjectDir()}-${this.taskId}`;
+  }
+
   async save(): Promise<void> {
     // Serialize writes so concurrent saves cannot interleave and corrupt the file
-    await withLock(`context-save-${this.taskId}`, async () => {
+    await withLock(`context-save-${this.lockScope}`, async () => {
       try {
         const contextData: TaskContext = {
           version: CURRENT_CONTEXT_VERSION,
@@ -755,7 +791,7 @@ export class ContextManager {
   }
 
   async backupContext(): Promise<string> {
-    return withLock(`context-backup-${this.taskId}`, async () => {
+    return withLock(`context-backup-${this.lockScope}`, async () => {
       const dir = path.dirname(this.storagePath);
       const existingBackups = await getPreCompactionBackupFiles(dir);
       const maxNumber = existingBackups.reduce((max, file) => Math.max(max, getBackupSequence(file)), 0);
@@ -810,11 +846,12 @@ export class ContextManager {
     }
   }
 
-  async copyCompactionCheckpointsFrom(source: ContextManager, checkpointId: string): Promise<void> {
+  async copyCompactionCheckpointsFrom(source: ContextManager, checkpointId?: string): Promise<void> {
     const files = await getPreCompactionBackupFiles(source.getSnapshotDir());
     await fs.mkdir(this.getSnapshotDir(), { recursive: true });
+    const maxSequence = checkpointId ? getBackupSequence(checkpointId) : Number.MAX_SAFE_INTEGER;
     for (const file of files) {
-      if (getBackupSequence(file) <= getBackupSequence(checkpointId)) {
+      if (getBackupSequence(file) <= maxSequence) {
         await fs.copyFile(path.join(source.getSnapshotDir(), file), path.join(this.getSnapshotDir(), file));
       }
     }

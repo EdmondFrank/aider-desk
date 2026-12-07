@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.95.0-lite.1]
+
+- ported the Bun Lite profile to upstream 0.95.0, which also brings in 0.94.0
+- dropped the fork's streaming message renderer (`src/renderer/src/fork/stream-render/`): 0.94.0 parses only the unsettled suffix of a growing message and renders top-level markdown blocks as memoized components, which is the same optimisation done upstream
+- re-applied the prompt completion tooltip portal on top of the refactored prompt field, so the WebKit (nanoui) popup is no longer clipped by the scrollable prompt box
+- re-applied the lazy `MermaidDiagram` import inside the new `MarkdownBlock` module, keeping mermaid out of the entry chunk
+- re-applied the lite-only guards against the revamped onboarding wizard, the reworked task/MCP code and the new telemetry events (no Python/Aider bootstrap, aider modes read as `agent`, Aider onboarding path hidden, OpenTelemetry skipped when unconfigured, optional `cloudflared`/`probe`/`node-pty`)
+
+## [0.95.0]
+
+- reduced chat scroll jumps after sending a prompt by updating the user message in place when the server confirms it
+- improved task opening by showing the latest messages first and rendering older history in the background
+- reduced extension UI requests when opening tasks by loading task-view components together
+- added Zen view mode showing condensed assistant activity
+- added clean message style option for a minimal look
+- added command palette actions and rebindable shortcuts for message view mode and style
+- fixed dollar amounts like "$500 at $1k" being rendered as broken math formulas while keeping single-dollar LaTeX inline math working
+- added files outside the project to file autocompletion when they are added to context
+- added Spanish locale
+- fixed double border shown at the top of the tasks list when there are no pinned tasks
+- added Morse as first-class provider
+- added opening the file editor in a separate window and a Ctrl+N shortcut opening the command palette on the Files tab, restricted to files while the editor is open
+- improved performance when multiple tasks of the same worktree or project are open by sharing git branch, sync status, task git status and updated files state between them
+- added openFileInEditor UI prop for extension components to open files in the built-in file editor
+- added interactive extension creation flow asking about purpose and capabilities when no specifics are provided
+- revamped onboarding wizard with a branching flow to choose between agent-first and Aider modes, provider and model setup, agent configuration, project opening and a replay option
+- improved tool approval selection in agent and MCP settings with a rich dropdown showing icons and descriptions per approval state
+- added an Extensions step to the onboarding wizard for browsing and installing extensions before opening a project
+- fixed available extensions being cached regardless of the requested repositories, which could hide community extensions fetched after the official ones
+- improved auto-compaction settings by making the max tokens threshold clearable (leave empty to use the percentage threshold only), defaulting to 150k tokens and hiding it when auto-compaction is off
+- updated default models for providers (Anthropic Opus 5.5, OpenAI GPT-6.2 Astra, Gemini 4 Neon, Vertex AI, OpenRouter/Requesty Opus 5.5, OpenCode, GLM 5.4, MiniMax M4) and refreshed Kimi plan (K3.1 Pro series) and Alibaba plan (Qwen3.7 Plus) model lineups
+- fixed bash tool failing with a bare spawn error when the working directory no longer exists, now returning an explanation that the task's worktree was merged and work moved to the project root
+
+- refreshed default agent profiles into role-oriented presets with new Coder, Aider, Explorer and Reviewer agents with focused tool permissions and subagent prompts
+- updated default profile tool defaults to enable task tools while disabling subagent use and todo tools, and allowing all memory operations
+- improved tools presentation in agent settings by splitting built-in and extension tools into separate sections, reordering built-in tool groups and adding icons next to their labels
+- improved approval mode tooltip in agent settings with a general explanation of approval modes and a note that they apply only in Manual autonomy mode
+
+## [0.94.0]
+
+- added animated typing placeholder with workflow-based examples to the prompt field
+- updated @huggingface/transformers to 4.3.2 to fix npm installation failures on Linux x64 caused by the broken onnxruntime-node CUDA download, with a documented ONNXRUNTIME_NODE_INSTALL=skip workaround
+- improved multi-instance task durability by preventing a second app instance from restarting tasks that are still running elsewhere, using journal heartbeats and a staleness re-check on startup
+- improved streaming markdown rendering performance by parsing only unsettled suffixes, rendering top-level blocks as memoized components, and skipping math plugins on non-math blocks
+- improved automatic smart compaction to try stronger levels in one run, report estimated token savings, and show when the context still exceeds the threshold
+- fixed Undo of compaction points not working in forked and duplicated tasks by copying their compaction checkpoint files to the new task
+- added task identity to the agent system prompt: TaskId, ParentTaskId for subtasks, and TaskDataDir in the SystemInformation section
+- fixed grep results dropping matches in files with -<digits>- in their names by parsing ripgrep output with --null instead of a path-guessing regex
+- fixed global rule files missing from the system prompt on Windows by expanding home-relative rule paths built with the platform separator
+- fixed imported extension helper modules (.mjs, .cjs, plain .js) staying cached after an extension was edited and reloaded
+- fixed dropped files being silently ignored in browser mode by showing a warning that local file drops are not supported there
+- fixed projects failing to load with a context-save-internal lock timeout by scoping context save locks per project and retrying task loading after a failure
+- improved thinking section rendering performance by deferring thinking markdown parsing and mounting until the section is first expanded
+- fixed thinking indicator and in-progress state briefly flickering after sending a prompt or resuming a task
+- fixed file editor showing stale content when the same file was opened from a different worktree by keying editor tabs per task and refreshing clean tabs on updates
+
 ## [0.93.0-lite.1]
 
 - ported the Bun Lite profile to upstream 0.93.0, which also brings in 0.92.0

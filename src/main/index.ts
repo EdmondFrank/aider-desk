@@ -38,7 +38,6 @@ const setupCustomMenu = (createWindowFn: () => void): void => {
       submenu: [
         {
           label: 'New Window',
-          accelerator: 'CmdOrCtrl+N',
           click: createWindowFn,
         },
         { type: 'separator' },
@@ -122,10 +121,11 @@ const setupCustomMenu = (createWindowFn: () => void): void => {
   Menu.setApplicationMenu(menu);
 };
 
-const initStore = async (): Promise<Store> => {
+const initStore = async () => {
   const store = new Store();
   await store.init(AIDER_DESK_DATA_DIR);
 
+  let addedProject = false;
   const args = process.argv.slice(app.isPackaged ? 1 : 2);
   if (args.length > 0) {
     const potentialDir = args[args.length - 1];
@@ -144,6 +144,7 @@ const initStore = async (): Promise<Store> => {
               settings: getDefaultProjectSettings(store, [], normalizedDir),
             },
           ]);
+          addedProject = true;
         } else {
           store.setOpenProjects(
             store.getOpenProjects().map((project) => ({
@@ -160,7 +161,7 @@ const initStore = async (): Promise<Store> => {
     }
   }
 
-  return store;
+  return { store, addedProject };
 };
 
 const initWindow = async (windowMgr: WindowManager, storeInstance: Store, projectToActivate?: string): Promise<BrowserWindow | undefined> => {
@@ -372,13 +373,17 @@ app.whenReady().then(async () => {
     }
 
     // Initialize store globally
-    store = await initStore();
+    const startup = await initStore();
+    store = startup.store;
 
     // Initialize window manager
     windowManager = new WindowManager();
 
     // Initialize managers (shared across all windows) — creates pythonInstaller
     const managers = await initManagers(store, windowManager);
+    if (startup.addedProject) {
+      managers.telemetryManager.captureFirstProjectAdded();
+    }
 
     try {
       // performStartUp is now non-blocking — it kicks off background installation

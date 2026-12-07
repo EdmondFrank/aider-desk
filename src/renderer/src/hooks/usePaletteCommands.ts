@@ -4,7 +4,7 @@ import { UI_ACTIONS } from '@common/ui-actions';
 
 import { useConfiguredHotkeys } from '@/hooks/useConfiguredHotkeys';
 import { invokeAction, registerAction, unregisterAction } from '@/stores/actionsStore';
-import { openSettingsPage } from '@/stores/settingsNavigationStore';
+import { openSettingsPage, useSettingsNavigationStore } from '@/stores/settingsNavigationStore';
 import { PaletteItem, PaletteItemType, useCommandPaletteStore } from '@/stores/commandPaletteStore';
 
 export const GLOBAL_PALETTE_SCOPE = 'global';
@@ -17,6 +17,8 @@ const buildShortcuts = (hotkeys: ReturnType<typeof useConfiguredHotkeys>): Recor
   'view.settings': hotkeys.PROJECT_HOTKEYS.SETTINGS,
   'view.usageDashboard': hotkeys.PROJECT_HOTKEYS.USAGE_DASHBOARD,
   'view.modelLibrary': hotkeys.PROJECT_HOTKEYS.MODEL_LIBRARY,
+  'view.messageViewMode.cycle': hotkeys.TASK_HOTKEYS.CYCLE_MESSAGE_VIEW_MODE,
+  'view.messageStyle.toggle': hotkeys.TASK_HOTKEYS.TOGGLE_MESSAGE_STYLE,
   'task.new': hotkeys.TASK_HOTKEYS.NEW_TASK,
   'task.focusPrompt': hotkeys.TASK_HOTKEYS.FOCUS_PROMPT,
   'editor.open': hotkeys.PROJECT_HOTKEYS.OPEN_EDITOR,
@@ -51,6 +53,7 @@ const MODULE_ACTIONS: Record<string, () => void> = {
 export const usePaletteCommands = () => {
   const { t, i18n } = useTranslation();
   const hotkeys = useConfiguredHotkeys();
+  const isSettingsOpen = useSettingsNavigationStore((state) => state.settingsPage !== null);
   const setItemsProvider = useCommandPaletteStore((state) => state.setItemsProvider);
   const clearItems = useCommandPaletteStore((state) => state.clearItems);
 
@@ -62,16 +65,18 @@ export const usePaletteCommands = () => {
     }
 
     setItemsProvider(GLOBAL_PALETTE_SCOPE, () =>
-      UI_ACTIONS.filter((info) => info.id !== 'task.showArchived' && info.id !== 'task.hideArchived').map(
-        (info): PaletteItem => ({
-          id: info.id,
-          label: t(info.labelKey),
-          description: 'descriptionKey' in info && info.descriptionKey ? t(info.descriptionKey) : undefined,
-          shortcut: shortcuts[info.id],
-          type: PaletteItemType.Action,
-          action: () => invokeAction(info.id),
-        }),
-      ),
+      UI_ACTIONS.filter((info) => info.id !== 'task.showArchived' && info.id !== 'task.hideArchived')
+        .filter((info) => !isSettingsOpen || !(info.id.startsWith('view.messageViewMode.') || info.id.startsWith('view.messageStyle.')))
+        .map(
+          (info): PaletteItem => ({
+            id: info.id,
+            label: t(info.labelKey),
+            description: 'descriptionKey' in info && info.descriptionKey ? t(info.descriptionKey) : undefined,
+            shortcut: shortcuts[info.id],
+            type: PaletteItemType.Action,
+            action: () => invokeAction(info.id),
+          }),
+        ),
     );
 
     return () => {
@@ -80,5 +85,5 @@ export const usePaletteCommands = () => {
       }
       clearItems(GLOBAL_PALETTE_SCOPE);
     };
-  }, [t, i18n.language, hotkeys, setItemsProvider, clearItems]);
+  }, [t, i18n.language, hotkeys, isSettingsOpen, setItemsProvider, clearItems]);
 };

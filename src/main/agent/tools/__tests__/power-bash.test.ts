@@ -32,6 +32,17 @@ vi.mock('child_process', async (importOriginal) => {
   };
 });
 
+const { mockFsAccess } = vi.hoisted(() => ({ mockFsAccess: vi.fn() }));
+
+vi.mock('fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('fs/promises')>();
+  const fsModule = ((actual as Record<string, unknown>).default ?? actual) as Record<string, unknown>;
+  return {
+    ...actual,
+    default: { ...fsModule, access: mockFsAccess },
+  };
+});
+
 const POWER_TOOL_GROUP_NAME = 'power';
 const TOOL_GROUP_NAME_SEPARATOR = '---';
 const POWER_TOOL_BASH = 'bash';
@@ -46,6 +57,9 @@ describe('Power Tools - bash shell initialization', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+
+    mockFsAccess.mockReset();
+    mockFsAccess.mockResolvedValue(undefined);
 
     mockGetShellInitCommand.mockReset();
     mockGetShellCommandArgs.mockReset();
@@ -153,6 +167,29 @@ describe('Power Tools - bash shell initialization', () => {
       await execBash('sudo id');
       expect(mockTask.dispatchExtensionEvent).not.toHaveBeenCalled();
       expect(spawn).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('stale working directory (merged worktree)', () => {
+    const enoentError = Object.assign(new Error('ENOENT: no such file or directory'), { code: 'ENOENT' });
+
+    it('returns an explanation instead of executing when the cwd no longer exists', async () => {
+      mockFsAccess.mockRejectedValue(enoentError);
+
+      const result = await execBash('npm test', { cwd: '/home/user/project/.aider-desk/tasks/task-1/worktree' });
+
+      expect(spawn).not.toHaveBeenCalled();
+      const message = String(result);
+      expect(message).toContain('/home/user/project/.aider-desk/tasks/task-1/worktree');
+      expect(message).toContain('no longer exists');
+      expect(message).toContain('/mock/task/dir');
+    });
+
+    it('executes normally when the cwd exists', async () => {
+      const result = await execBash('echo hello', { cwd: '/mock/task/dir' });
+
+      expect(spawn).toHaveBeenCalled();
+      expect(result.exitCode).toBe(0);
     });
   });
 

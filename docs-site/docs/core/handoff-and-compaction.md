@@ -84,7 +84,7 @@ Instead of watching token counts yourself, configure AiderDesk to compact conver
 1. Open **Settings → Tasks**
 2. Set when auto-compaction triggers:
    - **Percentage** of the model's context window
-   - **Absolute token count**
+   - **Absolute token count** — leave empty to rely on the percentage alone
 
    Whichever threshold is reached first takes effect; set the percentage to `0` to disable auto-compaction entirely.
 3. Choose the **compaction type** to use (Compact, Handoff, or Smart)

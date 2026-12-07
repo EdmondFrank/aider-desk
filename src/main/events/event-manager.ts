@@ -278,10 +278,11 @@ export class EventManager {
     this.broadcastToEventConnectors('custom-command-error', data);
   }
 
-  sendTaskGitStatusUpdated(baseDir: string, taskId: string, status: TaskGitStatus | null): void {
+  sendTaskGitStatusUpdated(baseDir: string, taskId: string, taskDir: string, status: TaskGitStatus | null): void {
     const data: TaskGitStatusUpdatedData = {
       baseDir,
       taskId,
+      taskDir,
       status,
     };
     logger.debug('Sending task git status updated', data);

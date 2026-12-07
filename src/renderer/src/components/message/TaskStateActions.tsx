@@ -8,6 +8,7 @@ import { useExtensionComponentsWrapper } from '@/components/extensions/useExtens
 import { RebaseConflictsActions } from '@/components/message/RebaseConflictsActions';
 import { RebaseResolvedActions } from '@/components/message/RebaseResolvedActions';
 import { useTaskGitStatus } from '@/hooks/useTaskGitStatus';
+import { getTaskDir } from '@/utils/task-utils';
 
 type Props = {
   projectDir: string;
@@ -100,7 +101,8 @@ export const TaskStateActions = ({
   onUnarchiveTask,
   onDeleteTask,
 }: Props) => {
-  const { taskGitStatus } = useTaskGitStatus(projectDir, taskId);
+  const taskDir = task ? getTaskDir(task) : projectDir;
+  const { taskGitStatus } = useTaskGitStatus(projectDir, taskId, taskDir);
 
   const defaultTaskActionsProps: Props = {
     projectDir,

@@ -87,6 +87,8 @@ import {
   TaskStateDefinition,
 } from '@common/types';
 
+import type { OnboardingAction } from './onboarding';
+
 export type ExtensionDisplayAPI = Pick<
   ApplicationAPI,
   'getTaskStateDefinitions' | 'getExtensionUIComponents' | 'getUIExtensionData' | 'executeUIExtensionAction' | 'onExtensionUIRefresh' | 'loadExtensionLibrary'
@@ -104,6 +106,7 @@ export interface ApplicationAPI {
   openLogsDirectory: () => Promise<boolean>;
   loadSettings: () => Promise<SettingsData>;
   saveSettings: (settings: SettingsData) => Promise<SettingsData>;
+  trackOnboarding: (action: OnboardingAction) => Promise<void>;
   isManageServerSupported: () => boolean;
   startServer: (username?: string, password?: string) => Promise<boolean>;
   stopServer: () => Promise<boolean>;
@@ -115,7 +118,7 @@ export interface ApplicationAPI {
   restartProject: (baseDir: string) => void;
   resetTask: (baseDir: string, taskId: string) => void;
   restartAiderConnector: (baseDir: string, taskId: string) => void;
-  runPrompt: (baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[]) => void;
+  runPrompt: (baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string) => void;
   savePrompt: (baseDir: string, taskId: string, prompt: string) => Promise<void>;
   saveEditedPrompt: (baseDir: string, taskId: string, messageId: string, prompt: string) => Promise<void>;
   redoUserPrompt: (baseDir: string, taskId: string, messageId: string, mode: Mode, updatedPrompt?: string, updatedImages?: string[]) => void;
@@ -128,6 +131,7 @@ export interface ApplicationAPI {
   loadInputHistory: (baseDir: string) => Promise<string[]>;
   isOpenDialogSupported: () => boolean;
   showOpenDialog: (options: OpenDialogOptions) => Promise<OpenDialogResult>;
+  isGetPathForFileSupported: () => boolean;
   getPathForFile: (file: File) => string;
   getOpenProjects: () => Promise<ProjectData[]>;
   checkProject: (baseDir: string) => Promise<ProjectCheckResult>;

@@ -5,12 +5,15 @@ import { POWER_TOOL_BASH, TOOL_GROUP_NAME_SEPARATOR } from '@common/tools';
 import { GenericToolItem } from './GenericToolItem';
 import { BashToolItem } from './BashToolItem';
 
+import type { ReactNode } from 'react';
+
 import { Accordion } from '@/components/common/Accordion';
 import { Checkbox } from '@/components/common/Checkbox';
 
 type Props = {
   name: string;
   displayName?: string;
+  icon?: ReactNode;
   tools: GenericTool[];
   profile: AgentProfile;
   onApprovalChange: (toolId: string, approval: ToolApprovalState) => void;
@@ -19,7 +22,7 @@ type Props = {
   onEnabledChange?: (enabled: boolean) => void;
 };
 
-export const GenericToolGroupItem = ({ name, displayName, tools, profile, onApprovalChange, onProfileChange, enabled, onEnabledChange }: Props) => {
+export const GenericToolGroupItem = ({ name, displayName, icon, tools, profile, onApprovalChange, onProfileChange, enabled, onEnabledChange }: Props) => {
   const { t } = useTranslation();
   const handleRecoveryModeChange = (toolId: string, mode: ToolRecoveryMode) => {
     onProfileChange('toolRecoveryModes', { ...profile.toolRecoveryModes, [toolId]: mode });
@@ -33,6 +36,7 @@ export const GenericToolGroupItem = ({ name, displayName, tools, profile, onAppr
       <div className="flex items-center justify-between w-full">
         <div className="flex items-center">
           {onEnabledChange && <Checkbox id={`enable-group-${name}`} checked={enabled || false} onChange={onEnabledChange} className="mr-2" />}
+          {icon && <span className="mr-1.5 flex items-center">{icon}</span>}
           <span className="text-sm">{displayName || name}</span>
         </div>
         <div className="flex items-center">

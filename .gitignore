@@ -38,6 +38,7 @@ repomix-output.txt
 ai-docs
 .chunkhound.db*
 .docs/
+.inbox/
 
 # Playwright
 e2e/.test-data

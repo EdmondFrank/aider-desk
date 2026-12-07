@@ -91,6 +91,8 @@ type Props = {
   compact?: boolean;
   showThinking?: boolean;
   hideMessageBar?: boolean;
+  inProgress?: boolean;
+  isLast?: boolean;
   remove?: () => void;
   redo?: () => void;
   edit?: (content: string, images?: string[]) => void;
@@ -108,6 +110,8 @@ const MessageBlockComponent = ({
   compact = false,
   hideMessageBar = false,
   showThinking = true,
+  inProgress = false,
+  isLast = false,
   remove,
   redo,
   edit,
@@ -166,6 +170,8 @@ const MessageBlockComponent = ({
         compact={compact}
         showThinking={showThinking}
         hideMessageBar={hideMessageBar}
+        inProgress={inProgress}
+        isLast={isLast}
       />
     );
   }
@@ -505,6 +511,8 @@ const arePropsEqual = (prevProps: Props, nextProps: Props): boolean => {
     prevProps.renderMarkdown !== nextProps.renderMarkdown ||
     prevProps.compact !== nextProps.compact ||
     prevProps.hideMessageBar !== nextProps.hideMessageBar ||
+    prevProps.inProgress !== nextProps.inProgress ||
+    prevProps.isLast !== nextProps.isLast ||
     (prevProps.remove !== nextProps.remove && (prevProps.remove === undefined) !== (nextProps.remove === undefined)) ||
     (prevProps.redo !== nextProps.redo && (prevProps.redo === undefined) !== (nextProps.redo === undefined)) ||
     (prevProps.edit !== nextProps.edit && (prevProps.edit === undefined) !== (nextProps.edit === undefined))

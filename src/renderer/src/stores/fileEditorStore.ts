@@ -3,9 +3,12 @@ import { createWithEqualityFn } from 'zustand/traditional';
 
 import type { OpenEditorFile } from '@/components/Workspace/FileEditorTabs';
 
+import { getTabKey } from '@/components/Workspace/FileEditorTabs';
+import { isFileEditorWindowOpen } from '@/utils/fileEditorWindow';
+
 type ProjectEditorState = {
   openFiles: OpenEditorFile[];
-  activeFilePath: string | null;
+  activeTabKey: string | null;
   isEditorOpen: boolean;
 };
 
@@ -14,18 +17,24 @@ type FileEditorStore = {
 
   openFile: (projectDir: string, path: string, taskId: string) => void;
   openEditor: (projectDir: string) => void;
-  closeTab: (projectDir: string, path: string) => void;
-  closeTabs: (projectDir: string, paths: string[]) => void;
-  setActiveFile: (projectDir: string, path: string) => void;
+  closeTab: (projectDir: string, tabKey: string) => void;
+  closeTabs: (projectDir: string, tabKeys: string[]) => void;
+  setActiveFile: (projectDir: string, tabKey: string) => void;
   closeEditor: (projectDir: string) => void;
   cleanupProject: (projectDir: string) => void;
 };
 
 const PERSIST_KEY = 'file-editor-open-files';
 
-type PersistedState = Record<string, Pick<ProjectEditorState, 'openFiles' | 'activeFilePath'>>;
+type PersistedState = Record<string, Pick<ProjectEditorState, 'openFiles' | 'activeTabKey'>>;
 
-const loadPersistedState = (): PersistedState => {
+type LegacyPersistedEntry = {
+  openFiles?: OpenEditorFile[];
+  activeTabKey?: string | null;
+  activeFilePath?: string | null;
+};
+
+const loadPersistedState = (): Record<string, LegacyPersistedEntry> => {
   try {
     const stored = localStorage.getItem(PERSIST_KEY);
     return stored ? JSON.parse(stored) : {};
@@ -44,23 +53,23 @@ const savePersistedState = (state: PersistedState) => {
 
 const normalizeState = (state: ProjectEditorState): ProjectEditorState => {
   if (state.openFiles.length === 0) {
-    return { ...state, activeFilePath: null };
+    return { ...state, activeTabKey: null };
   }
-  if (!state.activeFilePath || !state.openFiles.some((file) => file.path === state.activeFilePath)) {
-    return { ...state, activeFilePath: state.openFiles[state.openFiles.length - 1].path };
+  if (!state.activeTabKey || !state.openFiles.some((file) => getTabKey(file) === state.activeTabKey)) {
+    return { ...state, activeTabKey: getTabKey(state.openFiles[state.openFiles.length - 1]) };
   }
   return state;
 };
 
 const getProjectState = (projectsMap: Map<string, ProjectEditorState>, projectDir: string): ProjectEditorState =>
-  projectsMap.get(projectDir) ?? { openFiles: [], activeFilePath: null, isEditorOpen: false };
+  projectsMap.get(projectDir) ?? { openFiles: [], activeTabKey: null, isEditorOpen: false };
 
 const withProjectState = (projectsMap: Map<string, ProjectEditorState>, projectDir: string, projectState: ProjectEditorState) => {
   const nextMap = new Map(projectsMap);
   nextMap.set(projectDir, projectState);
   const persisted: PersistedState = {};
   for (const [dir, state] of nextMap) {
-    persisted[dir] = { openFiles: state.openFiles, activeFilePath: state.activeFilePath };
+    persisted[dir] = { openFiles: state.openFiles, activeTabKey: state.activeTabKey };
   }
   savePersistedState(persisted);
   return nextMap;
@@ -69,9 +78,39 @@ const withProjectState = (projectsMap: Map<string, ProjectEditorState>, projectD
 const initialProjectsMap = new Map<string, ProjectEditorState>(
   Object.entries(loadPersistedState()).map(([projectDir, persisted]) => [
     projectDir,
-    normalizeState({ openFiles: persisted.openFiles ?? [], activeFilePath: persisted.activeFilePath ?? null, isEditorOpen: false }),
+    normalizeState({
+      openFiles: persisted.openFiles ?? [],
+      activeTabKey: persisted.activeTabKey ?? persisted.activeFilePath ?? null,
+      isEditorOpen: false,
+    }),
   ]),
 );
+
+// Keep open files in sync across windows: the `storage` event only fires in windows
+// other than the writer, so this never echoes local changes back
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== PERSIST_KEY) {
+      return;
+    }
+
+    const persisted = loadPersistedState();
+    useFileEditorStore.setState((state) => {
+      const nextMap = new Map<string, ProjectEditorState>();
+      for (const [projectDir, entry] of Object.entries(persisted)) {
+        nextMap.set(
+          projectDir,
+          normalizeState({
+            openFiles: entry.openFiles ?? [],
+            activeTabKey: entry.activeTabKey ?? entry.activeFilePath ?? null,
+            isEditorOpen: state.projectsMap.get(projectDir)?.isEditorOpen ?? false,
+          }),
+        );
+      }
+      return { projectsMap: nextMap };
+    });
+  });
+}
 
 const DEVTOOLS_OPTIONS = {
   name: 'FileEditorStore',
@@ -92,12 +131,15 @@ export const useFileEditorStore = createWithEqualityFn<FileEditorStore>()(
       openFile: (projectDir, path, taskId) =>
         set((state) => {
           const projectState = getProjectState(state.projectsMap, projectDir);
-          const openFiles = projectState.openFiles.some((file) => file.path === path) ? projectState.openFiles : [...projectState.openFiles, { path, taskId }];
+          const tabKey = getTabKey({ path, taskId });
+          const openFiles = projectState.openFiles.some((file) => getTabKey(file) === tabKey)
+            ? projectState.openFiles
+            : [...projectState.openFiles, { path, taskId }];
           return {
             projectsMap: withProjectState(
               state.projectsMap,
               projectDir,
-              normalizeState({ ...projectState, openFiles, activeFilePath: path, isEditorOpen: true }),
+              normalizeState({ ...projectState, openFiles, activeTabKey: tabKey, isEditorOpen: !isFileEditorWindowOpen(projectDir) }),
             ),
           };
         }),
@@ -110,26 +152,26 @@ export const useFileEditorStore = createWithEqualityFn<FileEditorStore>()(
           };
         }),
 
-      closeTab: (projectDir, path) =>
+      closeTab: (projectDir, tabKey) =>
         set((state) => {
           const projectState = getProjectState(state.projectsMap, projectDir);
-          if (!projectState.openFiles.some((file) => file.path === path)) {
+          if (!projectState.openFiles.some((file) => getTabKey(file) === tabKey)) {
             return state;
           }
-          const openFiles = projectState.openFiles.filter((file) => file.path !== path);
+          const openFiles = projectState.openFiles.filter((file) => getTabKey(file) !== tabKey);
           return {
             projectsMap: withProjectState(state.projectsMap, projectDir, normalizeState({ ...projectState, openFiles })),
           };
         }),
 
-      closeTabs: (projectDir, paths) =>
+      closeTabs: (projectDir, tabKeys) =>
         set((state) => {
-          if (paths.length === 0) {
+          if (tabKeys.length === 0) {
             return state;
           }
           const projectState = getProjectState(state.projectsMap, projectDir);
-          const pathsSet = new Set(paths);
-          const openFiles = projectState.openFiles.filter((file) => !pathsSet.has(file.path));
+          const keysSet = new Set(tabKeys);
+          const openFiles = projectState.openFiles.filter((file) => !keysSet.has(getTabKey(file)));
           if (openFiles.length === projectState.openFiles.length) {
             return state;
           }
@@ -138,11 +180,15 @@ export const useFileEditorStore = createWithEqualityFn<FileEditorStore>()(
           };
         }),
 
-      setActiveFile: (projectDir, path) =>
+      setActiveFile: (projectDir, tabKey) =>
         set((state) => {
           const projectState = getProjectState(state.projectsMap, projectDir);
           return {
-            projectsMap: withProjectState(state.projectsMap, projectDir, { ...projectState, activeFilePath: path, isEditorOpen: true }),
+            projectsMap: withProjectState(state.projectsMap, projectDir, {
+              ...projectState,
+              activeTabKey: tabKey,
+              isEditorOpen: projectState.isEditorOpen || !isFileEditorWindowOpen(projectDir),
+            }),
           };
         }),
 
@@ -166,7 +212,7 @@ export const useFileEditorStore = createWithEqualityFn<FileEditorStore>()(
           nextMap.delete(projectDir);
           const persisted: PersistedState = {};
           for (const [dir, projectState] of nextMap) {
-            persisted[dir] = { openFiles: projectState.openFiles, activeFilePath: projectState.activeFilePath };
+            persisted[dir] = { openFiles: projectState.openFiles, activeTabKey: projectState.activeTabKey };
           }
           savePersistedState(persisted);
           return { projectsMap: nextMap };

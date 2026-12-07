@@ -1,17 +1,28 @@
 import { useState } from 'react';
 import { ProviderProfile } from '@common/types';
 import { LlmProviderName } from '@common/agent';
+import { useTranslation } from 'react-i18next';
 
 import { ProviderSelection } from '@/components/ModelLibrary/ProviderSelection';
 import { ProviderProfileForm } from '@/components/ModelLibrary/ProviderProfileForm';
 import { useModelProviders } from '@/contexts/ModelProviderContext';
+import { showErrorNotification } from '@/utils/notifications';
 import { ProviderHeader } from '@/components/ModelLibrary/ProviderHeader';
 
-export const OnboardingProviderSetup = () => {
+const COLLAPSED_PROVIDERS: LlmProviderName[] = ['openai', 'anthropic', 'gemini', 'openrouter', 'opencode-go', 'requesty', 'ollama'];
+
+type Props = {
+  onProviderAdded: (provider: string) => void;
+  onBusyChange: (busy: boolean) => void;
+};
+
+export const OnboardingProviderSetup = ({ onProviderAdded, onBusyChange }: Props) => {
+  const { t } = useTranslation();
   const { providers, saveProvider, deleteProvider, errors: providerErrors } = useModelProviders();
   const [configuringProvider, setConfiguringProvider] = useState<LlmProviderName | null>(null);
   const [editingProfile, setEditingProfile] = useState<ProviderProfile | undefined>(undefined);
   const [showProviderSelection, setShowProviderSelection] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleAddProvider = () => {
     setShowProviderSelection(true);
@@ -38,11 +49,31 @@ export const OnboardingProviderSetup = () => {
     setShowProviderSelection(false);
   };
 
+  const handleCancelSave = () => {
+    if (!isSaving) {
+      handleCancelConfigure();
+    }
+  };
+
   const handleSaveProfile = async (profile: ProviderProfile) => {
-    await saveProvider(profile);
-    setConfiguringProvider(null);
-    setEditingProfile(undefined);
-    setShowProviderSelection(false);
+    if (isSaving) {
+      return;
+    }
+
+    setIsSaving(true);
+    onBusyChange(true);
+    try {
+      await saveProvider(profile);
+      if (!editingProfile) {
+        onProviderAdded(profile.provider.name);
+      }
+      handleCancelConfigure();
+    } catch {
+      showErrorNotification(t('settings.saveError'));
+    } finally {
+      setIsSaving(false);
+      onBusyChange(false);
+    }
   };
 
   // Show provider configuration form
@@ -54,7 +85,7 @@ export const OnboardingProviderSetup = () => {
           editProfile={editingProfile}
           providers={providers}
           onSave={handleSaveProfile}
-          onCancel={handleCancelConfigure}
+          onCancel={handleCancelSave}
         />
       </div>
     );
@@ -68,6 +99,7 @@ export const OnboardingProviderSetup = () => {
           onSelectProvider={handleSelectProvider}
           onCancel={providers.length === 0 ? undefined : handleCancelConfigure}
           showTitle={providers.length > 0}
+          collapsedProviders={COLLAPSED_PROVIDERS}
         />
       </div>
     );

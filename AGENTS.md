@@ -64,7 +64,7 @@ AiderDesk is an Electron-based desktop application that provides a GUI wrapper f
 - React-based UI components and pages
 - Project views, chat interface, settings management
 - Context file management and diff viewing
-- Internationalization (i18n) with English/Chinese/Russian/Korean support
+- Internationalization (i18n) with multiple languages (see `packages/common/src/locales/`)
 
 **src/preload/** - Electron preload scripts
 - Secure bridge between main and renderer processes
@@ -112,7 +112,7 @@ AiderDesk is an Electron-based desktop application that provides a GUI wrapper f
 - **AI Integration**: Vercel AI SDK, multiple LLM providers (OpenAI, Anthropic, Gemini, etc.)
 - **Build Tools**: electron-vite, esbuild, TypeScript project references
 - **Testing**: Vitest with React Testing Library, ESLint for linting, Prettier for formatting
-- **Internationalization**: i18next with English, Chinese, Russian, and Korean support
+- **Internationalization**: i18next with multiple language support (see `packages/common/src/locales/`)
 
 ## Testing Framework
 

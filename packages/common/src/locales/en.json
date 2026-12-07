@@ -31,6 +31,7 @@
   },
   "languages": {
     "en": "English",
+    "es": "Español",
     "zh": "中文",
     "ru": "Русский",
     "ko": "한국어"
@@ -49,6 +50,13 @@
     }
   },
   "uiActions": {
+    "messageViewModeFull": "Message View Mode: Full",
+    "messageViewModeCompact": "Message View Mode: Compact",
+    "messageViewModeZen": "Message View Mode: Zen",
+    "messageStyleFull": "Message Style: Full",
+    "messageStyleClean": "Message Style: Clean",
+    "cycleMessageViewMode": "Cycle Message View Mode",
+    "toggleMessageStyle": "Toggle Message Style",
     "openModelSelector": "Open Model Selector",
     "changeAgentProfile": "Change Agent Profile",
     "setAutonomyMode": "Switch autonomy mode",
@@ -150,8 +158,19 @@
     "nextResult": "Next result (F3)"
   },
   "onboarding": {
+    "project": {
+      "title": "Open your first project",
+      "description": "Choose a folder for the code you want to work on. You can also open a project later.",
+      "ready": "Project ready: {{path}}",
+      "openFailed": "Could not open the project."
+    },
+    "modelReminder": {
+      "title": "Add a model to start",
+      "dismiss": "Dismiss model reminder"
+    },
     "title": "Welcome to AiderDesk",
-    "description": "Transparent, steerable AI orchestration for professional software engineers. More than a GUI for Aider — a complete orchestration layer that helps you:",
+    "subtitle": "Transparent, steerable AI orchestration for professional software engineers.",
+    "description": "More than a GUI for Aider — a complete orchestration layer that helps you:",
     "skipForNow": "Skip for now",
     "finish": "Finish Setup",
     "features": {
@@ -163,6 +182,7 @@
     },
     "getStarted": "Let's get started by connecting your AI model.",
     "steps": {
+      "openProject": "Project",
       "welcome": "Welcome",
       "connectModel": "Connect AI Model",
       "language": "Language",
@@ -171,9 +191,11 @@
       "providers": "Providers",
       "finish": "Finish",
       "choosePath": "Choose Path",
-      "configure": "Configure"
+      "configure": "Configure",
+      "extensions": "Extensions"
     },
     "choice": {
+      "advanced": "Advanced: choose startup mode",
       "title": "How will you use AiderDesk?",
       "description": "This tailors your setup and sets your default mode. You can change it anytime in Settings → General.",
       "recommended": "Recommended",
@@ -222,7 +244,7 @@
       "title": "Model Providers",
       "description": "Configure your LLM providers for use with both Aider and Agent modes. You can set up API keys and additional settings for various providers.",
       "configureLater": "You can configure these later in the Settings if you prefer.",
-      "connectTitle": "Connect Your AI Model",
+      "connectTitle": "Connect your model provider",
       "connectDescription": "AiderDesk supports multiple AI providers including OpenAI, Anthropic, Google Gemini, and more. Your API keys are stored securely on your local machine and never shared.",
       "advancedUsersNote": "Advanced users: You can also configure providers using environment variables in the next step's Aider configuration section.",
       "advancedSettings": "Advanced settings",
@@ -242,22 +264,26 @@
       "sortDescription": "Sort providers by price or throughput.",
       "requireParameters": "Require Parameters",
       "requireParametersDescription": "Only use providers that support all parameters in your request.",
-      "setupLater": "You can also configure the providers and models in Model Library later."
+      "setupLater": "You can also configure the providers and models in Model Library later.",
+      "showAll": "Show all",
+      "extensionInstalled": "{{name}} extension installed. Its provider is now available below.",
+      "extensionInstallFailed": "Failed to install the {{name}} extension",
+      "extensionChip": "Extension",
+      "installingExtension": "Installing extension..."
     },
     "agent": {
       "title": "Meet Your AI Agent",
       "description": "Discover the power of autonomous AI assistance with AiderDesk's Agent mode. Your AI agent can work independently to complete complex tasks.",
       "capabilities": "Agent Capabilities:",
-      "autonomousPlanning": "Autonomous Task Planning:",
-      "autonomousPlanningDesc": "Breaks down complex requests into manageable steps and executes them systematically.",
-      "toolUse": "Tool Use:",
-      "toolUseDesc": "Leverages various tools for file operations, web searches, and code analysis.",
-      "extensible": "Extensible via MCP:",
-      "extensibleDesc": "Connect to Model Context Protocol servers for enhanced capabilities.",
       "configureAgent": "Configure Agent",
       "finishLater": "Finish Setup (Configure Agent Later)",
       "configureTitle": "Configure Your Agent (Optional)",
-      "configureDescription": "Customize your default agent profile to match your workflow. You can adjust settings like tool permissions, context preferences, and behavior rules."
+      "mainModelTitle": "Main Agent Model",
+      "configureDescription": "Pick your default agent model, configure background AI helpers (task state, task name generation, commit messages) and context compaction. You can fine-tune everything later in Settings → Agents."
+    },
+    "extensions": {
+      "title": "Extensions",
+      "description": "AiderDesk is built to be extended. Browse a rich library of ready-made extensions and install what fits your workflow."
     },
     "complete": {
       "title": "Setup Complete!",
@@ -280,6 +306,11 @@
       "tasks": {
         "title": "Settings → Tasks",
         "description": "Task behavior, automation and smart states"
+      },
+      "telemetry": {
+        "enabledLabel": "Help improve AiderDesk with anonymous usage data",
+        "description": "Shares anonymous product usage data, like which modes you use. Your code, prompts and personal data are never collected. Off by default — you can change this anytime in Settings → About.",
+        "funnelNote": "To keep improving the first-run experience, anonymous onboarding flow data (which steps you complete) is collected regardless of this choice."
       }
     },
     "errors": {
@@ -288,8 +319,10 @@
     }
   },
   "noProjectsOpen": {
+    "pickModel": "Pick a model",
+    "runAgent": "Run an agent",
     "welcome": "Welcome to",
-    "description": "To begin, open a project directory. This will enable Aider to work with your code."
+    "description": "Open a project folder to start working with your code."
   },
   "home": {
     "title": "Home",
@@ -486,6 +519,10 @@
     "getApiKeyLink": "Get Mistral API key",
     "apiKey": "API Key"
   },
+  "morse": {
+    "getApiKeyLink": "Get Morse API key",
+    "apiKey": "API Key"
+  },
   "kimiPlan": {
     "getApiKeyLink": "Get Kimi Coding Plan API Key",
     "apiKey": "API Key"
@@ -623,6 +660,7 @@
     "atlascloud": "Atlas Cloud",
     "minimax": "MiniMax",
     "mistral": "Mistral",
+    "morse": "Morse",
     "neuralwatt": "Neuralwatt",
     "ollama": "Ollama",
     "openai": "OpenAI",
@@ -778,6 +816,7 @@
       "closeTask": "Close Task",
       "browseFolder": "Browse Folder",
       "commandPalette": "Command Palette",
+      "commandPaletteFiles": "Command Palette (Files)",
       "enterHotkey": "Enter hotkey...",
       "resetToDefaults": "Reset to Defaults",
       "hotkeyFormat": "Hotkey Format:",
@@ -843,11 +882,12 @@
       "defaultProjectModeTooltip": "Used as the initial mode for a project's first task (when there are no previous tasks to inherit from). Set automatically during onboarding.",
       "contextManagement": "Context Management",
       "contextCompactingThreshold": "Auto-compact Threshold",
-      "contextCompactingThresholdTooltip": "When token usage exceeds this threshold, the conversation will be automatically managed according to the selected compaction type. Set to 0 to disable.",
+      "contextCompactingThresholdTooltip": "Percentage of the model's context window after which the conversation is automatically managed according to the selected compaction type. Set to 0 to disable auto-compaction entirely.",
       "contextCompactingThresholdOff": "Off",
       "contextCompactingThresholdTokens": "Max Tokens",
-      "contextCompactingThresholdTokensTooltip": "Maximum token count threshold. Compaction triggers when the lower of the percentage and token thresholds is exceeded.",
-      "contextCompactingThresholdLowerNote": "The lower value of the percentage and token thresholds will be used for compaction.",
+      "contextCompactingThresholdTokensTooltip": "Absolute token count cap. Compaction triggers when usage exceeds the lower of this cap and the percentage threshold. Leave empty to not use an absolute token cap. Staying under 150k tokens keeps the model in the 'smart zone' for peak reasoning accuracy.",
+      "contextCompactingThresholdTokensNotSet": "Not set",
+      "contextCompactingThresholdLowerNote": "Auto-compaction triggers when token usage exceeds the lower of the two thresholds. Set the percentage to 0 to turn auto-compaction off; leave Max Tokens empty to not use an absolute token cap.",
       "contextCompactionType": "Compaction Type",
       "contextCompactionTypeCompact": "Compact",
       "contextCompactionTypeCompactTooltip": "Summarizes the conversation within the task using LLM.",
@@ -959,7 +999,7 @@
       "autoCompactThresholdPercentage": "Auto-compact Threshold %",
       "autoCompactThresholdPercentageTooltip": "Overrides the global auto-compact percentage threshold for this profile. When token usage exceeds this percentage of model capacity, compaction is triggered.",
       "autoCompactThresholdTokens": "Auto-compact Max Tokens",
-      "autoCompactThresholdTokensTooltip": "Overrides the global auto-compact token threshold for this profile. Compaction triggers when the lower of the percentage and token thresholds is exceeded.",
+      "autoCompactThresholdTokensTooltip": "Overrides the global auto-compact token threshold for this profile. Compaction triggers when the lower of the percentage and token thresholds is exceeded. Set to 0 to not use an absolute token cap.",
       "autoCompactionType": "Compaction Type",
       "autoCompactionTypeTooltip": "Overrides the global compaction type for this profile. Choose how to manage conversation context when the token threshold is exceeded.",
       "selectOrCreateProfile": "Select or create new agent profile",
@@ -973,8 +1013,9 @@
       "envVarPlaceholder": "{{envVar}}",
       "envVarFoundPlaceholder": "Found in: {{source}}",
       "createNewProfile": "Create New",
+      "builtinTools": "Built-in",
       "genericTools": "Tools",
-      "extensionTools": "Extension tools",
+      "extensionTools": "Extensions",
       "noGenericToolsConfigured": "No tools configured.",
       "todoTools": "Todo tools",
       "includeTodoToolsTooltip": "Allows the agent to manage a list of todo items, including setting, getting, updating, and clearing them.",
@@ -1210,6 +1251,10 @@
       "viewMode": "Messages view mode",
       "viewModeFull": "Full",
       "viewModeCompact": "Compact",
+      "viewModeZen": "Zen",
+      "style": "Message style",
+      "styleFull": "Full",
+      "styleClean": "Clean",
       "fullMessageRendering": "Use full message rendering (Legacy)",
       "fullMessageRenderingTooltip": "Renders all messages in the DOM without virtualization. May impact performance with large conversation histories.",
       "messageMap": "Show message map"
@@ -1286,6 +1331,23 @@
     "cancelEdit": "Cancel",
     "group": "Group",
     "scrollToBottom": "Scroll to bottom",
+    "zenActivity": "Activity",
+    "zenActivityRunning": "Running…",
+    "zenActivitySteps_one": "{{count}} step",
+    "zenActivitySteps_other": "{{count}} steps",
+    "zenActivityEdited_one": "{{count}} file edited",
+    "zenActivityEdited_other": "{{count}} files edited",
+    "zenActivityThinking": "Thinking",
+    "zenRunningThinking": "Thinking...",
+    "zenRunningReading": "Reading {{target}}...",
+    "zenRunningEditing": "Editing {{target}}...",
+    "zenRunningWriting": "Writing {{target}}...",
+    "zenRunningRunning": "Running {{target}}...",
+    "zenRunningCommand": "Running command to {{target}}...",
+    "zenRunningSearching": "Searching {{target}}...",
+    "zenRunningFinding": "Finding {{target}}...",
+    "zenRunningFetching": "Fetching {{target}}...",
+    "zenRunningTool": "{{target}}...",
     "previousUserMessage": "Previous user message",
     "nextUserMessage": "Next user message",
     "map": {
@@ -1374,7 +1436,8 @@
   "addFileDialog": {
     "title": "Add context files",
     "browse": "Browse files",
-    "readOnly": "Read-Only"
+    "readOnly": "Read-Only",
+    "dropFilesNotSupportedInBrowser": "Dropping local files is not supported in browser mode. Add files by entering their path instead."
   },
   "fileFinder": {
     "addPathTooltip": "Add path",
@@ -1421,6 +1484,7 @@
     "title": "Editor"
   },
   "contextFiles": {
+    "dropFilesNotSupportedInBrowser": "Dropping local files is not supported in browser mode. Add files by entering their path instead.",
     "renamedFrom": "Renamed from {{path}}",
     "workspaceTitle": "Workspace",
     "title": "Context Files",
@@ -1601,7 +1665,14 @@
     "approval": {
       "never": "Never",
       "always": "Always",
-      "ask": "Ask"
+      "ask": "Ask",
+      "label": "Approval mode",
+      "description": "Controls how tool calls are approved before execution. Used only when the task runs in Manual autonomy mode.",
+      "descriptions": {
+        "always": "Run automatically without asking for approval.",
+        "never": "Block the tool from being used.",
+        "ask": "Ask for approval every time the tool is used."
+      }
     },
     "recovery": {
       "forget": "Forget unfinished",
@@ -1652,6 +1723,9 @@
     "cacheReadTokens": "Cache Read Tokens"
   },
   "compaction": {
+    "smartResult": "Smart-compacted at level {{level}}: ~{{before}} → ~{{after}} tokens (saved ~{{saved}}).",
+    "smartTargetMissed": "Still above the {{threshold}}-token threshold after trying the maximum level.",
+    "smartHeadroomMissed": "Within the compaction threshold, but still above the {{target}}-token target after trying the maximum level.",
     "fileEdited": "File edited (context compacted)"
   },
   "thinkingAnswer": {
@@ -1878,27 +1952,28 @@
     "autonomyAutonomousTooltip": "Autonomous mode: The agent plans and executes without interruption until the task is complete. Best for trusted tasks where you want to step away.",
     "autonomyLockTooltip": "Locking keeps the current autonomy mode for newly created tasks",
     "placeholders": {
-      "0": "Update the UserValidator class to add email format validation...",
-      "1": "Fix the memory leak in DataProcessor.processBatch() by closing...",
-      "2": "Add error handling to PaymentService.chargeCard() with proper...",
-      "3": "Create a React component UserProfileCard with props interface...",
-      "4": "Optimize the SQL query in UserRepository.findByEmail() by adding...",
-      "5": "Add unit tests for AuthController.login() using Jest and...",
-      "6": "Implement the missing handleResize() method in ChartComponent...",
-      "7": "Update package.json to add TypeScript dependency and configure...",
-      "8": "Add input validation to ContactForm's handleSubmit function...",
-      "9": "Fix the bug in calculateTotal() where decimal values are being...",
-      "10": "Add logging to API middleware using Winston for request...",
-      "11": "Create a Dockerfile for Node.js application with multi-stage...",
-      "12": "Add rate limiting middleware to /api/users endpoint using...",
-      "13": "Implement the missing deleteTodo() function in TodoService...",
-      "14": "Add TypeScript interfaces for API response objects in...",
-      "15": "Fix the CSS issue where mobile menu is not displaying...",
-      "16": "Add environment variable validation using dotenv and...",
-      "17": "Create database migration to add 'last_login' column to...",
-      "18": "Add error boundaries to React app to catch component...",
-      "19": "Implement pagination logic in ProductList's fetchProducts..."
+      "0": "Fix the failing test in auth.service.spec.ts and explain the root cause...",
+      "1": "Review my last commit for bugs and suggest improvements...",
+      "2": "/handoff implement the unit tests",
+      "3": "/compact make sure to remember the updated authentication flow",
+      "4": "Investigate this stack trace, find the root cause, and fix it...",
+      "5": "/skill:code-review-excellence last commit",
+      "6": "/create-agent create new agent that will be used to perform code reviews",
+      "7": "/create-extension I want to have an extension in this project that will...",
+      "8": "/create-extension let's build the following workflow for my use case: ...",
+      "9": "Add src/api to context read-only and analyze the auth flow...",
+      "10": "Build a custom command that lints and auto-fixes on save...",
+      "11": "Implement dark mode with system preference detection...",
+      "12": "Update dependencies to latest and fix breaking changes...",
+      "13": "Add rate limiting middleware to /api/users...",
+      "14": "Attach a screenshot and recreate this UI as a React component...",
+      "15": "Write a migration adding last_login to the users table...",
+      "16": "Optimize the slow query in findByEmail and add an index...",
+      "17": "Set up a GitHub Actions workflow for typecheck and tests...",
+      "18": "Generate JSDoc for the public API in src/services/...",
+      "19": "Fix the CORS error when calling the API from the frontend..."
     },
+    "chatPlaceholder": "Reply, refine, or queue a follow-up...",
     "questionPlaceholder": "...or suggest something else",
     "queueTitle": "Queued Prompts",
     "queuedPrompt": "Queued",
@@ -2010,6 +2085,7 @@
     "commit": "Commit unstaged changes to the repo",
     "context": "Switch to context mode. Ask for changes and Aider will add relevant files to the context",
     "compact": "Summarize the conversation",
+    "smart-compact": "Compacts the conversation deterministically using rule-based passes, without an LLM: summarizes tool results, file reads and edits to free up context space",
     "copy-context": "Copy the current chat context as markdown, suitable to paste into a web UI",
     "drop": "Remove files from the context to free up context space",
     "edit-last": "Edits the last user message",
@@ -2268,6 +2344,10 @@
     "behindCommitsSyncHint": "Use Rebase from '{{branch}}' to sync"
   },
   "welcomeMessage": {
+    "firstAgent": {
+      "title": "Run your first agent",
+      "description": "Select Agent mode, then type a prompt and send it."
+    },
     "title": "AiderDesk",
     "subtitle": "Your AI-powered coding assistant",
     "features": {

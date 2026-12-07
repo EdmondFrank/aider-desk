@@ -24,6 +24,31 @@ Do not use when:
 
 ## Rules
 
+### Rule: Run interactive discovery when purpose is unspecified
+
+**When:** Starting extension creation
+
+**If:** The user's request does not clearly describe what the extension should do (no goal, use case, or capability list given)
+
+**Then:** Run an interactive interview before selecting an installation target. Ask the user (one question at a time):
+
+1. **Purpose** — What should the extension do? What problem or workflow should it address?
+2. **Capabilities** — Which capabilities does it need?
+   - Slash commands
+   - Event handlers (e.g. onAgentStarted, onBashExecution, message lifecycle hooks)
+   - UI components (task page placements, floating panels, message rendering, context menu actions)
+   - Settings / config UI
+   - Custom LLM provider
+   - Memory usage (persist knowledge across tasks)
+   - External npm libraries for UI (charts, calendars, etc.)
+3. **Name** — Preferred extension name
+
+**Must:** Complete the interview before proceeding to target selection. Use the gathered answers to drive every later decision (type, structure, methods, references to consult).
+
+**If:** The request already specifies the purpose and needed capabilities
+
+**Then:** Skip the interview and proceed directly to [Rule: Choose installation target first](#rule-choose-installation-target-first).
+
 ### Rule: Choose installation target first
 
 **When:** Starting extension creation
@@ -228,7 +253,8 @@ Do not use when:
 
 ### For Project / Global targets:
 
-1. Ask user: Current Project or Global?
+1. If purpose/capabilities are unspecified, run the interactive discovery interview first (see Rule above)
+2. Ask user: Current Project or Global?
 2. Determine extension type (single-file or folder)
 3. Create extension file or directory structure in target dir
 4. Implement Extension interface methods
@@ -247,7 +273,8 @@ Do not use when:
 
 ### For In-Repo target:
 
-1. Confirm user wants In-Repo (only available in aider-desk project)
+1. If purpose/capabilities are unspecified, run the interactive discovery interview first (see Rule above)
+2. Confirm user wants In-Repo (only available in aider-desk project)
 2. Determine extension type (single-file or folder)
 3. Create extension file or directory structure in `packages/extensions/extensions/`
 4. Implement Extension interface methods
@@ -267,8 +294,8 @@ Do not use when:
 
 Before using this skill, verify:
 
+- Extension purpose and required capabilities are clear — if the user did not provide them, they must have been gathered through the interactive discovery interview (see Rule above)
 - Installation target has been chosen by the user
-- Extension purpose and required capabilities are clear
 - Extension type (single-file or folder) is determined
 - Extension interface and types are understood
 

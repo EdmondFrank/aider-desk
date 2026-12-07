@@ -2,20 +2,26 @@ import { useShallow } from 'zustand/react/shallow';
 import { createWithEqualityFn } from 'zustand/traditional';
 import { shallow } from 'zustand/vanilla/shallow';
 import { devtools } from 'zustand/middleware';
+import { ApplicationAPI } from '@common/api';
+import { UpdatedFile } from '@common/types';
 
 interface TaskFilesStore {
   allFilesMap: Map<string, string[]>;
   autocompletionWordsMap: Map<string, string[]>;
+  updatedFilesMap: Map<string, UpdatedFile[]>;
   usageMap: Map<string, Set<string>>;
   taskDirByTaskIdMap: Map<string, string>;
 
   setAllFiles: (taskId: string, taskDir: string, allFiles: string[]) => void;
   setAutocompletionWords: (taskId: string, taskDir: string, autocompletionWords: string[]) => void;
+  setUpdatedFiles: (taskId: string, taskDir: string, updatedFiles: UpdatedFile[]) => void;
+  updateUpdatedFiles: (taskDir: string, updateFiles: (prev: UpdatedFile[]) => UpdatedFile[]) => void;
   releaseTaskFiles: (taskId: string) => void;
 }
 
 const EMPTY_ALL_FILES: string[] = [];
 const EMPTY_AUTOCOMPLETION_WORDS: string[] = [];
+const EMPTY_UPDATED_FILES: UpdatedFile[] = [];
 
 const DEVTOOLS_OPTIONS = {
   name: 'TaskFilesStore',
@@ -32,11 +38,12 @@ const updateTaskDirTracking = (
   state: TaskFilesStore,
   taskId: string,
   newTaskDir: string,
-): Pick<TaskFilesStore, 'allFilesMap' | 'autocompletionWordsMap' | 'usageMap' | 'taskDirByTaskIdMap'> => {
+): Pick<TaskFilesStore, 'allFilesMap' | 'autocompletionWordsMap' | 'updatedFilesMap' | 'usageMap' | 'taskDirByTaskIdMap'> => {
   const taskDirByTaskIdMap = new Map(state.taskDirByTaskIdMap);
   const usageMap = new Map(state.usageMap);
   const allFilesMap = new Map(state.allFilesMap);
   const autocompletionWordsMap = new Map(state.autocompletionWordsMap);
+  const updatedFilesMap = new Map(state.updatedFilesMap);
 
   const oldTaskDir = taskDirByTaskIdMap.get(taskId);
   if (oldTaskDir && oldTaskDir !== newTaskDir) {
@@ -49,6 +56,7 @@ const updateTaskDirTracking = (
         usageMap.delete(oldTaskDir);
         allFilesMap.delete(oldTaskDir);
         autocompletionWordsMap.delete(oldTaskDir);
+        updatedFilesMap.delete(oldTaskDir);
       } else {
         usageMap.set(oldTaskDir, updatedOldUsers);
       }
@@ -63,7 +71,7 @@ const updateTaskDirTracking = (
     usageMap.set(newTaskDir, new Set(currentUsers).add(taskId));
   }
 
-  return { taskDirByTaskIdMap, usageMap, allFilesMap, autocompletionWordsMap };
+  return { taskDirByTaskIdMap, usageMap, allFilesMap, autocompletionWordsMap, updatedFilesMap };
 };
 
 export const useTaskFilesStore = createWithEqualityFn<TaskFilesStore>()(
@@ -71,6 +79,7 @@ export const useTaskFilesStore = createWithEqualityFn<TaskFilesStore>()(
     (set) => ({
       allFilesMap: new Map(),
       autocompletionWordsMap: new Map(),
+      updatedFilesMap: new Map(),
       usageMap: new Map(),
       taskDirByTaskIdMap: new Map(),
 
@@ -93,6 +102,31 @@ export const useTaskFilesStore = createWithEqualityFn<TaskFilesStore>()(
           return {
             ...tracking,
             autocompletionWordsMap: newAutocompletionWordsMap,
+          };
+        }),
+
+      setUpdatedFiles: (taskId, taskDir, updatedFiles) =>
+        set((state) => {
+          const tracking = updateTaskDirTracking(state, taskId, taskDir);
+          const newUpdatedFilesMap = new Map(tracking.updatedFilesMap);
+          newUpdatedFilesMap.set(taskDir, updatedFiles);
+          return {
+            ...tracking,
+            updatedFilesMap: newUpdatedFilesMap,
+          };
+        }),
+
+      updateUpdatedFiles: (taskDir, updateFiles) =>
+        set((state) => {
+          const current = state.updatedFilesMap.get(taskDir);
+          if (!current) {
+            return state;
+          }
+          const newUpdatedFilesMap = new Map(state.updatedFilesMap);
+          newUpdatedFilesMap.set(taskDir, updateFiles(current));
+          return {
+            ...state,
+            updatedFilesMap: newUpdatedFilesMap,
           };
         }),
 
@@ -127,12 +161,15 @@ export const useTaskFilesStore = createWithEqualityFn<TaskFilesStore>()(
           allFilesMap.delete(taskDir);
           const autocompletionWordsMap = new Map(state.autocompletionWordsMap);
           autocompletionWordsMap.delete(taskDir);
+          const updatedFilesMap = new Map(state.updatedFilesMap);
+          updatedFilesMap.delete(taskDir);
           return {
             ...state,
             taskDirByTaskIdMap,
             usageMap,
             allFilesMap,
             autocompletionWordsMap,
+            updatedFilesMap,
           };
         }),
     }),
@@ -145,6 +182,12 @@ export const setTaskAllFiles = (taskId: string, taskDir: string, allFiles: strin
 
 export const setTaskAutocompletionWords = (taskId: string, taskDir: string, autocompletionWords: string[]) =>
   useTaskFilesStore.getState().setAutocompletionWords(taskId, taskDir, autocompletionWords);
+
+export const setTaskUpdatedFiles = (taskId: string, taskDir: string, updatedFiles: UpdatedFile[]) =>
+  useTaskFilesStore.getState().setUpdatedFiles(taskId, taskDir, updatedFiles);
+
+export const updateTaskUpdatedFiles = (taskDir: string, updateFiles: (prev: UpdatedFile[]) => UpdatedFile[]) =>
+  useTaskFilesStore.getState().updateUpdatedFiles(taskDir, updateFiles);
 
 export const releaseTaskFiles = (taskId: string) => useTaskFilesStore.getState().releaseTaskFiles(taskId);
 
@@ -161,3 +204,32 @@ export const useTaskAllFilesByTaskId = (taskId: string | undefined) =>
 
 export const useTaskAutocompletionWords = (taskDir: string | undefined) =>
   useTaskFilesStore(useShallow((state) => (taskDir ? state.autocompletionWordsMap.get(taskDir) : undefined) ?? EMPTY_AUTOCOMPLETION_WORDS));
+
+export const useTaskUpdatedFiles = (taskDir: string | undefined) =>
+  useTaskFilesStore(useShallow((state) => (taskDir ? state.updatedFilesMap.get(taskDir) : undefined) ?? EMPTY_UPDATED_FILES));
+
+const updatedFilesRequestMap = new Map<string, Promise<void>>();
+
+export const fetchTaskUpdatedFiles = (api: ApplicationAPI, baseDir: string, taskId: string, taskDir: string, force = false): Promise<void> => {
+  const existingRequest = updatedFilesRequestMap.get(taskDir);
+  if (existingRequest) {
+    return existingRequest;
+  }
+  if (!force && useTaskFilesStore.getState().updatedFilesMap.has(taskDir)) {
+    return Promise.resolve();
+  }
+
+  const request = (async () => {
+    try {
+      const files = await api.getUpdatedFiles(baseDir, taskId);
+      useTaskFilesStore.getState().setUpdatedFiles(taskId, taskDir, files);
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to fetch updated files:', error);
+    } finally {
+      updatedFilesRequestMap.delete(taskDir);
+    }
+  })();
+  updatedFilesRequestMap.set(taskDir, request);
+  return request;
+};

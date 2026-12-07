@@ -12,6 +12,7 @@ import {
 } from '@common/agent';
 import { useTranslation } from 'react-i18next';
 
+import { showErrorNotification } from '@/utils/notifications';
 import { useModelProviders } from '@/contexts/ModelProviderContext';
 import { Section } from '@/components/common/Section';
 import { Select, Option } from '@/components/common/Select';
@@ -110,7 +111,7 @@ export const VoiceSettings = ({ providers: localProviders, setProviders: setLoca
     ? setLocalProviders
     : (updated: ProviderProfile[]) => {
         if (updated.length > 0) {
-          void saveProvider(updated[0]);
+          void saveProvider(updated[0]).catch(() => showErrorNotification(t('settings.saveError')));
         }
       };
 

@@ -38,7 +38,8 @@ export const Onboarding = () => {
   const { providers, models } = useModelProviders();
   const [localSettings, setLocalSettings] = useState<SettingsData | null>(originalSettings);
   const [agentProfiles, setAgentProfiles] = useState(originalAgentProfiles);
-  const [selectedPath, setSelectedPath] = useState<OnboardingPath>('agent');  const [step, setStep] = useState(1);
+  const [selectedPath, setSelectedPath] = useState<OnboardingPath>('agent');
+  const [step, setStep] = useState(1);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isStepBusy, setIsStepBusy] = useState(false);

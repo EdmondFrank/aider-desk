@@ -10,6 +10,7 @@
 import path from 'path';
 import os from 'os';
 import { promises as fs } from 'fs';
+import { registerHooks } from 'node:module';
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
@@ -27,7 +28,10 @@ vi.mock('@/logger', () => ({
 
 const METADATA = 'static metadata = { name: "cache-test", version: "1.0.0" };';
 
-describe('Extension module hooks', () => {
+// module.registerHooks lands in Node 22.15/23.5 and is absent from Bun, which the lite profile uses.
+const hasResolveHooks = typeof registerHooks === 'function';
+
+describe.skipIf(!hasResolveHooks)('Extension module hooks', () => {
   let rootDir: string;
   let loader: ExtensionLoader;
 

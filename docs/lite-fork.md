@@ -4,7 +4,7 @@ This fork turns AiderDesk into a **lean, headless web server** that runs directl
 [Bun](https://bun.sh) — no Electron, no Node entry point, no Python/Aider bootstrap, and a
 much smaller memory/CPU footprint with near-instant startup.
 
-It is based on upstream **0.93.0** and targeted at the Bun runtime only.
+It is based on upstream **0.95.0** and targeted at the Bun runtime only.
 
 It is designed to keep **upstream sync cheap**: almost everything new lives in
 `src/main/fork/`, and the changes to shared upstream files are small and isolated.
@@ -54,7 +54,6 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `vite.config.renderer.ts` | Standalone renderer build (replaces `electron-vite`) so the SPA can be served without any Electron tooling. Mirrors the 0.93.0 `renderer` config: startup-loader plugin, `progress.html` entry, esbuild minify and the `/api` + `/socket.io` dev proxy, plus the `__LITE_FORK__` define. |
 | `dist-lite/` | Reproducible distribution: `build.sh` compiles `out/server/runner-lite.js` into a standalone executable with Bun embedded, `package.sh` stages assets + tarball + sha256, `install.sh` installs it. See `dist-lite/README.md`. |
 | `src/main/fork/bun-fetch.ts` | Bun-native `fetch` wrapper: per-request proxy/TLS, 120 s stream watchdog, leak-free cancellation. Inert outside Bun. |
-| `src/renderer/src/fork/stream-render/` | Incremental rendering for streaming answers. `stableBoundary.ts` finds offsets that are safe to split at (blank lines outside fenced/special blocks, lists, tables and indented continuations); `useParsedContent.tsx` renders every slice through the *upstream* `parseMessageContent` inside a memoized `MarkdownSlice`, so only the trailing (growing) slice is re-parsed. Measured: a 30 KB answer went from ~26 ms of markdown parsing per animation frame to ~1–2 ms. Guarded by boundary unit tests, a parsed-bytes regression test and an upstream-parity test. |
 | `docs/lite-fork.md` | This document. |
 
 ### Modified files (small, isolated — review on upstream merge)
@@ -72,7 +71,7 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `src/main/store/store.ts` | Aider-backed modes (`code`/`ask`/`architect`/`context`) are mapped to `agent` **when read** while `AIDER_DESK_LITE=true`. Nothing is written, so the same data dir opened with the full build still shows the user's own choice. |
 | `src/main/task/task.ts` | `shouldStartAider()` refuses to spawn the connector in the lite profile and explains why once per project (warning level) instead of failing later; `getCurrentMode()` reads a task persisted in an aider mode as `agent` (read-time only, nothing written); `restartAiderConnector()` stays inert with a log message; the aider spawn in `updateTask()`'s mode-change path is skipped. `RESPONSE_CHUNK_FLUSH_INTERVAL_MS` is 30 ms instead of 10 ms: every flush is a socket.io event plus an awaited `onResponseChunk` extension dispatch, and the renderer coalesces message updates at 32 ms anyway, so 10 ms only tripled transport work without changing what the user sees. Marked `// fork:`. |
 | `src/main/agent/mcp-manager.ts` | `${projectDir}` / `${taskDir}` are also substituted in `command`, `url` and `headers`, not just `env` / `args`, so a scoped server no longer receives the literal placeholder. 0.93.0 moved interpolation into a private `interpolateServerConfig` method; the fork only extends that method (upstream still resolves `env` / `args` alone), so the merge stays shallow. Building the toolset also waits at most `AIDER_DESK_MCP_INIT_TIMEOUT_MS` (20 s) per connector and evicts a connector that failed or timed out instead of caching its rejected promise for the rest of the session, and reports the missing servers to the task log. Both are generic upstream-worthy fixes inside `createToolset` / `initMcpConnectors`. |
-| `vite.config.renderer.ts`, `src/renderer/src/utils/lite-fork.ts` | `__LITE_FORK__` is defined from `process.env.AIDER_DESK_LITE === 'true'`; the UI then hides aider modes, hides the Aider onboarding path and pre-selects the agent path. |
+| `vite.config.renderer.ts`, `src/renderer/src/utils/lite-fork.ts` | `__LITE_FORK__` is defined from `process.env.AIDER_DESK_LITE === 'true'`; the UI then hides aider modes, drops the Aider option from the onboarding path choice (`OnboardingPathChoice`) and leaves the revamped wizard's agent default in place. |
 | `.gitignore` | Also ignores top-level `resources/probe-*` archives (upstream only ignored `resources/*/probe*`). |
 | `.husky/pre-commit` | Runs `bun x lint-staged && bun run typecheck && bun run test` — Bun is the profile's runtime, so the hooks go through Bun. |
 | `packages/extensions/extensions/code-mode-lua/` | UI extension rendering `mcp-hub` `code_mode` tool messages with Lua highlighting (fork feature). |
@@ -87,14 +86,16 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `src/main/models/providers/bedrock.ts` | `@aws-sdk/client-bedrock` and `@aws-sdk/credential-providers` are imported dynamically inside `loadBedrockModels` / `createBedrockLlm`; `createBedrockLlm` is now async (the `createLlm` contract already allows a promise). ~100 ms / ~35 MB less at startup. |
 | `src/renderer/src/components/common/DiffViewer/PierreDiffViewer.tsx`, `DiffViewer/index.tsx`, `src/renderer/src/App.tsx` | The worker-pool provider moved from the app root into `PierreDiffViewer`, and the barrel exports the lazy wrapper. `@pierre/diffs`/shiki leaves the entry chunk. `PierreDiffViewer` also forces the unified style on phones (upstream's modal already does this; kept as a safety net for other callers). |
 | `src/renderer/src/components/project/TaskView.tsx` | `TerminalView`/`ghostty-web` are `React.lazy`-loaded, so the terminal module loads with the task view instead of the entry chunk. |
-| `src/renderer/src/components/message/utils.tsx` | `MermaidDiagram`/`pele` are `React.lazy`-loaded, so the diagram renderer loads only when a mermaid block is shown. |
-| `src/renderer/src/hooks/useParsedContent.ts` | Now a stub that delegates to `src/renderer/src/fork/stream-render/useParsedContent.tsx` (identical signature). It is the single funnel for every message body — `parseMessageContent` has no other production caller — so the streaming fix needs no change in the five message components. Marked `// fork:`. |
+| `src/renderer/src/components/PromptField/PromptField.tsx` | `tooltips({ parent: document.body })` portals the completion popup out of the editor. CodeMirror lays tooltips out inside `.cm-editor`, which sits in the scrollable prompt box; WebKit's `browser.safari` tooltip path switches them to `position: absolute` after the first measure, so the box clipped the popup and the message pane painted over it (visible in the nanoui `WKWebView`). The 40vh cap and scrollbar styling moved from the wrapper class onto `.cm-editor`/`.cm-scroller` so the editor still scrolls. Marked `// fork:`; guarded by `PromptField/__tests__/tooltipPortal.test.ts`. |
+| `src/renderer/src/components/message/MarkdownBlock.tsx` | `MermaidDiagram` is `React.lazy`-loaded, so the diagram renderer loads only when a mermaid block is shown. (0.95.0 moved the markdown components out of `message/utils.tsx` into this file; the fork follows it.) |
 | `src/renderer/src/stores/taskStore.ts` | Message updates are coalesced with a 32 ms `setTimeout` instead of `requestAnimationFrame`: a streaming message now renders at ~30 fps instead of 60 fps, which cuts the per-frame React commit + layout work roughly in half without any visible difference. Marked `// fork:`. |
 | `src/renderer/src/components/common/DiffViewer/UDiffViewer.tsx` | Refractor tokenization (`createTokens`, measured at ~10–35 ms per pass) no longer runs inside the render body: tokens are memoized per file and computed only once the diff has been stable for 300 ms, so a streaming diff renders as plain text until it settles (the same trade-off `CodeBlock` already makes for live code blocks). Marked `// fork:`. |
 
 ### Superseded by upstream
 
 The 0.90.0 branch added a collapsible file list to the updated-files diff dialog (collapsing sidebar on desktop, drawer on mobile). Upstream 0.93.0 shipped the same feature — a collapsing desktop sidebar, slide-in file and change-request drawers on portrait mobile, and unified diffs at phone width — so on the 0.93.0 port `DiffFilesSidebar.tsx` and `UpdatedFilesDiffModal.tsx` were reset to upstream and the fork's `UpdatedFilesDiffModal.fileList.test.tsx` (and its locale keys) were dropped.
+
+The fork's streaming message renderer (`src/renderer/src/fork/stream-render/`) is gone as well. It split a growing answer at safe markdown boundaries and memoized the slices; 0.94.0 does the same upstream — `parseMessageContent` reuses a settled prefix cache and only scans the unsettled suffix, renders top-level blocks as memoized `MarkdownBlock`s and skips math plugins on non-math blocks — so `useParsedContent.ts` is back to the upstream hook and its boundary tests were dropped with the module.
 
 **No upstream files are deleted.**
 
@@ -286,7 +287,7 @@ Memory embeddings (`@huggingface/transformers`, `@lancedb/lancedb`) are not ship
 | App bring-up after entry runs | **~88 ms** |
 | Memory footprint — Bun | **~333 MB** |
 | Server bundle `require()` (module eval) | ~1.09 s, 341 MB RSS (was ~1.24 s, 395 MB) |
-| Renderer entry chunk | 18.83 MB (was 20.92 MB) |
+| Renderer entry chunk | 20.02 MB (was 20.92 MB on 0.93.0) |
 | Idle CPU | ~0.2% |
 | Bare Bun baseline | ~22 MB |
 
@@ -312,6 +313,10 @@ itself). See *Optional next steps*.
    do not commit them.
 5. To temporarily remove the fork behaviour, build/run upstream instead:
    `npm run build:server && npm run start:server`.
+6. `src/main/extensions/__tests__/extension-module-hooks.test.ts` (0.95.0) needs
+   `module.registerHooks`, i.e. Node >= 22.15 / 23.5. Bun and older Node builds expose no
+   such export, so the file skips itself there; imported extension helpers are then not
+   refreshed on reload in that runtime, which the loader logs as a warning.
 
 ---
 

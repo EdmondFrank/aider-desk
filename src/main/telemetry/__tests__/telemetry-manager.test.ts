@@ -36,6 +36,7 @@ vi.mock('@/constants', () => ({
   POSTHOG_HOST: 'https://us.i.posthog.com',
   APP_TYPE: 'test',
   PRODUCT_TELEMETRY_DISTINCT_ID: 'product',
+  isLiteFork: () => false,
 }));
 vi.mock('@/app', () => ({ getElectronApp: vi.fn(), getAppVersion: vi.fn(() => 'test-version') }));
 vi.mock('@/utils', () => ({ getDefaultProjectSettings: vi.fn() }));

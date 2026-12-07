@@ -52,6 +52,8 @@ describe('Store lite-fork mode fallback', () => {
     confData.clear();
     store = new Store();
     await store.init();
+    // init() now persists activation milestones, so only writes made by the readers below matter
+    confSet.mockClear();
   });
 
   afterEach(() => {

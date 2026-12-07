@@ -3,8 +3,9 @@ import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 
-import { isLiteFork } from '@/utils/lite-fork';
 import type { OnboardingPath } from '@common/onboarding';
+
+import { isLiteFork } from '@/utils/lite-fork';
 
 type PathOption = {
   path: OnboardingPath;

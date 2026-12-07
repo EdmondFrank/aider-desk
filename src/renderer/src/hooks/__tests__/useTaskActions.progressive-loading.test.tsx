@@ -32,6 +32,10 @@ const createTaskState = (messages: TaskStateData['messages']): TaskStateData => 
 
 const messages = () => useTaskStore.getState().taskMessagesMap.get(taskId) || [];
 
+// fork: the lite profile coalesces message updates into a 32 ms window instead of the next
+// animation frame, so the first flush lands one coalescing tick after the load.
+const MESSAGE_FLUSH_TICK_MS = 40;
+
 describe('useTaskActions progressive message loading', () => {
   const api = createMockApi();
 
@@ -62,7 +66,7 @@ describe('useTaskActions progressive message loading', () => {
     expect(messages()).toHaveLength(0);
 
     act(() => {
-      vi.advanceTimersByTime(16);
+      vi.advanceTimersByTime(MESSAGE_FLUSH_TICK_MS);
     });
     expect(messages()).toHaveLength(10);
 
@@ -92,7 +96,7 @@ describe('useTaskActions progressive message loading', () => {
 
     const expectedIds = [...snapshot.map((message) => message.id), streamedResponse.id];
     act(() => {
-      vi.advanceTimersByTime(16);
+      vi.advanceTimersByTime(MESSAGE_FLUSH_TICK_MS);
     });
     expect(messages().map((message) => message.id)).toEqual(expectedIds);
     expect(messages().at(-1)).toEqual(streamedResponse);
@@ -110,7 +114,7 @@ describe('useTaskActions progressive message loading', () => {
       await result.current.loadTask(taskId);
     });
     act(() => {
-      vi.advanceTimersByTime(16);
+      vi.advanceTimersByTime(MESSAGE_FLUSH_TICK_MS);
     });
     expect(messages()).toHaveLength(10);
 
@@ -128,7 +132,7 @@ describe('useTaskActions progressive message loading', () => {
     api.loadTask.mockResolvedValue(createTaskState(createUserMessages('msg', 30)));
     await loadTask();
     act(() => {
-      vi.advanceTimersByTime(16);
+      vi.advanceTimersByTime(MESSAGE_FLUSH_TICK_MS);
     });
     expect(messages()).toHaveLength(10);
 
@@ -166,7 +170,7 @@ describe('useTaskActions progressive message loading', () => {
     });
 
     act(() => {
-      vi.advanceTimersByTime(16);
+      vi.advanceTimersByTime(MESSAGE_FLUSH_TICK_MS);
     });
     expect(messages()).toHaveLength(10);
     expect(messages().every((message) => message.id.startsWith('new-'))).toBe(true);
@@ -183,7 +187,7 @@ describe('useTaskActions progressive message loading', () => {
     await loadTask();
 
     act(() => {
-      vi.advanceTimersByTime(16);
+      vi.advanceTimersByTime(MESSAGE_FLUSH_TICK_MS);
     });
     expect(messages()).toHaveLength(5);
 

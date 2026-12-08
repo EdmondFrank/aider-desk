@@ -130,6 +130,7 @@ src/main/fork/runner-lite.ts (this fork) ─┘                          out/ser
 | socket.io event bridge | Cloudflare tunnel (`cloudflared` is not installed; the tunnel API is browser-unsupported) |
 | Terminal (native module lazily loaded) | `node-pty` at startup |
 | Agent mode — search tools degrade with a clear error | `probe` binary (semantic code / task search) |
+| Custom LLM via the OpenAI-compatible provider (`OPENAI_API_BASE`) | Built-in OpenAI provider — never contacts `api.openai.com` |
 
 ---
 

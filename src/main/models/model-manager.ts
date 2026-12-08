@@ -58,7 +58,7 @@ import type { SharedV4ProviderOptions } from '@ai-sdk/provider';
 import type { LanguageModel, LanguageModelUsage, ModelMessage, ToolSet } from 'ai';
 
 import { getDefaultModelInfo, getDefaultUsageReport } from '@/models/providers/default';
-import { AIDER_DESK_CACHE_DIR, AIDER_DESK_DATA_DIR } from '@/constants';
+import { AIDER_DESK_CACHE_DIR, AIDER_DESK_DATA_DIR, isLiteFork } from '@/constants';
 import logger from '@/logger';
 import { Store } from '@/store';
 import { EventManager } from '@/events';
@@ -609,6 +609,9 @@ export class ModelManager {
     const envVarProviders: ProviderProfile[] = [];
 
     for (const providerName of AVAILABLE_PROVIDERS) {
+      if (isLiteFork() && providerName === 'openai') {
+        continue;
+      }
       if (!existingNames.has(providerName)) {
         const strategy = this.providerRegistry[providerName];
         if (strategy?.hasEnvVars(this.store.getSettings())) {
@@ -1177,7 +1180,9 @@ export class ModelManager {
     for (const extensionProfile of this.getExtensionProviderProfiles()) {
       providersById.set(extensionProfile.id, extensionProfile);
     }
-    return [...providersById.values()];
+    const providers = [...providersById.values()];
+    // The lite profile talks to a self-hosted OpenAI-compatible endpoint; it must never reach api.openai.com.
+    return isLiteFork() ? providers.filter((provider) => provider.provider.name !== 'openai') : providers;
   }
 
   getExtensionProviderProfiles(): ProviderProfile[] {

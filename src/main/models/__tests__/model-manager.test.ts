@@ -15,6 +15,7 @@ vi.mock('@/logger', () => ({
 vi.mock('@/constants', () => ({
   AIDER_DESK_CACHE_DIR: '/test-cache',
   AIDER_DESK_DATA_DIR: '/test-data',
+  isLiteFork: () => process.env.AIDER_DESK_LITE === 'true',
 }));
 
 vi.mock('@/store', () => ({ Store: vi.fn() }));
@@ -449,5 +450,31 @@ describe('ModelManager modalities', () => {
     expect(restored.getModelSettings(profile.id, override.id)?.modalities).toEqual({ input: [], output: [] });
     await restored.upsertModel(profile.id, override.id, { ...override, modalities: undefined });
     expect(restored.getModelSettings(profile.id, override.id)?.modalities).toEqual(modalities);
+  });
+});
+
+describe('ModelManager - lite fork provider filtering', () => {
+  const providers = [
+    { id: 'openai', provider: { name: 'openai' } },
+    { id: 'openai-compatible', provider: { name: 'openai-compatible' } },
+    { id: 'anthropic', provider: { name: 'anthropic' } },
+  ] as unknown as ProviderProfile[];
+
+  afterEach(() => {
+    delete process.env.AIDER_DESK_LITE;
+  });
+
+  it('excludes the built-in OpenAI provider in the lite fork', () => {
+    process.env.AIDER_DESK_LITE = 'true';
+
+    const manager = createManager(providers);
+
+    expect(manager.getProviders().map((provider) => provider.id)).toEqual(['openai-compatible', 'anthropic']);
+  });
+
+  it('keeps the built-in OpenAI provider outside the lite fork', () => {
+    const manager = createManager(providers);
+
+    expect(manager.getProviders().map((provider) => provider.id)).toEqual(['openai', 'openai-compatible', 'anthropic']);
   });
 });

@@ -17,14 +17,14 @@ const logger = winston.createLogger({
       filename: `${LOGS_DIR}/error-%DATE%.log`,
       datePattern: 'YYYY-MM-DD',
       level: 'error',
-      maxSize: '20m',
-      maxFiles: '14d',
+      maxSize: '10m',
+      maxFiles: '3d',
     }),
     new DailyRotateFile({
       filename: `${LOGS_DIR}/combined-%DATE%.log`,
       datePattern: 'YYYY-MM-DD',
-      maxSize: '20m',
-      maxFiles: '14d',
+      maxSize: '10m',
+      maxFiles: '3d',
     }),
     // Add event transport immediately to capture all logs from startup
     eventTransport,

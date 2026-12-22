@@ -1,26 +1,28 @@
-import { ProjectData } from '@common/types';
-import { compareBaseDirs } from '@common/utils';
-import { CSS } from '@dnd-kit/utilities';
-import { MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { Tab, TabGroup, TabList, Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
+import { ProjectData, ProjectTabGroup, ProjectTabGroupAction, ProjectTabGroupActionType, DEFAULT_PROJECT_TAB_GROUP_COLOR } from '@common/types';
+import { compareBaseDirs, getProjectTabBlocks } from '@common/utils';
+import { MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TabGroup, TabList, Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
 import { clsx } from 'clsx';
 import { CgSpinner } from 'react-icons/cg';
 import { MdAdd, MdChevronLeft, MdChevronRight, MdClose } from 'react-icons/md';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, arrayMove, useSortable, horizontalListSortingStrategy } from '@dnd-kit/sortable';
+import { SortableContext, sortableKeyboardCoordinates, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useTranslation } from 'react-i18next';
 import { HiChevronDown, HiCheck } from 'react-icons/hi2';
 
 import type { DragEndEvent } from '@dnd-kit/core';
 
-import { MenuOption, useContextMenu } from '@/contexts/ContextMenuContext';
+import { MenuOption } from '@/contexts/ContextMenuContext';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useProjectProcessingState } from '@/stores/projectStore';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useOS } from '@/hooks/useOS';
 import { ExtensionComponentWrapper } from '@/components/extensions/ExtensionComponentWrapper';
-import { getProjectTabClassName, ProjectTabContent } from '@/components/project/ProjectTabContent';
-import { useApi } from '@/contexts/ApiContext';
+import { ProjectTabGroupHeader } from '@/components/project/ProjectTabGroupHeader';
+import { ProjectTabGroupDialog } from '@/components/project/ProjectTabGroupDialog';
+import { SortableProjectTab } from '@/components/project/SortableProjectTab';
+
+type GroupEditor = { projectDir: string } | { group: ProjectTabGroup };
 
 type Props = {
   openProjects: ProjectData[];
@@ -31,6 +33,8 @@ type Props = {
   onCloseOtherProjects: (baseDir: string) => void;
   onCloseAllProjects: () => void;
   onReorderProjects: (projects: ProjectData[]) => void;
+  groups: ProjectTabGroup[];
+  onUpdateGroups: (action: ProjectTabGroupAction) => Promise<boolean>;
 };
 
 export const ProjectTabs = ({
@@ -42,15 +46,83 @@ export const ProjectTabs = ({
   onCloseProject,
   onCloseAllProjects,
   onReorderProjects,
+  groups,
+  onUpdateGroups,
 }: Props) => {
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const [showLeftScrollButton, setShowLeftScrollButton] = useState(false);
   const [showRightScrollButton, setShowRightScrollButton] = useState(false);
+  const [groupEditor, setGroupEditor] = useState<GroupEditor | null>(null);
+  const [groupUpdatePending, setGroupUpdatePending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [mobileProjectToClose, setMobileProjectToClose] = useState<string | null>(null);
   const { isMobile } = useResponsive();
   const os = useOS();
   const { t } = useTranslation();
+
+  const isProjectActive = useCallback(
+    (project: ProjectData) => !!activeProject && compareBaseDirs(project.baseDir, activeProject, os ?? undefined),
+    [activeProject, os],
+  );
+  const blocks = useMemo(() => getProjectTabBlocks(openProjects, groups), [openProjects, groups]);
+  const visibleBlocks = useMemo(
+    () => blocks.map(({ group, projects }) => ({ group, projects: group?.collapsed ? projects.filter(isProjectActive) : projects })),
+    [blocks, isProjectActive],
+  );
+  const visibleProjects = useMemo(() => visibleBlocks.flatMap(({ projects }) => projects), [visibleBlocks]);
+  const visibleProjectIds = useMemo(() => visibleProjects.map(({ baseDir }) => baseDir), [visibleProjects]);
+
+  const handleGroupAction = async (action: ProjectTabGroupAction, closeEditor = false) => {
+    if (groupUpdatePending) {
+      return;
+    }
+    setGroupUpdatePending(true);
+    try {
+      const updated = await onUpdateGroups(action);
+      if (updated && closeEditor) {
+        setGroupEditor(null);
+      }
+    } finally {
+      setGroupUpdatePending(false);
+    }
+  };
+
+  const handleCloseEditor = () => {
+    if (!groupUpdatePending) {
+      setGroupEditor(null);
+    }
+  };
+
+  const handleSaveGroup = (name: string, color: string) => {
+    if (groupEditor) {
+      const action: ProjectTabGroupAction =
+        'group' in groupEditor
+          ? { type: ProjectTabGroupActionType.Edit, groupId: groupEditor.group.id, name, color }
+          : { type: ProjectTabGroupActionType.Create, projectDir: groupEditor.projectDir, name, color };
+      void handleGroupAction(action, true);
+    }
+  };
+
+  const getGroupMenuOptions = (projectDir: string, currentGroup?: ProjectTabGroup): MenuOption[] => {
+    const options: MenuOption[] = [{ label: t('projectTabs.groups.create'), action: () => setGroupEditor({ projectDir }), disabled: groupUpdatePending }];
+    for (const { group } of blocks) {
+      if (group && group.id !== currentGroup?.id) {
+        options.push({
+          label: t('projectTabs.groups.moveTo', { name: group.name }),
+          action: () => void handleGroupAction({ type: ProjectTabGroupActionType.Move, projectDir, groupId: group.id }),
+          disabled: groupUpdatePending,
+        });
+      }
+    }
+    if (currentGroup) {
+      options.push({
+        label: t('projectTabs.groups.remove'),
+        action: () => void handleGroupAction({ type: ProjectTabGroupActionType.Move, projectDir, groupId: null }),
+        disabled: groupUpdatePending,
+      });
+    }
+    return options;
+  };
 
   const handleConfirmMobileClose = () => {
     if (mobileProjectToClose) {
@@ -101,7 +173,7 @@ export const ProjectTabs = ({
     return () => {
       resizeObserver.disconnect();
     };
-  }, [openProjects, activeProject]);
+  }, [openProjects, activeProject, groups]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -115,15 +187,25 @@ export const ProjectTabs = ({
     }),
   );
 
+  const handleDragStart = () => setDragging(true);
+  const handleDragCancel = () => setDragging(false);
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
 
-    if (over && active.id !== over.id) {
-      const oldIndex = openProjects.findIndex((p) => p.baseDir === active.id);
-      const newIndex = openProjects.findIndex((p) => p.baseDir === over.id);
-
-      if (oldIndex !== -1 && newIndex !== -1) {
-        onReorderProjects(arrayMove(openProjects, oldIndex, newIndex));
+    if (!groupUpdatePending && over && active.id !== over.id) {
+      const from = blocks.findIndex(({ projects }) => projects.some(({ baseDir }) => baseDir === active.id));
+      const to = blocks.findIndex(({ group, projects }) => group?.id === over.id || projects.some(({ baseDir }) => baseDir === over.id));
+      if (from !== -1 && to !== -1) {
+        if (from !== to) {
+          onReorderProjects(arrayMove(blocks, from, to).flatMap(({ projects }) => projects));
+        } else {
+          const { projects } = blocks[from];
+          const oldIndex = projects.findIndex(({ baseDir }) => baseDir === active.id);
+          const newIndex = projects.findIndex(({ baseDir }) => baseDir === over.id);
+          if (newIndex !== -1) {
+            onReorderProjects(blocks.flatMap((block, index) => (index === from ? arrayMove(projects, oldIndex, newIndex) : block.projects)));
+          }
+        }
       }
     }
 
@@ -134,11 +216,27 @@ export const ProjectTabs = ({
     }, 0);
   };
 
-  // useMemo for project IDs to prevent SortableContext from re-rendering unnecessarily
-  const projectIds = useMemo(() => openProjects.map((p) => p.baseDir), [openProjects]);
+  const handleSelectTab = (index: number) => {
+    if (visibleProjects[index] && !dragging) {
+      onSetActiveProject(visibleProjects[index].baseDir);
+    }
+  };
+
+  const renderProjectTab = (project: ProjectData, group?: ProjectTabGroup) => (
+    <SortableProjectTab
+      key={project.baseDir}
+      project={project}
+      isActive={isProjectActive(project)}
+      onCloseProject={onCloseProject}
+      onCloseOtherProjects={onCloseOtherProjects}
+      onCloseAllProjects={onCloseAllProjects}
+      openProjectsNumber={openProjects.length}
+      groupMenuOptions={getGroupMenuOptions(project.baseDir, group)}
+    />
+  );
 
   if (isMobile) {
-    const selectedProject = openProjects.find((p) => !!activeProject && compareBaseDirs(p.baseDir, activeProject, os ?? undefined));
+    const selectedProject = openProjects.find(isProjectActive);
 
     return (
       <div className="flex items-center gap-2 px-2 py-2 min-w-0 flex-1">
@@ -180,15 +278,7 @@ export const ProjectTabs = ({
   }
 
   return (
-    <TabGroup
-      className="overflow-x-hidden flex-1"
-      selectedIndex={openProjects.findIndex((p) => !!activeProject && compareBaseDirs(p.baseDir, activeProject, os ?? undefined))}
-      onChange={(index) => {
-        if (openProjects[index] && !dragging) {
-          onSetActiveProject(openProjects[index].baseDir);
-        }
-      }}
-    >
+    <TabGroup className="overflow-x-hidden flex-1" selectedIndex={visibleProjects.findIndex(isProjectActive)} onChange={handleSelectTab}>
       <TabList className="flex items-center relative overflow-hidden">
         {showLeftScrollButton && (
           <button
@@ -198,20 +288,31 @@ export const ProjectTabs = ({
             <MdChevronLeft className="h-5 w-5 text-text-muted-light" />
           </button>
         )}
-        <div ref={tabsContainerRef} className="flex items-center overflow-x-hidden overflox-y-hidden scroll-smooth scrollbar-none" onScroll={handleScroll}>
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => setDragging(true)} onDragEnd={handleDragEnd}>
-            <SortableContext items={projectIds} strategy={horizontalListSortingStrategy}>
-              {openProjects.map((project) => (
-                <SortableTabItem
-                  key={project.baseDir}
-                  project={project}
-                  isActive={!!activeProject && compareBaseDirs(activeProject, project.baseDir, os ?? undefined)}
-                  onCloseProject={onCloseProject}
-                  onCloseOtherProjects={onCloseOtherProjects}
-                  onCloseAllProjects={onCloseAllProjects}
-                  openProjectsNumber={openProjects.length}
-                />
-              ))}
+        <div ref={tabsContainerRef} className="flex items-center overflow-hidden scroll-smooth scrollbar-none" onScroll={handleScroll}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragCancel={handleDragCancel}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext items={visibleProjectIds} strategy={horizontalListSortingStrategy}>
+              {visibleBlocks.map(({ group, projects }) => {
+                if (!group) {
+                  return renderProjectTab(projects[0]);
+                }
+                const handleToggle = () =>
+                  void handleGroupAction({ type: ProjectTabGroupActionType.SetCollapsed, groupId: group.id, collapsed: !group.collapsed });
+                const handleEdit = () => setGroupEditor({ group });
+                const handleUngroup = () => void handleGroupAction({ type: ProjectTabGroupActionType.Ungroup, groupId: group.id });
+                return (
+                  <div key={group.id} className="relative flex h-9 shrink-0 items-center">
+                    <ProjectTabGroupHeader group={group} onToggle={handleToggle} onEdit={handleEdit} onUngroup={handleUngroup} disabled={groupUpdatePending} />
+                    {projects.map((project) => renderProjectTab(project, group))}
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-0.5" style={{ backgroundColor: group.color }} />
+                  </div>
+                );
+              })}
             </SortableContext>
           </DndContext>
           {showRightScrollButton && <div className="flex-shrink-0 w-[52px]" />}
@@ -232,6 +333,17 @@ export const ProjectTabs = ({
         </button>
         <ExtensionComponentWrapper placement="header-left" projectDir={activeProject ?? undefined} />
       </TabList>
+      {groupEditor && (
+        <ProjectTabGroupDialog
+          key={'group' in groupEditor ? groupEditor.group.id : groupEditor.projectDir}
+          initialName={'group' in groupEditor ? groupEditor.group.name : (groupEditor.projectDir.split(/[\\/]/).pop() || '').slice(0, 64)}
+          initialColor={'group' in groupEditor ? groupEditor.group.color : DEFAULT_PROJECT_TAB_GROUP_COLOR}
+          editing={'group' in groupEditor}
+          pending={groupUpdatePending}
+          onSave={handleSaveGroup}
+          onCancel={handleCloseEditor}
+        />
+      )}
     </TabGroup>
   );
 };
@@ -284,104 +396,5 @@ const MobileTabItem = ({ project, onRequestClose }: MobileTabItemProps) => {
         </>
       )}
     </ListboxOption>
-  );
-};
-
-type SortableTabItemProps = {
-  project: ProjectData;
-  isActive: boolean;
-  onCloseProject: (baseDir: string) => void;
-  onCloseOtherProjects: (baseDir: string) => void;
-  onCloseAllProjects: () => void;
-  openProjectsNumber: number;
-};
-
-const SortableTabItem = ({ project, isActive, onCloseProject, onCloseOtherProjects, onCloseAllProjects, openProjectsNumber }: SortableTabItemProps) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: project.baseDir });
-  const { showMenu } = useContextMenu();
-  const { t } = useTranslation();
-  const api = useApi();
-  const isProcessing = useProjectProcessingState(project.baseDir);
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
-
-  const handleRequestClose = () => {
-    setShowCloseConfirm(true);
-  };
-
-  const handleConfirmClose = () => {
-    setShowCloseConfirm(false);
-    onCloseProject(project.baseDir);
-  };
-
-  const handleCancelClose = () => {
-    setShowCloseConfirm(false);
-  };
-
-  const handleRightClick = (event: MouseEvent) => {
-    event.preventDefault();
-
-    const options: MenuOption[] = [
-      {
-        label: t('contextMenu.openProjectFolder'),
-        action: () => {
-          void api.openPath(project.baseDir);
-        },
-      },
-      {
-        label: t('contextMenu.openInNewWindow'),
-        action: () => {
-          void api.openProjectInNewWindow(project.baseDir);
-        },
-      },
-      {
-        label: t('contextMenu.close'),
-        action: handleRequestClose,
-      },
-    ];
-
-    if (openProjectsNumber > 1) {
-      options.push(
-        {
-          label: t('contextMenu.closeOtherTabs'),
-          action: () => onCloseOtherProjects(project.baseDir),
-        },
-        {
-          label: t('contextMenu.closeAllTabs'),
-          action: () => onCloseAllProjects(),
-        },
-      );
-    }
-
-    showMenu(event.clientX, event.clientY, options, event.target as Element);
-  };
-
-  const style = {
-    transform: CSS.Transform.toString({
-      x: transform ? transform.x : 0,
-      y: transform ? transform.y : 0,
-      scaleX: 1,
-      scaleY: 1,
-    }),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
-
-  return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="touch-none">
-      <Tab onContextMenu={handleRightClick} className={({ selected }) => getProjectTabClassName(selected, isProcessing)}>
-        <ProjectTabContent baseDir={project.baseDir} isActive={isActive} isProcessing={isProcessing} onClose={handleRequestClose} />
-      </Tab>
-      {showCloseConfirm && (
-        <ConfirmDialog
-          title={t('projectTabs.confirmCloseTitle')}
-          onConfirm={handleConfirmClose}
-          onCancel={handleCancelClose}
-          confirmButtonText={t('contextMenu.close')}
-          closeOnEscape
-        >
-          <p className="text-sm">{t('projectTabs.confirmCloseMessage', { project: project.baseDir.split(/[\\/]/).pop() })}</p>
-        </ConfirmDialog>
-      )}
-    </div>
   );
 };

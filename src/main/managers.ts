@@ -18,7 +18,6 @@ import { GitManager, GitAskpassManager } from '@/git';
 import { MemoryManager } from '@/memory/memory-manager';
 import { ExtensionManager } from '@/extensions/extension-manager';
 import { Store } from '@/store';
-import { SERVER_PORT } from '@/constants';
 import logger, { initEventLogging } from '@/logger';
 import { NetworkManager } from '@/network-manager';
 import { EventsHandler } from '@/events-handler';
@@ -186,11 +185,11 @@ export const initManagers = async (store: Store, windowManager?: WindowManager):
   const serverController = new ServerController(httpServer, projectManager, eventsHandler, store, pythonInstaller);
 
   // Initialize connector manager with the server
-  const connectorManager = new ConnectorManager(httpServer, projectManager, eventManager, store, eventsHandler);
+  const connectorManager = new ConnectorManager(httpServer, projectManager, eventManager, store, eventsHandler, () => serverController.isEnabled());
+  serverController.setOnServerStopped(() => connectorManager.disconnectNonConnectorClients());
 
   // Start listening
-  httpServer.listen(SERVER_PORT);
-  logger.info(`AiderDesk headless server listening on http://localhost:${SERVER_PORT}`);
+  await serverController.listen();
 
   let cleanupPromise: Promise<void> | undefined;
   const performCleanup = async (): Promise<void> => {

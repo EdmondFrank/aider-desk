@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { Message } from '@common/types';
 
 import { cancelPendingOlderMessages, clearSession, registerPendingOlderMessages, setMessages, updateTaskState, useTaskStore } from '@/stores/taskStore';
 import {
@@ -62,11 +63,20 @@ const loadTaskIntoStore = async (api: ReturnType<typeof useApi>, baseDir: string
 
     const messages = convertTaskStateMessages(stateMessages);
     const alreadyLoaded = useTaskStore.getState().taskStateMap.get(taskId)?.loaded;
-    const { initialMessages, olderMessages } = alreadyLoaded
-      ? { initialMessages: messages, olderMessages: [] }
-      : splitTaskMessagesForInitialRender(messages, TASK_LOAD_MESSAGES_WINDOW);
 
-    setMessages(taskId, (existingMessages) => mergeTaskMessages(initialMessages, existingMessages));
+    let olderMessages: Message[] = [];
+    setMessages(taskId, (existingMessages) => {
+      // Merge the buffered live messages into the full snapshot first, so events that arrived
+      // while the task was unloaded (e.g. a run by another agent) keep their context order
+      // instead of being appended after the initial render window.
+      const merged = mergeTaskMessages(messages, existingMessages);
+      if (alreadyLoaded) {
+        return merged;
+      }
+      const split = splitTaskMessagesForInitialRender(merged, TASK_LOAD_MESSAGES_WINDOW);
+      olderMessages = split.olderMessages;
+      return split.initialMessages;
+    });
     updateTaskState(taskId, {
       loading: false,
       loaded: true,

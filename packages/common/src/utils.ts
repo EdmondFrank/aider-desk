@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 
 import { EXTENSION_TOOL_GROUP_NAME, TOOL_GROUP_NAME_SEPARATOR } from '@common/tools';
 
-import { OS, UsageReportData } from './types';
+import { OS, ProjectData, ProjectTabGroup, UsageReportData, UserContent } from './types';
 
 type TextContent =
   | string
@@ -56,6 +56,24 @@ export const extractImagesFromContent = (content: unknown): string[] | undefined
     .filter((v): v is string => v !== undefined);
 
   return images.length > 0 ? images : undefined;
+};
+
+export const buildUserContent = (text: string, images?: string[]): UserContent => {
+  if (!images || images.length === 0) {
+    return text;
+  }
+
+  return [
+    { type: 'text', text },
+    ...images.map((dataUrl) => {
+      const match = dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
+      return {
+        type: 'file' as const,
+        data: match ? match[2] : dataUrl,
+        mediaType: match ? match[1] : 'image/png',
+      };
+    }),
+  ];
 };
 
 export const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -125,6 +143,28 @@ export const normalizeBaseDir = (baseDir: string, os: OS = detectOS()): string =
 
 export const compareBaseDirs = (baseDir1: string, baseDir2: string, os?: OS): boolean => {
   return normalizeBaseDir(baseDir1, os) === normalizeBaseDir(baseDir2, os);
+};
+
+type ProjectTabBlock = { group?: ProjectTabGroup; projects: ProjectData[] };
+
+export const getProjectTabBlocks = (projects: ProjectData[], groups: ProjectTabGroup[]): ProjectTabBlock[] => {
+  const blocks: ProjectTabBlock[] = [];
+  const groupsByDir = new Map(groups.flatMap((group) => group.projectDirs.map((dir) => [dir, group] as const)));
+  const blocksByGroup = new Map<string, ProjectTabBlock>();
+  for (const project of projects) {
+    const group = groupsByDir.get(project.baseDir);
+    const existingBlock = group ? blocksByGroup.get(group.id) : undefined;
+    if (existingBlock) {
+      existingBlock.projects.push(project);
+    } else {
+      const block = { group, projects: [project] };
+      blocks.push(block);
+      if (group) {
+        blocksByGroup.set(group.id, block);
+      }
+    }
+  }
+  return blocks;
 };
 
 export const getRelativePath = (baseDir: string, targetPath: string, os: OS = detectOS()): string => {

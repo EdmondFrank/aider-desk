@@ -41,12 +41,14 @@ When stdin is piped, the content is appended to the prompt.
 |--------|-------------|
 | `-p, --port <port>` | Server port (default: `24337`, env: `AIDER_DESK_PORT`) |
 | `--host <host>` | Server hostname (default: `localhost`) |
+| `--project-dir <dir>` | Project directory to run in (default: current working directory) |
 | `-f, --format <format>` | Output format: `text` (default) or `json` |
 | `-q, --quiet` | Suppress progress indicators and tool call output |
 | `-m, --model <provider/model>` | Override the model to use (e.g. `openai/gpt-4o-mini`) |
 | `-a, --agent-profile <id>` | Use a specific agent profile by ID or name |
 | `--task-id <id>` | Run the prompt on an existing task instead of creating a new one |
 | `--autostart` | Automatically start the AiderDesk server if not running, and stop it when done |
+| `--background` | Start the prompt in the background, print the task ID, and exit immediately |
 
 ## Output Formats
 
@@ -201,6 +203,54 @@ When resuming a task:
 - The task's autonomy mode is kept as-is (not overridden)
 - When creating a new task (no `--task-id`), the autonomy mode is set to `Auto` by default
 
+## Running in a Specific Project Directory
+
+By default, the command uses the current working directory as the project (creating it if it doesn't exist yet). Use `--project-dir` to target another project without changing directories:
+
+```bash
+aiderdesk run --project-dir /path/to/other/repo "Fix the lint errors"
+```
+
+## Background Execution
+
+Use `--background` to start a prompt without waiting for it to finish. The command prints the task ID and exits immediately:
+
+```bash
+aiderdesk run --background "Implement the caching layer for issue #123"
+# Task started in the background.
+# Task ID: a1b2c3d4
+```
+
+With `-f json`, a single `run-started` event is emitted instead:
+
+```json
+{"type":"run-started","taskId":"a1b2c3d4","projectDir":"/path/to/repo"}
+```
+
+You can then inspect and control the task with the [task management commands](#task-management-commands):
+
+```bash
+aiderdesk tasks get a1b2c3d4      # check state and output
+aiderdesk answer a1b2c3d4 "Yes"   # respond if the task asks a question
+aiderdesk interrupt a1b2c3d4      # stop the task
+```
+
+## Task Management Commands
+
+Beyond `run`, the CLI provides commands for inspecting and controlling tasks. All of them connect to a running AiderDesk server and accept `--port`, `--host`, and `--project-dir`:
+
+| Command | Description |
+|---------|-------------|
+| `aiderdesk tasks list` | List tasks, sorted by most recently updated first. Filter with `--state`, `--name-query`, `--parent-id`, `--top-level`, `--archived`, `--working-mode`, `--offset`/`--limit`. Use `--json` for machine-readable output |
+| `aiderdesk tasks get <taskId>` | Show task details: state, model, agent profile, message/todo counts, context files |
+| `aiderdesk tasks search <taskId> <query...>` | Semantic search within the task's conversation history (use `+` to mark important terms) |
+| `aiderdesk tasks delete <taskId>` | Permanently delete a task. Pass `--yes` to skip the confirmation prompt |
+| `aiderdesk interrupt <taskId>` | Send an interrupt signal to a running task |
+| `aiderdesk answer <taskId> <answer...>` | Answer a question asked by a task (useful for background tasks) |
+| `aiderdesk context list <taskId>` | List the task's context files with their read-only status (`--json` for JSON output) |
+| `aiderdesk context add <taskId> <path...>` | Add files to the task context (`--read-only` for read-only files) |
+| `aiderdesk context drop <taskId> <path...>` | Remove files from the task context |
+
 ## Host & Port Configuration
 
 By default, the command connects to `localhost:24337`. You can override this:
@@ -245,6 +295,7 @@ The process exits with code `1` on any error (server unreachable, API failure, e
 - **Piped input** processing (`git diff | aiderdesk run "..."`)
 - **JSON output** for integration with other tools (`-f json -q | jq ...`)
 - **Multi-turn conversations** via `--task-id`
+- **Fire-and-forget delegation** via `--background`, with results checked via `aiderdesk tasks get`
 - **Automated code review** or analysis workflows
 - **Model-specific tasks** with `-m provider/model`
 
@@ -256,7 +307,7 @@ The process exits with code `1` on any error (server unreachable, API failure, e
 | Session continuation | ✅ Via `--task-id` | ✅ Built-in |
 | Streaming output | ✅ Real-time | ✅ Real-time |
 | Tool call visibility | ✅ Compact indicators | ✅ Full UI |
-| Ask questions (user input) | ❌ | ✅ |
+| Ask questions (user input) | ⚠️ Answer via `aiderdesk answer <taskId>` | ✅ |
 | Model selection | ✅ `-m provider/model` | ✅ |
 | Agent profile selection | ✅ `-a <id\|name>` | ✅ |
 | Autonomy mode | Auto by default | Configurable |

@@ -290,9 +290,6 @@
       "description": "¡Felicitaciones! Configuraste AiderDesk correctamente. Ya puedes guiar el desarrollo asistido por IA con total transparencia y control.",
       "ready": "Haz clic en 'Finalizar configuración' para empezar a programar.",
       "success": "¡Configuración inicial completada! Te damos la bienvenida a AiderDesk.",
-      "mode": "Las tareas nuevas empezarán en modo {{mode}}; puedes cambiarlo cuando quieras en Configuración → General.",
-      "modeAgent": "Agente",
-      "modeCode": "Código",
       "customizeTitle": "Haz tuyo AiderDesk",
       "customizeDescription": "Hay más para explorar; algunos lugares que vale la pena mirar:",
       "general": {
@@ -300,12 +297,24 @@
         "description": "Apariencia, idioma, modo predeterminado y comportamiento al iniciar"
       },
       "mcp": {
-        "title": "Configuración → MCP",
+        "title": "Configuración → Servidores MCP",
         "description": "Conecta servidores MCP para darle más herramientas al agente"
       },
       "tasks": {
         "title": "Configuración → Tareas",
         "description": "Comportamiento de las tareas, automatización y estados inteligentes"
+      },
+      "memory": {
+        "title": "Configuración → Memoria",
+        "description": "Controla lo que el agente recuerda entre tareas y proyectos"
+      },
+      "voice": {
+        "title": "Configuración → Voz",
+        "description": "Dictado por voz y entrada de voz para tus prompts"
+      },
+      "usage": {
+        "title": "Panel de uso",
+        "description": "Supervisa el uso de tokens y los costos por tarea y modelo"
       },
       "telemetry": {
         "enabledLabel": "Ayuda a mejorar AiderDesk con datos de uso anónimos",
@@ -521,7 +530,8 @@
   },
   "morse": {
     "getApiKeyLink": "Obtener clave de API de Morse",
-    "apiKey": "Clave de API"
+    "apiKey": "Clave de API",
+    "affiliateDisclosure": "Usar el enlace de arriba para obtener la clave de API es un enlace de referencia: AiderDesk gana una comisión por los registros sin costo adicional para ti."
   },
   "kimiPlan": {
     "getApiKeyLink": "Obtener clave de API de Kimi Coding Plan",
@@ -786,7 +796,7 @@
         "settingsNotAvailable": "La configuración de la extensión no está disponible",
         "repositoryExists": "Este repositorio ya está agregado",
         "cannotRemoveDefault": "No se puede quitar el repositorio predeterminado",
-        "npmNotFound": "npm no está instalado en tu sistema. Esta extensión necesita npm para instalar sus dependencias. Instala Node.js (que incluye npm) e inténtalo de nuevo."
+        "npmNotFound": "No se pudieron instalar las dependencias de la extensión. Comprueba que Node.js y npm estén en el PATH de AiderDesk, reinicia AiderDesk e inténtalo de nuevo."
       },
       "previousContext": "Contexto anterior",
       "nextContext": "Contexto siguiente",
@@ -807,13 +817,13 @@
       "usageDashboard": "Panel de uso",
       "modelLibrary": "Biblioteca de modelos",
       "settings": "Configuración",
-      "cycleNextProject": "Ir al proyecto siguiente",
-      "cyclePrevProject": "Ir al proyecto anterior",
       "switchProject": "Cambiar al proyecto {{number}}",
       "switchTask": "Cambiar a la tarea {{number}}",
       "focusPrompt": "Ir al campo de texto",
       "newTask": "Tarea nueva",
       "closeTask": "Cerrar tarea",
+      "cycleNextTask": "Ir a la tarea siguiente",
+      "cyclePrevTask": "Ir a la tarea anterior",
       "browseFolder": "Explorar carpeta",
       "commandPalette": "Paleta de comandos",
       "commandPaletteFiles": "Paleta de comandos (archivos)",
@@ -1216,6 +1226,8 @@
     },
     "server": {
       "description": "Activa el servidor en el puerto 24337 para acceder a AiderDesk desde aplicaciones externas",
+      "bindAddress": "Dirección de enlace",
+      "bindAddressDescription": "Dirección de interfaz de red en la que escucha el servidor (p. ej., 0.0.0.0 para todas las interfaces/LAN, 127.0.0.1 solo para acceso local). AIDER_DESK_HOST tiene prioridad.",
       "status": "Estado",
       "running": "En ejecución",
       "enableBasicAuth": "Activar autenticación básica",
@@ -1232,6 +1244,8 @@
       "start": "Iniciar",
       "stop": "Detener",
       "stopped": "Detenido",
+      "startFailed": "No se pudo iniciar el servidor. Comprueba que la dirección de enlace sea válida y esté disponible.",
+      "stopFailed": "No se pudo detener el servidor.",
       "copyUrl": "Copiar URL",
       "tunnelManagement": "Gestión de túneles",
       "tunnelDescription": "Crea un túnel de Cloudflare para acceder de forma segura a tu servidor desde redes externas. Usa autenticación siempre que expongas el servidor hacia afuera.",
@@ -1524,6 +1538,7 @@
     "projectSkill": "Skill del proyecto",
     "builtinSkill": "Skill integrada",
     "extensionSkill": "Skill de extensión",
+    "mcpSkill": "Skill MCP (servidor: {{server}})",
     "manualSkillOnly": "Solo invocación manual (disable-model-invocation)",
     "agentSkillOnly": "Skill solo para el agente (user-invocable: false)",
     "disableRuleFile": "Desactivar archivo de reglas",
@@ -1543,6 +1558,8 @@
     "expandContext": "Expandir contexto",
     "collapseContext": "Contraer contexto",
     "addFileToGit": "Agregar archivo a Git",
+    "addFolderToGit": "Agregar carpeta a Git",
+    "ignoreAiderDeskFolder": "Añadir .aider-desk/ a .gitignore",
     "fileHasConflicts": "El archivo tiene conflictos de merge",
     "confirmRevertTitle": "¿Revertir los cambios del archivo?",
     "confirmRevertMessage": "Se descartarán todos los cambios de este archivo. Esta acción no se puede deshacer.",
@@ -1629,6 +1646,21 @@
     "servers": "Servidores MCP",
     "selectServer": "Selecciona un servidor MCP de la lista para ver sus herramientas",
     "reloadServer": "Recargar servidor",
+    "tabs": {
+      "config": "Configuración",
+      "tools": "Herramientas",
+      "skills": "Skills"
+    },
+    "serverName": "Nombre del servidor",
+    "skillFiles_one": "{{count}} archivo",
+    "skillFiles_many": "{{count}} archivos",
+    "skillFiles_other": "{{count}} archivos",
+    "skillsCount_other": "{{count}} skills",
+    "skillsCount_one": "{{count}} skill",
+    "skillsCount_many": "{{count}} skills",
+    "noSkillsFound": "No se encontraron skills. Comprueba tu configuración.",
+    "noSkillsExtension": "Este servidor no ofrece skills a través de MCP.",
+    "oauthRequiredHint": "Este servidor requiere autenticación. Conéctalo en la pestaña General.",
     "reload": "Recargar",
     "tools": "Herramientas",
     "all": "Todas",
@@ -1757,6 +1789,8 @@
       "createSubtask": "Crear subtarea",
       "deleteTask": "Eliminar tarea",
       "runPrompt": "Ejecutar tarea",
+      "updateTask": "Actualizar tarea",
+      "taskUpdated": "Tarea actualizada con éxito",
       "searchTask": "Buscar en tarea:",
       "inTask": "en",
       "searchTaskNoMatches": "No hay coincidencias.",
@@ -2186,11 +2220,29 @@
     "tabLabel": "Terminal",
     "copyOutput": "Copiar la salida de la terminal al campo de texto",
     "minimize": "Minimizar terminal",
-    "addTerminal": "Agregar terminal nueva"
+    "addTerminal": "Agregar terminal nueva",
+    "rename": "Cambiar nombre",
+    "pinTerminal": "Fijar al proyecto",
+    "unpinTerminal": "Desfijar del proyecto",
+    "pinned": "Fijada al proyecto",
+    "moveLeft": "Mover a la izquierda",
+    "moveRight": "Mover a la derecha"
   },
   "projectTabs": {
     "confirmCloseTitle": "Cerrar proyecto",
-    "confirmCloseMessage": "¿Seguro que quieres cerrar \"{{project}}\"?"
+    "confirmCloseMessage": "¿Seguro que quieres cerrar \"{{project}}\"?",
+    "groups": {
+      "create": "Nuevo grupo de pestañas",
+      "edit": "Editar grupo de pestañas",
+      "moveTo": "Mover al grupo: {{name}}",
+      "remove": "Quitar del grupo",
+      "ungroup": "Desagrupar pestañas",
+      "collapse": "Contraer el grupo {{name}}",
+      "expand": "Expandir el grupo {{name}}",
+      "name": "Nombre del grupo",
+      "color": "Color del grupo",
+      "updateFailed": "No se pudieron actualizar los grupos de pestañas."
+    }
   },
   "contextMenu": {
     "copy": "Copiar",
@@ -2200,7 +2252,8 @@
     "closeAllTabs": "Cerrar todas las pestañas",
     "openProjectFolder": "Abrir carpeta del proyecto",
     "openInNewWindow": "Abrir en ventana nueva",
-    "copyLink": "Copiar enlace"
+    "copyLink": "Copiar enlace",
+    "copyModelId": "Copiar ID de modelo"
   },
   "menu": {
     "file": {

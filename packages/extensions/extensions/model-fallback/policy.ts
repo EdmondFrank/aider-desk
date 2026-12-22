@@ -55,14 +55,10 @@ const compileErrorPatterns = (patterns: readonly string[]): RegExp[] =>
     }
   });
 
-const parseStringList = (value: unknown): string[] => {
-  if (value === undefined || value === null) {
-    return [];
+const warnParseIssue = (value: unknown, onWarning: ((message: string) => void) | undefined, message: string): void => {
+  if (onWarning) {
+    onWarning(`${message} Received: ${JSON.stringify(value)}`);
   }
-  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
-    throw new Error('Invalid Model Fallback configuration. Expected arrays of strings for customErrorCodes and customErrorPatterns.');
-  }
-  return (value as string[]).map((item) => item.trim()).filter((item) => item !== '');
 };
 
 export const parseModelSelection = (value: unknown): ModelSelection | null => {
@@ -71,39 +67,78 @@ export const parseModelSelection = (value: unknown): ModelSelection | null => {
   }
   const trimmed = value.trim();
   const separatorIndex = trimmed.indexOf('/');
-  if (separatorIndex <= 0 || separatorIndex === trimmed.length - 1 || /\s/.test(trimmed)) {
+  if (separatorIndex <= 0 || separatorIndex === trimmed.length - 1) {
     return null;
   }
-  return {
-    providerId: trimmed.slice(0, separatorIndex),
-    modelId: trimmed.slice(separatorIndex + 1),
-  };
+  const providerId = trimmed.slice(0, separatorIndex).trim();
+  const modelId = trimmed.slice(separatorIndex + 1).trim();
+  if (!providerId || !modelId) {
+    return null;
+  }
+  return { providerId, modelId };
 };
 
-export const parseModelFallbackConfig = (value: unknown): ModelFallbackConfig => {
+export const parseModelFallbackConfig = (value: unknown, onWarning?: (message: string) => void): ModelFallbackConfig => {
   const data = asRecord(value);
   if (!data) {
-    throw new Error('Model Fallback configuration must be an object.');
+    warnParseIssue(value, onWarning, 'Model Fallback configuration must be an object; using defaults.');
+    return { ...DEFAULT_MODEL_FALLBACK_CONFIG };
   }
 
-  const enabled = data.enabled ?? DEFAULT_MODEL_FALLBACK_CONFIG.enabled;
-  const fallbackModelId = data.fallbackModelId ?? DEFAULT_MODEL_FALLBACK_CONFIG.fallbackModelId;
-  if (
-    typeof enabled !== 'boolean' ||
-    typeof fallbackModelId !== 'string' ||
-    (fallbackModelId !== '' && !parseModelSelection(fallbackModelId))
-  ) {
-    throw new Error('Invalid Model Fallback configuration. Expected enabled and fallbackModelId.');
-  }
-
-  const customErrorCodes = [...new Set(parseStringList(data.customErrorCodes).map((code) => code.toLowerCase()))];
-  const customErrorPatterns = parseStringList(data.customErrorPatterns);
-  for (const pattern of customErrorPatterns) {
-    try {
-      new RegExp(pattern);
-    } catch {
-      throw new Error(`Invalid Model Fallback configuration. customErrorPatterns contains an invalid regular expression: ${pattern}`);
+  let enabled = DEFAULT_MODEL_FALLBACK_CONFIG.enabled;
+  if (data.enabled !== undefined && data.enabled !== null) {
+    if (typeof data.enabled === 'boolean') {
+      enabled = data.enabled;
+    } else {
+      warnParseIssue(data.enabled, onWarning, 'Invalid Model Fallback configuration: enabled must be a boolean; using default.');
     }
+  }
+
+  let fallbackModelId = DEFAULT_MODEL_FALLBACK_CONFIG.fallbackModelId;
+  if (data.fallbackModelId !== undefined && data.fallbackModelId !== null) {
+    const parsed = parseModelSelection(data.fallbackModelId);
+    if (parsed) {
+      fallbackModelId = `${parsed.providerId}/${parsed.modelId}`;
+    } else {
+      warnParseIssue(data.fallbackModelId, onWarning, 'Invalid Model Fallback configuration: ignoring unsupported fallbackModelId.');
+    }
+  }
+
+  const customErrorCodes = [
+    ...new Set(
+      (Array.isArray(data.customErrorCodes) ? data.customErrorCodes : [])
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter((item) => item !== '')
+        .map((code) => code.toLowerCase()),
+    ),
+  ];
+  if (data.customErrorCodes !== undefined && data.customErrorCodes !== null) {
+    if (!Array.isArray(data.customErrorCodes) || data.customErrorCodes.some((item) => typeof item !== 'string')) {
+      warnParseIssue(data.customErrorCodes, onWarning, 'Invalid Model Fallback configuration: ignoring non-string customErrorCodes entries.');
+    }
+  }
+
+  const customErrorPatterns: string[] = [];
+  if (Array.isArray(data.customErrorPatterns)) {
+    for (const item of data.customErrorPatterns) {
+      if (typeof item !== 'string') {
+        warnParseIssue(item, onWarning, 'Invalid Model Fallback configuration: ignoring non-string customErrorPatterns entry.');
+        continue;
+      }
+      const pattern = item.trim();
+      if (pattern === '') {
+        continue;
+      }
+      try {
+        new RegExp(pattern);
+        customErrorPatterns.push(pattern);
+      } catch {
+        warnParseIssue(pattern, onWarning, 'Invalid Model Fallback configuration: ignoring invalid customErrorPatterns regular expression.');
+      }
+    }
+  } else if (data.customErrorPatterns !== undefined && data.customErrorPatterns !== null) {
+    warnParseIssue(data.customErrorPatterns, onWarning, 'Invalid Model Fallback configuration: customErrorPatterns must be an array of strings; ignoring.');
   }
 
   return { enabled, fallbackModelId, customErrorCodes, customErrorPatterns };

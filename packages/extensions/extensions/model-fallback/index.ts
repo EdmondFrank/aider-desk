@@ -21,7 +21,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export default class ModelFallbackExtension implements Extension {
   static metadata = {
     name: 'Model Fallback',
-    version: '1.0.0',
+    version: '1.1.0',
     description: 'Continue the current agent run with a secondary model after quota, rate-limit, subscription, or other configured errors',
     author: 'wladimiiir',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/model-fallback/icon.png',
@@ -45,7 +45,7 @@ export default class ModelFallbackExtension implements Extension {
   async getConfigData(context: ExtensionContext): Promise<unknown> {
     try {
       const data = await readFile(this.configPath, 'utf-8');
-      return parseModelFallbackConfig(JSON.parse(data));
+      return parseModelFallbackConfig(JSON.parse(data), (message) => context.log(message, 'warn'));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
         context.log(
@@ -57,8 +57,8 @@ export default class ModelFallbackExtension implements Extension {
     }
   }
 
-  async saveConfigData(configData: unknown): Promise<void> {
-    const config = parseModelFallbackConfig(configData);
+  async saveConfigData(configData: unknown, context?: ExtensionContext): Promise<void> {
+    const config = parseModelFallbackConfig(configData, context ? (message) => context.log(message, 'warn') : undefined);
     await mkdir(dirname(this.configPath), { recursive: true });
     await writeFile(this.configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf-8');
   }

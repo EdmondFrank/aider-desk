@@ -47,7 +47,6 @@ import {
   ToolApprovalState,
   ToolCallPart,
   ToolData,
-  ToolInputChunkData,
   ToolResultPart,
   UpdatedFile,
   UpdatedFilesGroupMode,
@@ -60,8 +59,8 @@ import {
   WorkingMode,
   UncommittedFiles,
 } from '@common/types';
-import { parsePartialJson } from 'ai';
 import {
+  buildUserContent,
   extractImagesFromContent,
   extractProviderModel,
   extractServerNameToolName,
@@ -92,6 +91,7 @@ import type { WatchHandle } from '@/file-watcher-manager';
 import type { SmartCompactionPassSelection } from '@/agent/smart-compaction';
 import type { ContextGenerationOptions, ContextGenerationResult } from '@common/extensions';
 
+import { ToolInputStream } from '@/task/tool-input-stream';
 import { shutdown } from '@/shutdown';
 import { translate } from '@/utils/i18n';
 import { ExtensionEventMap, ExtensionManager } from '@/extensions/extension-manager';
@@ -145,7 +145,7 @@ export const INTERNAL_TASK_ID = 'internal';
 // the extension `onResponseChunk` handlers. The renderer coalesces message updates at 32 ms, so
 // flushing faster only adds transport work with no visible difference.
 export const RESPONSE_CHUNK_FLUSH_INTERVAL_MS = 30;
-export const TOOL_INPUT_FLUSH_INTERVAL_MS = 50;
+export { TOOL_INPUT_FLUSH_INTERVAL_MS } from '@/task/tool-input-stream';
 
 export const EMPTY_TASK_DATA: TaskData = {
   id: '',
@@ -193,22 +193,18 @@ export class Task {
   private autocompletionAllFiles: string[] | null = null;
   private agentRunResolves: (() => void)[] = [];
   private responseChunkMap: Map<string, { contentBuffer: string; reasoningBuffer: string; interval: NodeJS.Timeout }> = new Map();
-  private toolInputChunkMap: Map<
-    string,
-    {
-      accumulatedDelta: string;
-      serverName: string;
-      toolName: string;
-      promptContext?: PromptContext;
-      interval: NodeJS.Timeout | null;
-    }
-  > = new Map();
+  private readonly toolInputStreams = new Map<string, ToolInputStream>();
   private isDeterminingTaskState = false;
   private resolutionAbortControllers: Record<string, AbortController> = {};
   private lastGitError: { action: string; message: string } | null = null;
   private subagentAbortControllers: Record<string, AbortController> = {};
   private tokensInfo: TokensInfoData;
   private queuedPrompts: QueuedPromptData[] = [];
+  private isDrainingQueuedPrompt = false;
+  private pendingRuns = 0;
+  private lastRunError: string | null = null;
+  private closed = false;
+  private statusChangeListeners = new Set<() => void>();
   private pendingCommandImages?: string[];
   private fileWatchHandle: WatchHandle | null = null;
   private fileWatchGeneration = 0;
@@ -255,7 +251,7 @@ export class Task {
     this.taskDataPath = path.join(this.project.baseDir, AIDER_DESK_TASKS_DIR, this.taskId, 'settings.json');
     this.contextManager = new ContextManager(this, this.taskId);
     this.durabilityManager = new DurabilityManager(dataManager, project.baseDir, taskId);
-    this.skillManager = new SkillManager(project, extensionManager);
+    this.skillManager = new SkillManager(project, extensionManager, this.mcpManager);
     this.agent = new Agent(
       this.store,
       this.agentProfileManager,
@@ -432,6 +428,11 @@ export class Task {
       return;
     }
 
+    // Don't rename a branch the user renamed manually (their name wins over the generated one)
+    if (this.task.worktree.userRenamed) {
+      return;
+    }
+
     // Don't rename a branch owned by another task sharing this worktree (e.g. parent set it)
     if (this.project.isWorktreeSharedWithOtherTasks(this.task.worktree.path, this.taskId)) {
       return;
@@ -593,6 +594,7 @@ export class Task {
   }
 
   public async init(readonly = false) {
+    this.closed = false;
     if (this.initialized) {
       logger.debug('Task already initialized, skipping', {
         baseDir: this.project.baseDir,
@@ -777,6 +779,11 @@ export class Task {
 
     await this.init(readonly);
 
+    // Previously unopened tasks discard previews even if the renderer already subscribed.
+    for (const stream of this.toolInputStreams.values()) {
+      stream.requestSnapshot();
+    }
+
     const mode = this.getCurrentMode();
     const state: TaskStateData = {
       messages: this.contextManager.getContextMessagesData(),
@@ -931,15 +938,15 @@ export class Task {
     }
     this.responseChunkMap.clear();
 
-    for (const entry of this.toolInputChunkMap.values()) {
-      if (entry.interval) {
-        clearInterval(entry.interval);
-      }
+    for (const stream of this.toolInputStreams.values()) {
+      stream.cancel();
     }
-    this.toolInputChunkMap.clear();
+    this.toolInputStreams.clear();
   }
 
   public async close(clearContext = false, cleanupEmptyTask = true) {
+    this.closed = true;
+    this.notifyStatusChange?.();
     const track = <T>(stage: string, run: () => T | Promise<T>) => shutdown.track(`task.${stage}`, run, { baseDir: this.project.baseDir, taskId: this.taskId });
     this.cancelRecoveryWait?.();
     this.cancelRecoveryWait = undefined;
@@ -1029,6 +1036,7 @@ export class Task {
         resolve();
       }
     }
+    this.notifyStatusChange?.();
   }
 
   public isPromptRunning() {
@@ -1039,13 +1047,92 @@ export class Task {
     return this.queuedPrompts.length > 0;
   }
 
-  public async waitForIdle(): Promise<void> {
-    while (this.isPromptRunning() || this.hasQueuedPrompts()) {
-      if (this.agent.isRunning()) {
-        await this.waitForCurrentAgentToFinish();
-      } else {
-        await new Promise((resolve) => setTimeout(resolve, 100));
+  public isBusy(): boolean {
+    return (this.pendingRuns ?? 0) > 0 || this.isPromptRunning() || this.hasQueuedPrompts() || !!this.isDrainingQueuedPrompt;
+  }
+
+  public isClosed(): boolean {
+    return !!this.closed;
+  }
+
+  public getCurrentQuestion(): QuestionData | null {
+    return this.currentQuestion;
+  }
+
+  public getLastRunError(): string | null {
+    return this.lastRunError ?? null;
+  }
+
+  public setLastRunError(error: string | null): void {
+    this.lastRunError = error;
+  }
+
+  public beginPendingRun(): () => void {
+    this.pendingRuns = (this.pendingRuns ?? 0) + 1;
+    let released = false;
+    return () => {
+      if (released) {
+        return;
       }
+      released = true;
+      this.pendingRuns = Math.max(0, (this.pendingRuns ?? 0) - 1);
+      this.notifyStatusChange?.();
+    };
+  }
+
+  public subscribeStatusChange(listener: () => void): () => void {
+    if (!this.statusChangeListeners) {
+      this.statusChangeListeners = new Set();
+    }
+    this.statusChangeListeners.add(listener);
+    return () => {
+      this.statusChangeListeners?.delete(listener);
+    };
+  }
+
+  private notifyStatusChange(): void {
+    if (!this.statusChangeListeners) {
+      return;
+    }
+    for (const listener of [...this.statusChangeListeners]) {
+      try {
+        listener();
+      } catch (error) {
+        logger.error('Task status change listener failed', {
+          baseDir: this.project.baseDir,
+          taskId: this.taskId,
+          error,
+        });
+      }
+    }
+  }
+
+  public getLastAssistantMessagePreview(maxChars = 2000): { content: string; index: number; truncated: boolean } | null {
+    const messagesData = this.contextManager.getContextMessagesData();
+    for (let i = messagesData.length - 1; i >= 0; i--) {
+      const msg = messagesData[i];
+      if ('type' in msg && msg.type === 'response-completed') {
+        const text = msg.content.trim();
+        if (text.length > 0) {
+          const truncated = text.length > maxChars;
+          return {
+            content: truncated ? `${text.slice(0, maxChars)}...` : text,
+            index: i,
+            truncated,
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  public async waitForIdle(): Promise<void> {
+    // Poll instead of waiting on agent-run resolvers: auxiliary agent operations like
+    // generateText also make isRunning() true but never resolve agent-run waiters, so
+    // waiting on them can hang indefinitely. The draining flag covers the gap between
+    // the current run finishing and a queued prompt starting.
+    while (this.isBusy()) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
 
@@ -1056,7 +1143,7 @@ export class Task {
     userMessageId = uuidv4(),
     sendNotification = true,
     images?: string[],
-  ): Promise<ResponseCompletedData[]> {
+  ): Promise<ContextMessage[]> {
     if (this.currentQuestion) {
       if (await this.answerQuestion('n', prompt)) {
         logger.debug('Processed by the answerQuestion function.');
@@ -1078,114 +1165,128 @@ export class Task {
       return [];
     }
 
-    // Mark the task as InProgress before any setup work so every task-updated event emitted from
-    // here on (worktree setup, extension hooks, profile saving) already carries the running state
-    // instead of briefly reverting the UI's optimistic in-progress state.
-    const stateBeforePrompt = this.task.state;
-    const revertEarlyInProgress = async () => {
-      if (stateBeforePrompt !== DefaultTaskState.InProgress && this.task.state === DefaultTaskState.InProgress) {
-        await this.saveTask({ state: stateBeforePrompt });
-      }
-    };
-    if (stateBeforePrompt !== DefaultTaskState.InProgress) {
-      await this.saveTask({ state: DefaultTaskState.InProgress });
-    }
-
-    let skillsToActivate: string[] | undefined;
-    let promptContext: PromptContext = {
-      id: AIDER_MODES.includes(mode) ? userMessageId : uuidv4(),
-      userMessageId,
-    };
+    const releasePendingRun = this.beginPendingRun?.() ?? (() => {});
+    this.lastRunError = null;
 
     try {
-      await this.ensureWorktreeCreated();
+      // Mark the task as InProgress before any setup work so every task-updated event emitted from
+      // here on (worktree setup, extension hooks, profile saving) already carries the running state
+      // instead of briefly reverting the UI's optimistic in-progress state.
+      const stateBeforePrompt = this.task.state;
+      const revertEarlyInProgress = async () => {
+        if (stateBeforePrompt !== DefaultTaskState.InProgress && this.task.state === DefaultTaskState.InProgress) {
+          await this.saveTask({ state: stateBeforePrompt });
+        }
+      };
+      if (stateBeforePrompt !== DefaultTaskState.InProgress) {
+        await this.saveTask({ state: DefaultTaskState.InProgress });
+      }
 
-      let inputHistoryOverride: string | undefined;
-      const skillCommand = parseSkillCommand(prompt);
-      if (skillCommand) {
-        try {
-          await this.validateUserInvocableSkill(skillCommand.skillName);
-        } catch (error) {
-          logger.error('Failed to activate skill from prompt', { baseDir: this.project.baseDir, taskId: this.taskId, error });
-          this.addLogMessage('error', error instanceof Error ? error.message : String(error));
+      let skillsToActivate: string[] | undefined;
+      let promptContext: PromptContext = {
+        id: AIDER_MODES.includes(mode) ? userMessageId : uuidv4(),
+        userMessageId,
+      };
+
+      try {
+        await this.ensureWorktreeCreated();
+
+        let inputHistoryOverride: string | undefined;
+        const skillCommand = parseSkillCommand(prompt);
+        if (skillCommand) {
+          try {
+            await this.validateUserInvocableSkill(skillCommand.skillName);
+          } catch (error) {
+            logger.error('Failed to activate skill from prompt', { baseDir: this.project.baseDir, taskId: this.taskId, error });
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            this.addLogMessage('error', errorMessage);
+            this.setLastRunError?.(errorMessage);
+            await revertEarlyInProgress();
+            return [];
+          }
+
+          skillsToActivate = [skillCommand.skillName];
+          inputHistoryOverride = prompt;
+          prompt = skillCommand.prompt || `Execute ${skillCommand.skillName} skill`;
+        }
+
+        const extensionResult = await this.extensionManager.dispatchEvent('onPromptStarted', { prompt, mode, promptContext }, this.project, this);
+        if (extensionResult.blocked) {
+          logger.debug('Prompt blocked by extension');
           await revertEarlyInProgress();
           return [];
         }
+        prompt = extensionResult.prompt;
+        mode = extensionResult.mode;
+        promptContext = extensionResult.promptContext;
 
-        skillsToActivate = [skillCommand.skillName];
-        inputHistoryOverride = prompt;
-        prompt = skillCommand.prompt || `Execute ${skillCommand.skillName} skill`;
-      }
+        logger.info('Running prompt:', {
+          baseDir: this.project.baseDir,
+          prompt: prompt.substring(0, 100),
+          mode,
+          promptContext,
+        });
 
-      const extensionResult = await this.extensionManager.dispatchEvent('onPromptStarted', { prompt, mode, promptContext }, this.project, this);
-      if (extensionResult.blocked) {
-        logger.debug('Prompt blocked by extension');
+        if (addToInputHistory) {
+          await this.project.addToInputHistory(inputHistoryOverride ?? prompt);
+        }
+
+        this.addUserMessage(userMessageId, prompt, promptContext, images);
+        this.addLogMessage('loading');
+
+        await this.telemetryManager.captureRunPrompt(this, mode);
+      } catch (error) {
         await revertEarlyInProgress();
-        return [];
-      }
-      prompt = extensionResult.prompt;
-      mode = extensionResult.mode;
-      promptContext = extensionResult.promptContext;
-
-      logger.info('Running prompt:', {
-        baseDir: this.project.baseDir,
-        prompt: prompt.substring(0, 100),
-        mode,
-        promptContext,
-      });
-
-      if (addToInputHistory) {
-        await this.project.addToInputHistory(inputHistoryOverride ?? prompt);
+        throw error;
       }
 
-      this.addUserMessage(userMessageId, prompt, promptContext, images);
-      this.addLogMessage('loading');
+      let messages: ContextMessage[];
+      if (!AIDER_MODES.includes(mode)) {
+        const profile = await this.getTaskAgentProfile();
+        logger.debug('AgentProfile:', profile);
 
-      await this.telemetryManager.captureRunPrompt(this, mode);
+        if (!profile) {
+          await revertEarlyInProgress();
+          throw new Error('No active Agent profile found');
+        }
+
+        if (!this.task.agentProfileId) {
+          await this.saveTask({ agentProfileId: profile.id });
+        }
+
+        messages = await this.runPromptInAgent(
+          profile,
+          mode,
+          prompt,
+          promptContext,
+          undefined,
+          undefined,
+          undefined,
+          true,
+          sendNotification,
+          images,
+          skillsToActivate,
+        );
+      } else {
+        messages = await this.runPromptInAider(mode, prompt, promptContext, sendNotification, skillsToActivate);
+      }
+
+      const promptFinishedExtensionResult = await this.extensionManager.dispatchEvent('onPromptFinished', { messages }, this.project, this);
+      return promptFinishedExtensionResult.messages;
     } catch (error) {
-      await revertEarlyInProgress();
+      this.setLastRunError?.(error instanceof Error ? error.message : String(error));
       throw error;
+    } finally {
+      releasePendingRun();
     }
-
-    let responses: ResponseCompletedData[] = [];
-    if (!AIDER_MODES.includes(mode)) {
-      const profile = await this.getTaskAgentProfile();
-      logger.debug('AgentProfile:', profile);
-
-      if (!profile) {
-        await revertEarlyInProgress();
-        throw new Error('No active Agent profile found');
-      }
-
-      if (!this.task.agentProfileId) {
-        await this.saveTask({ agentProfileId: profile.id });
-      }
-
-      responses = await this.runPromptInAgent(
-        profile,
-        mode,
-        prompt,
-        promptContext,
-        undefined,
-        undefined,
-        undefined,
-        true,
-        sendNotification,
-        images,
-        skillsToActivate,
-      );
-    } else {
-      responses = await this.runPromptInAider(mode, prompt, promptContext, sendNotification, skillsToActivate);
-    }
-
-    const promptFinishedExtensionResult = await this.extensionManager.dispatchEvent('onPromptFinished', { responses }, this.project, this);
-    return promptFinishedExtensionResult.responses;
   }
 
-  public async savePromptOnly(prompt: string, addInputHistory = true): Promise<void> {
+  public async savePromptOnly(prompt: string, addInputHistory = true, images?: string[]): Promise<void> {
+    const normalizedImages = images && images.length > 0 ? images : undefined;
     logger.info('Saving prompt without execution:', {
       baseDir: this.project.baseDir,
       prompt,
+      hasImages: !!normalizedImages,
     });
 
     if (addInputHistory) {
@@ -1200,13 +1301,13 @@ export class Task {
     this.contextManager.addContextMessage({
       id: promptContext.id,
       role: MessageRole.User,
-      content: prompt,
+      content: buildUserContent(prompt, normalizedImages),
       promptContext,
       timestamp: Date.now(),
     });
 
     // Add user message to context
-    this.addUserMessage(promptContext.id, prompt);
+    this.addUserMessage(promptContext.id, prompt, undefined, normalizedImages);
 
     await this.saveTask({
       name: this.task.name || this.getTaskNameFromPrompt(prompt),
@@ -1214,7 +1315,8 @@ export class Task {
     });
   }
 
-  public async saveEditedPrompt(messageId: string, prompt: string): Promise<void> {
+  public async saveEditedPrompt(messageId: string, prompt: string, images?: string[]): Promise<void> {
+    const normalizedImages = images && images.length > 0 ? images : undefined;
     const contextMessages = await this.contextManager.getContextMessages();
     const savedPrompt = contextMessages[0];
 
@@ -1223,28 +1325,35 @@ export class Task {
     }
 
     await this.project.addToInputHistory(prompt);
-    this.contextManager.setContextMessages([{ ...savedPrompt, content: prompt }]);
-    this.addUserMessage(savedPrompt.id, prompt, savedPrompt.promptContext);
+    this.contextManager.setContextMessages([{ ...savedPrompt, content: buildUserContent(prompt, normalizedImages) }]);
+    this.addUserMessage(savedPrompt.id, prompt, savedPrompt.promptContext, normalizedImages);
 
     await this.saveTask({ state: DefaultTaskState.Todo });
   }
 
-  private async runNextQueuedPrompt(): Promise<ResponseCompletedData[]> {
+  private async runNextQueuedPrompt(): Promise<void> {
     if (this.queuedPrompts.length > 0) {
-      const nextPrompt = this.queuedPrompts.shift();
-      if (nextPrompt) {
-        this.addLogMessage('loading');
-        this.eventManager.sendQueuedPromptsUpdated(this.project.baseDir, this.taskId, this.queuedPrompts);
-        if (nextPrompt.customCommand) {
-          await this.runCustomCommand(nextPrompt.customCommand.name, nextPrompt.customCommand.args, nextPrompt.mode, nextPrompt.customCommand.images);
-          return [];
+      // Mark the drain synchronously before yielding so waitForIdle() never observes an
+      // idle gap between the current run finishing and the queued prompt starting
+      this.isDrainingQueuedPrompt = true;
+      try {
+        const nextPrompt = this.queuedPrompts.shift();
+        if (nextPrompt) {
+          this.addLogMessage('loading');
+          this.eventManager.sendQueuedPromptsUpdated(this.project.baseDir, this.taskId, this.queuedPrompts);
+          if (nextPrompt.customCommand) {
+            await this.runCustomCommand(nextPrompt.customCommand.name, nextPrompt.customCommand.args, nextPrompt.mode, nextPrompt.customCommand.images);
+            return;
+          }
+          this.addUserMessage(nextPrompt.id, nextPrompt.text, undefined, nextPrompt.images);
+          // await before returning so the flag is only cleared after the drained prompt completes
+          await this.runPrompt(nextPrompt.text, nextPrompt.mode, true, nextPrompt.id, false, nextPrompt.images);
         }
-        this.addUserMessage(nextPrompt.id, nextPrompt.text, undefined, nextPrompt.images);
-        return this.runPrompt(nextPrompt.text, nextPrompt.mode, true, nextPrompt.id, false, nextPrompt.images);
+      } finally {
+        this.isDrainingQueuedPrompt = false;
+        this.notifyStatusChange?.();
       }
     }
-
-    return [];
   }
 
   public async runPromptInAider(
@@ -1253,7 +1362,7 @@ export class Task {
     promptContext: PromptContext,
     sendNotification = true,
     skillsToActivate?: string[],
-  ): Promise<ResponseCompletedData[]> {
+  ): Promise<ContextMessage[]> {
     const stateAtEntry = this.task.state;
 
     await this.waitForCurrentPromptToFinish();
@@ -1282,8 +1391,14 @@ export class Task {
     // Detect files in prompt and ask to add them to context (only for aider modes)
     await this.detectAndAddFilesFromPrompt(prompt);
 
+    const resultMessages: ContextMessage[] = [];
+    const addMessage = (message: ContextMessage) => {
+      this.contextManager.addContextMessage(message);
+      resultMessages.push(message);
+    };
+
     // Persist user message to the task context before running Aider so it can be redone even if the first call fails.
-    this.contextManager.addContextMessage({
+    addMessage({
       id: promptContext.id,
       role: MessageRole.User,
       content: prompt,
@@ -1297,7 +1412,7 @@ export class Task {
         const skillMessages = await this.createSkillMessages(...skillsToActivate);
         if (skillMessages) {
           for (const message of skillMessages) {
-            this.contextManager.addContextMessage(message);
+            addMessage(message);
           }
         }
       } catch (error) {
@@ -1337,7 +1452,7 @@ export class Task {
     }
 
     const effectiveAutonomyMode = extensionResult.autonomyMode ?? this.task.autonomyMode ?? DEFAULT_AUTONOMY_MODE;
-    let responses = await this.sendPromptToAider(prompt, promptContext, mode, messages, files, {
+    const responses = await this.sendPromptToAider(prompt, promptContext, mode, messages, files, {
       autoApprove: effectiveAutonomyMode === AutonomyMode.Autonomous,
       denyCommands: extensionResult.denyCommands,
     });
@@ -1345,9 +1460,7 @@ export class Task {
 
     const finishedExtensionResult = await this.extensionManager.dispatchEvent('onAiderPromptFinished', { responses }, this.project, this);
 
-    responses = finishedExtensionResult.responses;
-
-    for (const response of responses) {
+    for (const response of finishedExtensionResult.responses) {
       if (response.content || response.reflectedMessage) {
         // Create enhanced assistant message with full metadata
         const assistantMessage: ContextAssistantMessage = {
@@ -1367,7 +1480,7 @@ export class Task {
           diff: response.diff,
           promptContext,
         };
-        this.contextManager.addContextMessage(assistantMessage);
+        addMessage(assistantMessage);
       }
     }
 
@@ -1380,14 +1493,13 @@ export class Task {
       });
     }
 
-    const nextResponses = await this.runNextQueuedPrompt();
-    responses.push(...nextResponses);
+    await this.runNextQueuedPrompt();
 
     if (sendNotification) {
       this.notifyIfEnabled('Task finished', getTaskFinishedNotificationText(this.task));
     }
 
-    return responses;
+    return resultMessages;
   }
 
   public async runPromptInAgent(
@@ -1402,7 +1514,7 @@ export class Task {
     sendNotification = true,
     images?: string[],
     skillsToActivate?: string[],
-  ): Promise<ResponseCompletedData[]> {
+  ): Promise<ContextMessage[]> {
     const stateAtEntry = this.task.state;
 
     if (waitForCurrentAgentToFinish) {
@@ -1498,7 +1610,7 @@ export class Task {
       this.notifyIfEnabled('Task finished', getTaskFinishedNotificationText(this.task));
     }
 
-    return [];
+    return agentMessages;
   }
 
   private getTaskNameFromPrompt(prompt: string): string {
@@ -1786,6 +1898,7 @@ export class Task {
         resolve(responses);
       }
     }
+    this.notifyStatusChange?.();
   }
 
   public async processResponseMessage(message: ResponseMessage, saveToDb = true) {
@@ -1933,78 +2046,25 @@ export class Task {
   }
 
   public startToolInput(toolCallId: string, serverName: string, toolName: string, promptContext?: PromptContext): void {
-    this.toolInputChunkMap.set(toolCallId, {
-      accumulatedDelta: '',
-      serverName,
-      toolName,
-      promptContext,
-      interval: null,
-    });
-    this.sendToolInputChunk(toolCallId, {}, false);
+    this.toolInputStreams.get(toolCallId)?.cancel();
+    const stream = new ToolInputStream(
+      { baseDir: this.project.baseDir, taskId: this.taskId, toolCallId, serverName, toolName, promptContext },
+      (data, change) => {
+        if (data.isComplete) {
+          this.toolInputStreams.delete(toolCallId);
+        }
+        this.eventManager.sendToolInputChunk(data, change);
+      },
+    );
+    this.toolInputStreams.set(toolCallId, stream);
   }
 
   public processToolInputDelta(toolCallId: string, delta: string): void {
-    const entry = this.toolInputChunkMap.get(toolCallId);
-    if (!entry) {
-      return;
-    }
-    entry.accumulatedDelta += delta;
-    if (!entry.interval) {
-      entry.interval = setInterval(async () => {
-        await this.flushToolInput(toolCallId, false);
-      }, TOOL_INPUT_FLUSH_INTERVAL_MS);
-    }
+    this.toolInputStreams.get(toolCallId)?.append(delta);
   }
 
   public finishToolInput(toolCallId: string): void {
-    const entry = this.toolInputChunkMap.get(toolCallId);
-    if (!entry) {
-      return;
-    }
-    if (entry.interval) {
-      clearInterval(entry.interval);
-      entry.interval = null;
-    }
-    void this.flushToolInput(toolCallId, true);
-  }
-
-  private async flushToolInput(toolCallId: string, isComplete: boolean): Promise<void> {
-    const entry = this.toolInputChunkMap.get(toolCallId);
-    if (!entry) {
-      return;
-    }
-
-    let partialArgs: unknown = undefined;
-    try {
-      const result = await parsePartialJson(entry.accumulatedDelta);
-      if (result.state !== 'failed-parse' && result.state !== 'undefined-input') {
-        partialArgs = result.value;
-      }
-    } catch {
-      // Graceful fallback — skip this flush
-    }
-
-    if (partialArgs !== undefined || isComplete) {
-      this.sendToolInputChunk(toolCallId, partialArgs, isComplete);
-    }
-  }
-
-  private sendToolInputChunk(toolCallId: string, partialArgs: unknown, isComplete: boolean): void {
-    const entry = this.toolInputChunkMap.get(toolCallId);
-    if (!entry) {
-      return;
-    }
-    const data: ToolInputChunkData = {
-      baseDir: this.project.baseDir,
-      taskId: this.taskId,
-      toolCallId,
-      serverName: entry.serverName,
-      toolName: entry.toolName,
-      partialArgs,
-      isComplete,
-      promptContext: entry.promptContext,
-    };
-    this.eventManager.sendToolInputChunk(data);
+    void this.toolInputStreams.get(toolCallId)?.finish();
   }
 
   private notifyIfEnabled(title: string, text: string) {
@@ -2515,6 +2575,7 @@ export class Task {
         this.currentQuestionResolves.push(resolve);
       }
       this.eventManager.sendAskQuestion(questionData);
+      this.notifyStatusChange?.();
       if (!awaitAnswer) {
         resolve(['', undefined]);
       }
@@ -3190,8 +3251,8 @@ export class Task {
         this.addLogMessage('error', translate(this.store.getSettings().language, 'durability.missingProfile'));
         return;
       }
-      const responses = await this.runPromptInAgent(profile, execution.mode, null, execution.promptContext);
-      await this.extensionManager.dispatchEvent('onPromptFinished', { responses }, this.project, this);
+      const messages = await this.runPromptInAgent(profile, execution.mode, null, execution.promptContext);
+      await this.extensionManager.dispatchEvent('onPromptFinished', { messages }, this.project, this);
     }
   }
 
@@ -3249,8 +3310,9 @@ export class Task {
     });
 
     if (updateTaskState) {
+      const keepRunning = this.task.state === DefaultTaskState.InProgress && this.isPromptRunning();
       await this.updateTask({
-        state: DefaultTaskState.Todo,
+        state: keepRunning ? DefaultTaskState.InProgress : DefaultTaskState.Todo,
         metadata: undefined,
         lastAgentProviderMetadata: null,
       });
@@ -3383,6 +3445,7 @@ export class Task {
       await this.answerQuestion('n', 'Cancelled');
     }
 
+    this.lastRunError = null;
     this.findMessageConnectors('interrupt-response').forEach((connector) => connector.sendInterruptResponseMessage());
     this.agent.interrupt();
     this.promptFinished();
@@ -3402,6 +3465,7 @@ export class Task {
         });
       }
     }
+    this.notifyStatusChange?.();
   }
 
   public registerSubagentAbortController(interruptId: string, abortController: AbortController): void {
@@ -3480,13 +3544,8 @@ export class Task {
       return;
     }
 
-    const toolInputEntry = this.toolInputChunkMap.get(id);
-    if (toolInputEntry) {
-      if (toolInputEntry.interval) {
-        clearInterval(toolInputEntry.interval);
-      }
-      this.toolInputChunkMap.delete(id);
-    }
+    this.toolInputStreams.get(id)?.cancel();
+    this.toolInputStreams.delete(id);
 
     logger.debug('Sending tool message:', {
       id,
@@ -3657,7 +3716,7 @@ export class Task {
     const originalText = extractTextContent(originalUserMessage.content);
     const promptToRun = updatedPrompt ?? originalText;
     const imagesToRun = updatedImages ?? (updatedPrompt !== undefined ? undefined : extractImagesFromContent(originalUserMessage.content));
-    const customCommand = this.tryCustomCommand(promptToRun, mode);
+    const customCommand = this.tryCustomCommand(promptToRun, mode, imagesToRun);
     if (customCommand) {
       this.sendTaskMessageRemoved(removedMessages.map((msg) => msg.id));
       await this.updateContextInfo();
@@ -3686,68 +3745,81 @@ export class Task {
       taskId: this.taskId,
     });
 
-    const contextMessages = await this.contextManager.getContextMessages();
-    const lastMessage = contextMessages[contextMessages.length - 1];
+    const releasePendingRun = this.beginPendingRun?.() ?? (() => {});
+    this.lastRunError = null;
 
-    const customCommand = lastMessage?.role === MessageRole.User ? this.tryCustomCommand(extractTextContent(lastMessage.content), mode) : undefined;
-    if (customCommand) {
-      const removedMessageIds = this.contextManager.removeMessageById(lastMessage.id);
-      this.sendTaskMessageRemoved(removedMessageIds);
-      await customCommand;
-      return;
-    }
+    try {
+      const contextMessages = await this.contextManager.getContextMessages();
+      const lastMessage = contextMessages[contextMessages.length - 1];
 
-    if (!AIDER_MODES.includes(mode)) {
-      // Mark the task as InProgress before loading the profile so no stale task-updated event is
-      // emitted with the old state while resuming.
-      const stateBeforeResume = this.task.state;
-      const revertEarlyInProgress = async () => {
-        if (stateBeforeResume !== DefaultTaskState.InProgress && this.task.state === DefaultTaskState.InProgress) {
-          await this.saveTask({ state: stateBeforeResume });
+      const customCommand =
+        lastMessage?.role === MessageRole.User
+          ? this.tryCustomCommand(extractTextContent(lastMessage.content), mode, extractImagesFromContent(lastMessage.content))
+          : undefined;
+      if (customCommand) {
+        const removedMessageIds = this.contextManager.removeMessageById(lastMessage.id);
+        this.sendTaskMessageRemoved(removedMessageIds);
+        await customCommand;
+        return;
+      }
+
+      if (!AIDER_MODES.includes(mode)) {
+        // Mark the task as InProgress before loading the profile so no stale task-updated event is
+        // emitted with the old state while resuming.
+        const stateBeforeResume = this.task.state;
+        const revertEarlyInProgress = async () => {
+          if (stateBeforeResume !== DefaultTaskState.InProgress && this.task.state === DefaultTaskState.InProgress) {
+            await this.saveTask({ state: stateBeforeResume });
+          }
+        };
+        if (stateBeforeResume !== DefaultTaskState.InProgress) {
+          await this.saveTask({ state: DefaultTaskState.InProgress });
         }
-      };
-      if (stateBeforeResume !== DefaultTaskState.InProgress) {
-        await this.saveTask({ state: DefaultTaskState.InProgress });
-      }
 
-      let profile: AgentProfile | null;
-      try {
-        profile = await this.getTaskAgentProfile();
-      } catch (error) {
-        await revertEarlyInProgress();
-        throw error;
-      }
-      if (!profile) {
-        await revertEarlyInProgress();
-        throw new Error('No active Agent profile found for resume');
-      }
+        let profile: AgentProfile | null;
+        try {
+          profile = await this.getTaskAgentProfile();
+        } catch (error) {
+          await revertEarlyInProgress();
+          throw error;
+        }
+        if (!profile) {
+          await revertEarlyInProgress();
+          throw new Error('No active Agent profile found for resume');
+        }
 
-      if (!this.task.agentProfileId) {
-        await this.saveTask({ agentProfileId: profile.id });
-      }
+        if (!this.task.agentProfileId) {
+          await this.saveTask({ agentProfileId: profile.id });
+        }
 
-      logger.info('Resuming agent task...');
-      this.addLogMessage('loading', 'Resuming task...');
-
-      const execution = this.durabilityManager.getRecoverableRoots()[0];
-      const responses = await this.runPromptInAgent(profile, mode, null, execution?.promptContext);
-      await this.extensionManager.dispatchEvent('onPromptFinished', { responses }, this.project, this);
-    } else {
-      // In other modes, check if last message is user
-      if (lastMessage && lastMessage.role === MessageRole.User) {
-        // Last message is from user, redo it
-        logger.info('Last message is from user, redoing prompt');
+        logger.info('Resuming agent task...');
         this.addLogMessage('loading', 'Resuming task...');
-        await this.redoUserPrompt(lastMessage.id, mode);
+
+        const execution = this.durabilityManager.getRecoverableRoots()[0];
+        const messages = await this.runPromptInAgent(profile, mode, null, execution?.promptContext);
+        await this.extensionManager.dispatchEvent('onPromptFinished', { messages }, this.project, this);
       } else {
-        // Last message is not from user, send "Continue" to aider
-        logger.info('Last message is not from user, sending Continue prompt');
-        await this.runPrompt('Continue', mode, false);
+        // In other modes, check if last message is user
+        if (lastMessage && lastMessage.role === MessageRole.User) {
+          // Last message is from user, redo it
+          logger.info('Last message is from user, redoing prompt');
+          this.addLogMessage('loading', 'Resuming task...');
+          await this.redoUserPrompt(lastMessage.id, mode);
+        } else {
+          // Last message is not from user, send "Continue" to aider
+          logger.info('Last message is not from user, sending Continue prompt');
+          await this.runPrompt('Continue', mode, false);
+        }
       }
+    } catch (error) {
+      this.setLastRunError?.(error instanceof Error ? error.message : String(error));
+      throw error;
+    } finally {
+      releasePendingRun();
     }
   }
 
-  private tryCustomCommand(prompt: string, mode: Mode): Promise<void> | undefined {
+  private tryCustomCommand(prompt: string, mode: Mode, images?: string[]): Promise<void> | undefined {
     if (!prompt.startsWith('/')) {
       return undefined;
     }
@@ -3764,7 +3836,7 @@ export class Task {
     }
 
     logger.info('Executing custom command from user prompt', { name, args });
-    return this.runCustomCommand(name, args, mode);
+    return this.runCustomCommand(name, args, mode, images);
   }
 
   private getCurrentMode() {
@@ -5416,6 +5488,17 @@ ${error.stderr}`,
     await this.sendTaskGitStatusUpdated();
   }
 
+  public async ignoreAiderDeskDir(): Promise<void> {
+    logger.info('Adding .aider-desk/ to .gitignore', {
+      baseDir: this.project.baseDir,
+      taskId: this.taskId,
+    });
+
+    await this.gitManager.ignoreAiderDeskDir(this.getTaskDir());
+    await this.sendUpdatedFilesUpdated();
+    await this.sendTaskGitStatusUpdated();
+  }
+
   public async restoreFile(filePath: string, previousPath?: string): Promise<void> {
     logger.info('Restoring file', {
       baseDir: this.project.baseDir,
@@ -5677,7 +5760,7 @@ ${error.stderr}`,
     await this.sendTaskGitStatusUpdated();
   }
 
-  public async renameBranch(newBranchName: string): Promise<void> {
+  public async renameBranch(newBranchName: string, byUser = false): Promise<void> {
     if (this.task.workingMode === 'worktree') {
       if (!this.task.worktree) {
         throw new Error('No worktree exists for this task');
@@ -5694,6 +5777,9 @@ ${error.stderr}`,
 
       const actualBranchName = await this.gitManager.renameBranch(this.project.baseDir, oldBranchName, newBranchName);
       this.task.worktree.branch = actualBranchName;
+      if (byUser) {
+        this.task.worktree.userRenamed = true;
+      }
       await this.saveTask({ worktree: this.task.worktree });
       void this.sendTaskGitStatusUpdated();
     } else {
@@ -5801,7 +5887,7 @@ ${error.stderr}`,
   }
 
   public async renameGitBranch(newBranchName: string): Promise<void> {
-    await this.runGitAction('rename branch', () => this.renameBranch(newBranchName));
+    await this.runGitAction('rename branch', () => this.renameBranch(newBranchName, true));
   }
 
   public async renameWorktreeBranch(newBranchName: string): Promise<void> {

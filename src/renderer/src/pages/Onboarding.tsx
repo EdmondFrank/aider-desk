@@ -112,6 +112,59 @@ export const Onboarding = () => {
     </div>
   );
 
+  // Persist step edits (agent profiles + settings) as soon as the user leaves a step.
+  // Main-process broadcasts (e.g. project open on step 6) can reset local state mid-flow,
+  // so waiting for Finish to batch-save would silently lose the user's choices.
+  const persistStepProgress = async () => {
+    if (isReplay || !localSettings) {
+      return;
+    }
+
+    try {
+      const originalProfileIds = new Set(originalAgentProfiles.map((p) => p.id));
+      const currentProfileIds = new Set(agentProfiles.map((p) => p.id));
+
+      for (const profileId of originalProfileIds) {
+        if (!currentProfileIds.has(profileId)) {
+          await deleteProfile(profileId);
+        }
+      }
+
+      for (const profile of agentProfiles) {
+        if (!originalProfileIds.has(profile.id)) {
+          await createProfile(profile);
+        } else {
+          const originalProfile = originalAgentProfiles.find((p) => p.id === profile.id);
+          if (originalProfile && !isEqual(originalProfile, profile)) {
+            await updateProfile(profile);
+          }
+        }
+      }
+
+      if (
+        !isEqual(
+          agentProfiles.map((p) => p.id),
+          originalAgentProfiles.map((p) => p.id),
+        )
+      ) {
+        await updateProfilesOrder(agentProfiles);
+      }
+
+      const mode = selectedPath === 'aider' ? 'code' : 'agent';
+      await saveSettings({
+        ...localSettings,
+        taskSettings: {
+          ...localSettings.taskSettings,
+          defaultProjectMode: mode,
+          defaultTaskMode: 'last',
+        },
+      });
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to persist onboarding step progress:', error);
+    }
+  };
+
   const handleNext = async () => {
     if (navigationDisabled) {
       return;
@@ -131,6 +184,7 @@ export const Onboarding = () => {
       }
       await track({ type: 'step', step, direction: 'forward' });
       setStep(step + 1);
+      void persistStepProgress();
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Navigation error:', error);
@@ -149,6 +203,7 @@ export const Onboarding = () => {
       setIsNavigating(true);
       await track({ type: 'step', step, direction: 'back' });
       setStep(step - 1);
+      void persistStepProgress();
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Navigation error:', error);
@@ -357,11 +412,10 @@ export const Onboarding = () => {
         return (
           <div className="space-y-4">
             <StepHeading title={t('onboarding.complete.title')} subtitle={t('onboarding.complete.description')} />
-            <p className="text-text-tertiary text-sm">{t('onboarding.complete.ready')}</p>
-            <div className="p-3 bg-success-subtle rounded-lg border border-success-emphasis">
-              <p className="text-xs text-success-light">
-                {t('onboarding.complete.mode', { mode: selectedPath === 'aider' ? t('onboarding.complete.modeCode') : t('onboarding.complete.modeAgent') })}
-              </p>
+            <div className="p-3 bg-bg-secondary rounded-lg border border-border-default space-y-2">
+              <Checkbox label={t('onboarding.complete.telemetry.enabledLabel')} checked={telemetryConsent} onChange={setTelemetryConsent} size="md" />
+              <p className="text-xs text-text-tertiary">{t('onboarding.complete.telemetry.description')}</p>
+              <p className="text-xs text-text-tertiary">{t('onboarding.complete.telemetry.funnelNote')}</p>
             </div>
             <div className="space-y-3 pt-2">
               <div>
@@ -374,20 +428,28 @@ export const Onboarding = () => {
                   <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.general.description')}</p>
                 </div>
                 <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
+                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.tasks.title')}</span>
+                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.tasks.description')}</p>
+                </div>
+                <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
+                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.memory.title')}</span>
+                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.memory.description')}</p>
+                </div>
+                <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
                   <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.mcp.title')}</span>
                   <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.mcp.description')}</p>
                 </div>
                 <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
-                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.tasks.title')}</span>
-                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.tasks.description')}</p>
+                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.voice.title')}</span>
+                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.voice.description')}</p>
+                </div>
+                <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
+                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.usage.title')}</span>
+                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.usage.description')}</p>
                 </div>
               </div>
             </div>
-            <div className="p-3 bg-bg-secondary rounded-lg border border-border-default space-y-2">
-              <Checkbox label={t('onboarding.complete.telemetry.enabledLabel')} checked={telemetryConsent} onChange={setTelemetryConsent} size="md" />
-              <p className="text-xs text-text-tertiary">{t('onboarding.complete.telemetry.description')}</p>
-              <p className="text-xs text-text-tertiary">{t('onboarding.complete.telemetry.funnelNote')}</p>
-            </div>
+            <p className="text-text-tertiary text-sm text-center pt-4">{t('onboarding.complete.ready')}</p>
           </div>
         );
       default:

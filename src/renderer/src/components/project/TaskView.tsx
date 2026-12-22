@@ -75,7 +75,7 @@ import { useSearchText } from '@/hooks/useSearchText';
 import { TaskStateActions } from '@/components/message/TaskStateActions';
 import { TaskInfoPanel } from '@/components/message/TaskInfoPanel';
 import { registerAction, unregisterAction } from '@/stores/actionsStore';
-import { getSessionKey, useTerminalVisible, toggleTerminalVisible, setTerminalVisible } from '@/stores/terminalStore';
+import { getSessionKey, getPinnedSessionKey, useTerminalStore, useTerminalTabs, setTerminalVisible } from '@/stores/terminalStore';
 
 const TerminalView = lazy(() => import('@/components/terminal/TerminalView').then((module) => ({ default: module.TerminalView })));
 
@@ -189,7 +189,10 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
     const canSaveEditedPrompt = messages.length === 1 && isUserMessage(messages[0]) && messages[0]?.id === editedMessage?.id;
     const [searchContainer, setSearchContainer] = useState<HTMLElement | null>(null);
     const terminalSessionKey = getSessionKey(projectDir, task.id);
-    const terminalVisible = useTerminalVisible(terminalSessionKey);
+    const pinnedTerminalTabs = useTerminalTabs(getPinnedSessionKey(projectDir));
+    const terminalVisibilityState = useTerminalStore((state) => state.visibleMap.get(terminalSessionKey));
+    // The terminal panel is shown by default while the project has pinned (shared) terminal tabs
+    const terminalVisible = terminalVisibilityState ?? pinnedTerminalTabs.length > 0;
     const [showTaskInfoPanel, setShowTaskInfoPanel] = useState(false);
     const [showSidebar, setShowSidebar] = useState(isMobile);
     const { width: sidebarWidth, setWidth: setSidebarWidth } = useSidebarWidth(projectDir);
@@ -313,8 +316,8 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
     );
 
     const toggleTerminal = useCallback(() => {
-      toggleTerminalVisible(terminalSessionKey);
-    }, [terminalSessionKey]);
+      setTerminalVisible(terminalSessionKey, !terminalVisible);
+    }, [terminalSessionKey, terminalVisible]);
 
     const clearLogMessages = useCallback(() => {
       setMessages(task.id, (prevMessages) => prevMessages.filter((message) => !isLogMessage(message)));
@@ -434,15 +437,17 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
     });
 
     const handleSavePrompt = useCallback(
-      async (prompt: string) => {
+      async (prompt: string, images?: string[]) => {
         if (canSaveEditedPrompt && editedMessage) {
-          await api.saveEditedPrompt(projectDir, task.id, editedMessage.id, prompt);
+          await api.saveEditedPrompt(projectDir, task.id, editedMessage.id, prompt, images);
           setEditingMessageIndex(null);
-          setMessages(task.id, (prevMessages) => prevMessages.map((message) => (message.id === editedMessage.id ? { ...message, content: prompt } : message)));
+          setMessages(task.id, (prevMessages) =>
+            prevMessages.map((message) => (message.id === editedMessage.id ? { ...message, content: prompt, images } : message)),
+          );
           return;
         }
 
-        await api.savePrompt(projectDir, task.id, prompt);
+        await api.savePrompt(projectDir, task.id, prompt, images);
       },
       [api, canSaveEditedPrompt, editedMessage, projectDir, setMessages, task.id],
     );
@@ -476,9 +481,7 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
         setEditingMessageIndex(messageIndex);
         setTimeout(() => {
           promptFieldRef.current?.setText(contentToEdit!);
-          if (imagesToEdit && imagesToEdit.length > 0) {
-            promptFieldRef.current?.setImages(imagesToEdit);
-          }
+          promptFieldRef.current?.setImages(imagesToEdit ?? []);
           promptFieldRef.current?.focus();
         }, 0);
       },
@@ -978,6 +981,7 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
                     onClick={() => {
                       setEditingMessageIndex(null);
                       promptFieldRef.current?.setText('');
+                      promptFieldRef.current?.setImages([]);
                     }}
                   >
                     {t('messages.cancelEdit')}

@@ -33,6 +33,7 @@ export const EMPTY_TASK_STATE: TaskState = {
 export const EMPTY_MESSAGES: Message[] = [];
 
 const taskPendingMessages = new Map<string, Message[]>();
+const everLoadedTaskIds = new Set<string>();
 const lastActiveAtThrottleMap = new Map<string, number>();
 const pendingOlderMessagesCancelMap = new Map<string, () => void>();
 const TOUCH_THROTTLE_MS = 60_000;
@@ -89,10 +90,21 @@ export const useTaskStore = createWithEqualityFn<TaskStore>()(
           const newMap = new Map(state.taskStateMap);
           const current = newMap.get(taskId) || EMPTY_TASK_STATE;
           newMap.set(taskId, { ...current, ...updates });
+          if (updates.loaded) {
+            everLoadedTaskIds.add(taskId);
+          }
           return { taskStateMap: newMap };
         }),
 
       setMessages: (taskId, updateMessages) => {
+        const state = get().taskStateMap.get(taskId);
+        // Tasks that have never been opened don't need message buffering: their full history
+        // is persisted in context.json and loaded fresh on activation. Buffering there only
+        // accumulates duplicates of the snapshot and wastes memory for background runs.
+        if (!everLoadedTaskIds.has(taskId) && !state?.loading) {
+          return;
+        }
+
         const pendingMessages = taskPendingMessages.get(taskId);
         taskPendingMessages.set(taskId, updateMessages(pendingMessages || get().taskMessagesMap.get(taskId) || []));
 

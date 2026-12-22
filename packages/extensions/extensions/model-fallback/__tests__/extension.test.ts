@@ -51,7 +51,7 @@ describe('ModelFallbackExtension', () => {
   });
 
   it('requests continuation with the configured fallback model on a safe quota error', async () => {
-    await extension.saveConfigData({ enabled: true, fallbackModelId: 'backup/group/model' });
+    await extension.saveConfigData({ enabled: true, fallbackModelId: 'backup/group/model' }, context);
 
     const result = await extension.onAgentStepFinished(createEvent(), context);
 
@@ -59,7 +59,7 @@ describe('ModelFallbackExtension', () => {
   });
 
   it('requests continuation for built-in subscription/entitlement errors', async () => {
-    await extension.saveConfigData({ enabled: true, fallbackModelId: 'backup/model' });
+    await extension.saveConfigData({ enabled: true, fallbackModelId: 'backup/model' }, context);
 
     const entitlementEvent = createEvent({
       error: {
@@ -75,12 +75,15 @@ describe('ModelFallbackExtension', () => {
   });
 
   it('requests continuation for configured custom error codes and patterns only', async () => {
-    await extension.saveConfigData({
-      enabled: true,
-      fallbackModelId: 'backup/model',
-      customErrorCodes: ['PLAN_REQUIRED'],
-      customErrorPatterns: ['not entitled to'],
-    });
+    await extension.saveConfigData(
+      {
+        enabled: true,
+        fallbackModelId: 'backup/model',
+        customErrorCodes: ['PLAN_REQUIRED'],
+        customErrorPatterns: ['not entitled to'],
+      },
+      context,
+    );
 
     await expect(
       extension.onAgentStepFinished(createEvent({ error: { statusCode: 403, type: 'plan_required' } }), context),
@@ -95,7 +98,7 @@ describe('ModelFallbackExtension', () => {
   });
 
   it('does not switch when the step had no error, already emitted output, or started tools', async () => {
-    await extension.saveConfigData({ enabled: true, fallbackModelId: 'backup/model' });
+    await extension.saveConfigData({ enabled: true, fallbackModelId: 'backup/model' }, context);
 
     await expect(extension.onAgentStepFinished(createEvent({ error: undefined, finishReason: 'stop' }), context)).resolves.toBeUndefined();
     await expect(extension.onAgentStepFinished(createEvent({ hasOutput: true }), context)).resolves.toBeUndefined();
@@ -103,22 +106,33 @@ describe('ModelFallbackExtension', () => {
   });
 
   it('does not switch when already on the fallback model, disabled, or another extension handled the event', async () => {
-    await extension.saveConfigData({ enabled: true, fallbackModelId: 'backup/model' });
+    await extension.saveConfigData({ enabled: true, fallbackModelId: 'backup/model' }, context);
 
     await expect(extension.onAgentStepFinished(createEvent({ providerId: 'backup', model: 'model' }), context)).resolves.toBeUndefined();
     await expect(extension.onAgentStepFinished(createEvent({ continue: true }), context)).resolves.toBeUndefined();
     await expect(extension.onAgentStepFinished(createEvent({ modelId: 'other/model' }), context)).resolves.toBeUndefined();
 
-    await extension.saveConfigData({ enabled: false, fallbackModelId: 'backup/model' });
+    await extension.saveConfigData({ enabled: false, fallbackModelId: 'backup/model' }, context);
     await expect(extension.onAgentStepFinished(createEvent(), context)).resolves.toBeUndefined();
   });
 
   it('does not switch when the configured fallback provider is disabled or missing', async () => {
-    await extension.saveConfigData({ enabled: true, fallbackModelId: 'disabled-provider/model' });
+    await extension.saveConfigData({ enabled: true, fallbackModelId: 'disabled-provider/model' }, context);
     await expect(extension.onAgentStepFinished(createEvent(), context)).resolves.toBeUndefined();
 
-    await extension.saveConfigData({ enabled: true, fallbackModelId: 'missing/model' });
+    await extension.saveConfigData({ enabled: true, fallbackModelId: 'missing/model' }, context);
     await expect(extension.onAgentStepFinished(createEvent(), context)).resolves.toBeUndefined();
+  });
+
+  it('normalizes whitespace in fallbackModelId when saving', async () => {
+    await extension.saveConfigData({ enabled: true, fallbackModelId: ' backup /model' }, context);
+
+    await expect(extension.getConfigData(context)).resolves.toEqual({
+      enabled: true,
+      fallbackModelId: 'backup/model',
+      customErrorCodes: [],
+      customErrorPatterns: [],
+    });
   });
 
   it('falls back to default config when config.json is missing or corrupt', async () => {

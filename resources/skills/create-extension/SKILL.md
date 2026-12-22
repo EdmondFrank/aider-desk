@@ -1,6 +1,6 @@
 ---
 name: create-extension
-description: Create AiderDesk extensions by setting up extension files, defining metadata, implementing Extension interface methods, and updating documentation. Use when building a new extension, creating extension commands, tools, or event handlers.
+description: Create or update AiderDesk extensions by setting up extension files, defining metadata, implementing Extension interface methods, and updating documentation. Use when building a new extension, creating extension commands, tools, or event handlers, or when modifying, extending, or fixing an existing extension.
 ---
 
 # Extension Creator
@@ -93,7 +93,7 @@ Do not use when:
 3. Implement Extension interface methods
 4. Export metadata and default class
 5. **Register in `packages/extensions/extensions.json`**
-6. **Document in `docs-site/docs/extensions/extensions-gallery.md`**
+6. **Check static metadata and the folder README for the generated marketplace listing**
 7. Install npm dependencies if folder extension
 8. Verify with type checking
 
@@ -223,13 +223,11 @@ Do not use when:
 
 **Must:** Set `hasDependencies: true` for folder extensions
 
-**Then:** Add entry to `docs-site/docs/extensions/extensions-gallery.md` table
-
-**Must:** Include extension name, description, capabilities, and type
+**Then:** Check the static metadata (name, version, description, capabilities) and optional folder README. The marketplace generates listings from these files.
 
 **When:** Target is Project or Global
 
-**Then:** Do NOT modify `extensions.json` or `extensions-gallery.md` — these are only for built-in extensions
+**Then:** Do NOT modify `extensions.json` — it is only for built-in extensions
 
 ### Rule: Use proper TypeScript config for folders
 
@@ -280,7 +278,7 @@ Do not use when:
 4. Implement Extension interface methods
 5. Export metadata and default class
 6. **Register in `packages/extensions/extensions.json`**
-7. **Document in `docs-site/docs/extensions/extensions-gallery.md`**
+7. **Check static metadata and the folder README for the generated marketplace listing**
 8. Run `npm install` in `packages/extensions/` (folder extensions)
 9. Verify with type checking
 
@@ -308,7 +306,7 @@ Before using this skill, verify:
 When you need a method or type that's not in the reference docs, **fetch the raw source first** before guessing.
 
 **Built-in extension examples** are available at:
-- [Online extensions gallery](https://github.com/magiksoft/aider-desk/blob/main/docs-site/docs/extensions/extensions-gallery.md) — documented overview
+- [Extension marketplace](https://aiderdesk.dev/extensions) — generated from official and community repositories
 - Source code for each built-in extension is in the AiderDesk repo at `packages/extensions/extensions/[extension-name]/` — browse these for real-world patterns
 
 ### Reference docs
@@ -326,7 +324,7 @@ After completing this skill, verify:
 - No `@/` imports used
 - All UI/config .jsx components pass `assets/scripts/validate-extension-ui.mjs`
 - **If In-Repo:** extensions.json updated correctly
-- **If In-Repo:** docs-site/docs/extensions/extensions-gallery.md updated
+- **If In-Repo:** Marketplace metadata and optional README checked
 - **If In-Repo:** Type checking passes
 - Extension loads without errors
 - Extension appears in extensions list
@@ -348,6 +346,14 @@ After completing this skill, verify:
 - When: Extension needs to modify agent behavior
 - Then: Implement event handler methods (onAgentStarted, onToolCalled, etc.)
 - Return: Partial event object to modify behavior
+
+**Situation:** Extension runs a prompt or handles prompt completion
+
+**Pattern:**
+- Await `taskContext.runPrompt(...)` or `taskContext.runPromptInAgent(...)` for ordered `ContextMessage[]` from that run. A queued or skipped submission can return `[]`. For full history use `getContextMessages()`.
+- In `onPromptFinished`, read `event.messages` and return `{ messages }` to override the result. The old `{ responses }` override is ignored. Direct `runPromptInAgent` calls do not dispatch this hook.
+- Check `message.role` and whether `content` is a string or an array. Preserve tool calls and results when modifying text. Extensions receive full messages, not the filtered REST/MCP output.
+- For raw Aider completion records, use `onAiderPromptFinished` with `event.responses` and return `{ responses }` before conversion. See [event-types.md](references/event-types.md#promptfinishedevent).
 
 **Situation:** Extension owns an external agent loop in `onAgentStarted`
 

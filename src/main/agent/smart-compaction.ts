@@ -495,8 +495,17 @@ export const collapseFileEdits = (messages: ContextMessage[], protectedMessageCo
   for (const [, edits] of fileEditGroups) {
     const lastEdit = edits[edits.length - 1];
     const assistantIndex = messages.findIndex((m) => m.id === lastEdit.assistantMessageId);
-    if (assistantIndex !== -1 && assistantIndex + 1 > insertIndex) {
-      insertIndex = assistantIndex + 1;
+    if (assistantIndex === -1) {
+      continue;
+    }
+    // insert after the assistant message and all tool/log messages of that step,
+    // so a synthetic user note never separates tool calls from their results
+    let idx = assistantIndex + 1;
+    while (idx < messages.length && (messages[idx].role === 'tool' || messages[idx].role === 'log')) {
+      idx++;
+    }
+    if (idx > insertIndex) {
+      insertIndex = idx;
     }
   }
 

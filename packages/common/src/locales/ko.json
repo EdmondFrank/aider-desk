@@ -290,9 +290,6 @@
       "description": "축하합니다! AiderDesk 설정을 성공적으로 완료했습니다. 이제 완전한 투명성과 제어로 AI 지원 개발을 이끌어 나갈 준비가 되었습니다.",
       "ready": "'설정 완료'를 클릭하여 코딩 여정을 시작하세요.",
       "success": "온보딩이 성공적으로 완료되었습니다! AiderDesk에 오신 것을 환영합니다.",
-      "mode": "새 작업은 {{mode}} 모드로 시작됩니다 — 설정 → 일반에서 언제든 변경할 수 있습니다.",
-      "modeAgent": "에이전트",
-      "modeCode": "Code",
       "customizeTitle": "AiderDesk를 나에게 맞게",
       "customizeDescription": "더 살펴볼 만한 곳들이 있습니다:",
       "general": {
@@ -300,12 +297,24 @@
         "description": "외관, 언어, 기본 모드 및 시작 동작"
       },
       "mcp": {
-        "title": "설정 → MCP",
+        "title": "설정 → MCP 서버",
         "description": "MCP 서버를 연결해 에이전트에 더 많은 도구 제공"
       },
       "tasks": {
         "title": "설정 → 작업",
         "description": "작업 동작, 자동화 및 스마트 상태"
+      },
+      "memory": {
+        "title": "설정 → 메모리",
+        "description": "작업과 프로젝트 전반에서 에이전트가 기억하는 내용 관리"
+      },
+      "voice": {
+        "title": "설정 → 음성",
+        "description": "프롬프트 입력을 위한 음성 받아쓰기 및 음성 입력"
+      },
+      "usage": {
+        "title": "사용량 대시보드",
+        "description": "작업 및 모델별 토큰 사용량과 비용 추적"
       },
       "telemetry": {
         "enabledLabel": "익명 사용 데이터로 AiderDesk 개선에 도움 주기",
@@ -525,7 +534,8 @@
   },
   "morse": {
     "getApiKeyLink": "Morse API 키 받기",
-    "apiKey": "API 키"
+    "apiKey": "API 키",
+    "affiliateDisclosure": "위 링크를 사용하여 API 키를 받는 것은 추천 링크입니다. AiderDesk는 가입 시 추가 비용 없이 커미션을 받습니다."
   },
   "kimiPlan": {
     "getApiKeyLink": "Kimi Coding Plan API 키 받기",
@@ -782,7 +792,7 @@
         "settingsNotAvailable": "확장 설정을 사용할 수 없습니다",
         "repositoryExists": "이 저장소는 이미 추가되어 있습니다",
         "cannotRemoveDefault": "기본 저장소는 제거할 수 없습니다",
-        "npmNotFound": "시스템에 npm이 설치되어 있지 않습니다. 이 확장은 종속성을 설치하기 위해 npm이 필요합니다. Node.js(npm 포함)를 설치한 후 다시 시도하세요.",
+        "npmNotFound": "확장 프로그램의 종속성을 설치하지 못했습니다. AiderDesk의 PATH에 Node.js와 npm이 있는지 확인한 후 AiderDesk를 다시 시작하고 다시 시도하세요.",
         "reload": "확장을 다시 불러오지 못했습니다"
       },
       "previousContext": "이전 컨텍스트",
@@ -806,13 +816,13 @@
       "usageDashboard": "사용량 대시보드",
       "modelLibrary": "모델 라이브러리",
       "settings": "설정",
-      "cycleNextProject": "다음 프로젝트로 전환",
-      "cyclePrevProject": "이전 프로젝트로 전환",
       "switchProject": "프로젝트 {{number}}로 전환",
       "switchTask": "작업 {{number}}로 전환",
       "focusPrompt": "프롬프트에 포커스",
       "newTask": "새 작업",
       "closeTask": "작업 닫기",
+      "cycleNextTask": "다음 작업으로 전환",
+      "cyclePrevTask": "이전 작업으로 전환",
       "browseFolder": "폴더 찾아보기",
       "commandPalette": "명령 팔레트",
       "commandPaletteFiles": "명령 팔레트 (파일)",
@@ -1215,6 +1225,8 @@
     },
     "server": {
       "description": "포트 24337에서 서버를 활성화하여 외부 애플리케이션에서 AiderDesk에 접근할 수 있게 합니다",
+      "bindAddress": "바인드 주소",
+      "bindAddressDescription": "서버가 수신 대기할 네트워크 인터페이스 주소입니다(예: 모든 인터페이스/LAN은 0.0.0.0, 로컬 전용은 127.0.0.1). AIDER_DESK_HOST 환경 변수가 우선 적용됩니다.",
       "status": "상태",
       "running": "실행 중",
       "enableBasicAuth": "기본 인증 사용",
@@ -1229,6 +1241,8 @@
       "start": "시작",
       "stop": "중지",
       "stopped": "중지됨",
+      "startFailed": "서버를 시작하지 못했습니다. 바인드 주소가 유효하고 사용 가능한지 확인하세요.",
+      "stopFailed": "서버를 중지하지 못했습니다.",
       "copyUrl": "URL 복사",
       "tunnelManagement": "터널 관리",
       "tunnelDescription": "외부 네트워크에서 서버에 안전하게 접근할 수 있도록 Cloudflare 터널을 생성합니다. 서버를 외부에 노출할 때는 반드시 인증을 사용하세요.",
@@ -1524,6 +1538,7 @@
     "projectSkill": "프로젝트 스킬",
     "builtinSkill": "내장 스킬",
     "extensionSkill": "확장 스킬",
+    "mcpSkill": "MCP 스킬 (서버: {{server}})",
     "manualSkillOnly": "수동 호출 전용 (disable-model-invocation)",
     "agentSkillOnly": "에이전트 전용 (user-invocable: false)",
     "disableRuleFile": "규칙 파일 비활성화",
@@ -1543,6 +1558,8 @@
     "expandContext": "컨텍스트 펼치기",
     "collapseContext": "컨텍스트 접기",
     "addFileToGit": "Git에 파일 추가",
+    "addFolderToGit": "Git에 폴더 추가",
+    "ignoreAiderDeskFolder": ".aider-desk/을(를) .gitignore에 추가",
     "fileHasConflicts": "파일에 병합 충돌이 있습니다",
     "confirmRevertTitle": "파일 변경 사항을 되돌리시겠습니까?",
     "confirmRevertMessage": "이 파일의 모든 변경 사항이 취소됩니다. 이 작업은 되돌릴 수 없습니다.",
@@ -1629,6 +1646,19 @@
     "servers": "MCP 서버",
     "selectServer": "목록에서 MCP 서버를 선택하여 도구를 확인하세요",
     "reloadServer": "서버 다시 로드",
+    "tabs": {
+      "config": "구성",
+      "tools": "도구",
+      "skills": "스킬"
+    },
+    "serverName": "서버 이름",
+    "skillFiles_one": "파일 {{count}}개",
+    "skillFiles_other": "파일 {{count}}개",
+    "skillsCount_one": "스킬 {{count}}개",
+    "skillsCount_other": "스킬 {{count}}개",
+    "noSkillsFound": "스킬을 찾을 수 없습니다. 설정을 확인하세요.",
+    "noSkillsExtension": "이 서버는 MCP를 통해 스킬을 제공하지 않습니다.",
+    "oauthRequiredHint": "이 서버는 인증이 필요합니다. 일반 탭에서 연결하세요.",
     "reload": "새로고침",
     "tools": "도구",
     "all": "전체",
@@ -1756,6 +1786,8 @@
       "createSubtask": "하위 작업 생성",
       "deleteTask": "작업 삭제",
       "runPrompt": "작업 실행",
+      "updateTask": "작업 업데이트",
+      "taskUpdated": "작업이 성공적으로 업데이트되었습니다",
       "searchTask": "작업 검색:",
       "inTask": "위치:",
       "searchTaskNoMatches": "일치하는 항목이 없습니다.",
@@ -2186,11 +2218,29 @@
     "tabLabel": "터미널",
     "copyOutput": "터미널 출력을 프롬프트로 복사",
     "minimize": "터미널 최소화",
-    "addTerminal": "새 터미널 추가"
+    "addTerminal": "새 터미널 추가",
+    "rename": "이름 바꾸기",
+    "pinTerminal": "프로젝트에 고정",
+    "unpinTerminal": "프로젝트에서 고정 해제",
+    "pinned": "프로젝트에 고정됨",
+    "moveLeft": "왼쪽으로 이동",
+    "moveRight": "오른쪽으로 이동"
   },
   "projectTabs": {
     "confirmCloseTitle": "프로젝트 닫기",
-    "confirmCloseMessage": "\"{{project}}\"을(를) 닫으시겠습니까?"
+    "confirmCloseMessage": "\"{{project}}\"을(를) 닫으시겠습니까?",
+    "groups": {
+      "create": "새 탭 그룹",
+      "edit": "탭 그룹 편집",
+      "moveTo": "그룹으로 이동: {{name}}",
+      "remove": "그룹에서 제거",
+      "ungroup": "탭 그룹 해제",
+      "collapse": "{{name}} 그룹 접기",
+      "expand": "{{name}} 그룹 펼치기",
+      "name": "그룹 이름",
+      "color": "그룹 색상",
+      "updateFailed": "탭 그룹을 업데이트하지 못했습니다."
+    }
   },
   "contextMenu": {
     "copy": "복사",
@@ -2200,7 +2250,8 @@
     "closeAllTabs": "모든 탭 닫기",
     "openProjectFolder": "프로젝트 폴더 열기",
     "openInNewWindow": "새 창에서 열기",
-    "copyLink": "링크 복사"
+    "copyLink": "링크 복사",
+    "copyModelId": "모델 ID 복사"
   },
   "menu": {
     "file": {

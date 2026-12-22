@@ -32,7 +32,7 @@ Each open project runs its own isolated environment:
 All open projects are displayed as tabs at the top of the window:
 
 - **Click a tab** to switch to that project
-- Use **`Ctrl + Tab`** to cycle through open projects
+- Use **`Alt + 1–9`** to switch to a specific open project (macOS: `Cmd + 1–9`)
 
 ![Project tab bar with multiple open projects](../images/gs-project-tabs-switching.png)
 
@@ -43,3 +43,11 @@ Click the **`x`** icon on a tab to close it. The associated process is terminate
 ## Reordering Tabs
 
 Drag tabs into your preferred position.
+
+## Grouping Project Tabs
+
+On the desktop tab bar, right-click a project tab and choose **New tab group** to give the group a name and color. Right-click another tab and choose **Move to group** to add it. To remove a single tab without closing it, choose **Remove from group**.
+
+Hover over the colored square to see the group name. Left-click the square to collapse or expand the group. Right-click it to rename the group, choose a new color, or ungroup the tabs without closing them. If the active project belongs to a collapsed group, its tab stays visible. Project shortcuts and the mobile project picker still reach every open project.
+
+You can drag tabs within a group or drag a grouped tab past another group to move its entire group. Groups restore with your open projects when you restart AiderDesk. Closing a group's last tab removes the group.

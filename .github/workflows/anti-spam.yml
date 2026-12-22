@@ -1,0 +1,132 @@
+name: Anti-spam
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+env:
+  SPAM_PATTERNS: |-
+    syslab\.sbs
+    iex\s*\(\s*irm
+    invoke-expression
+    (curl|wget)[^|]+\|\s*(sudo\s+)?(ba)?sh
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scan recent issues and comments
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          REPO="${GITHUB_REPOSITORY}"
+          EVENT="${{ github.event_name }}"
+          SUMMARY="${GITHUB_STEP_SUMMARY}"
+
+          echo "## Anti-spam scan" > "${SUMMARY}"
+          MATCHES=0
+
+          is_spam() {
+            local body="$1"
+            while IFS= read -r pattern; do
+              [ -z "${pattern}" ] && continue
+              if printf '%s' "${body}" | grep -iEq "${pattern}"; then
+                return 0
+              fi
+            done < <(printf '%s\n' "${SPAM_PATTERNS}")
+            return 1
+          }
+
+          minimize_comment() {
+            local node_id="$1" url="$2" author="$3"
+            MATCHES=$((MATCHES + 1))
+            echo "- 🛡️ **Hid comment** by \`${author}\` — ${url}" >> "${SUMMARY}"
+            gh api graphql -f query='
+              mutation($id: ID!) {
+                minimizeComment(input: { subjectId: $id, classifier: SPAM }) {
+                  minimizedComment { isMinimized }
+                }
+              }' -f id="${node_id}" > /dev/null \
+              || echo "  ⚠️ minimization failed for ${url}" >> "${SUMMARY}"
+          }
+
+          close_and_lock_issue() {
+            local number="$1" node_id="$2" url="$3" author="$4"
+            MATCHES=$((MATCHES + 1))
+            echo "- 🛡️ **Closed & locked issue** #${number} by \`${author}\` — ${url}" >> "${SUMMARY}"
+            gh api -X PATCH "repos/${REPO}/issues/${number}" -F state=closed > /dev/null \
+              || echo "  ⚠️ closing failed for ${url}" >> "${SUMMARY}"
+            gh api -X PUT "repos/${REPO}/issues/${number}/lock" -F lock_reason=spam > /dev/null \
+              || echo "  ⚠️ locking failed for ${url}" >> "${SUMMARY}"
+          }
+
+          scan_comment() {
+            local comment_id="$1" node_id="$2" author="$3" assoc="$4" url="$5"
+            if [ "${assoc}" = "OWNER" ] || [ "${assoc}" = "MEMBER" ] || [ "${assoc}" = "COLLABORATOR" ]; then
+              return 0
+            fi
+            local body
+            body="$(gh api "repos/${REPO}/issues/comments/${comment_id}" --jq .body)"
+            if is_spam "${body}"; then
+              minimize_comment "${node_id}" "${url}" "${author}"
+            fi
+          }
+
+          scan_issue_body() {
+            local number="$1" node_id="$2" author="$3" assoc="$4" title="$5" url="$6" state="$7"
+            if [ "${assoc}" = "OWNER" ] || [ "${assoc}" = "MEMBER" ] || [ "${assoc}" = "COLLABORATOR" ]; then
+              return 0
+            fi
+            local body
+            body="$(gh api "repos/${REPO}/issues/${number}" --jq .body)"
+            if is_spam "${body}"; then
+              echo "- 🚩 spam pattern in issue body #${number} \`${title}\`" >> "${SUMMARY}"
+              if [ "${state}" != "closed" ]; then
+                close_and_lock_issue "${number}" "${node_id}" "${url}" "${author}"
+              fi
+            fi
+          }
+
+          if [ "${EVENT}" = "issue_comment" ]; then
+            COMMENT_ID="${{ github.event.comment.id }}"
+            NODE_ID="${{ github.event.comment.node_id }}"
+            AUTHOR="${{ github.event.comment.user.login }}"
+            ASSOC="${{ github.event.comment.author_association }}"
+            URL="${{ github.event.comment.html_url }}"
+            scan_comment "${COMMENT_ID}" "${NODE_ID}" "${AUTHOR}" "${ASSOC}" "${URL}"
+          elif [ "${EVENT}" = "issues" ]; then
+            scan_issue_body \
+              "${{ github.event.issue.number }}" \
+              "${{ github.event.issue.node_id }}" \
+              "${{ github.event.issue.user.login }}" \
+              "${{ github.event.issue.author_association }}" \
+              "${{ github.event.issue.title }}" \
+              "${{ github.event.issue.html_url }}" \
+              "${{ github.event.issue.state }}"
+          else
+            while IFS= read -r row; do
+              IFS=$'\t' read -r id node_id author assoc url <<< "${row}"
+              scan_comment "${id}" "${node_id}" "${author}" "${assoc}" "${url}"
+            done < <(gh api "repos/${REPO}/issues/comments?sort=created&direction=desc&per_page=100" \
+              --jq '.[] | [.id, .node_id, .user.login, .author_association, .html_url] | @tsv')
+            while IFS= read -r row; do
+              IFS=$'\t' read -r number node_id author assoc title url state <<< "${row}"
+              scan_issue_body "${number}" "${node_id}" "${author}" "${assoc}" "${title}" "${url}" "${state}"
+            done < <(gh api "repos/${REPO}/issues?state=all&sort=created&direction=desc&per_page=100" \
+              --jq '.[] | [.number, .node_id, .user.login, .author_association, .title, .html_url, .state] | @tsv')
+          fi
+
+          if [ "${MATCHES}" -eq 0 ]; then
+            echo "No spam matches found." >> "${SUMMARY}"
+          fi
+          echo "Matched items: ${MATCHES}" >> "${SUMMARY}"

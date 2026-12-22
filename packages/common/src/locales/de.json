@@ -290,9 +290,6 @@
       "description": "Herzlichen Glückwunsch! Sie haben AiderDesk erfolgreich eingerichtet. Sie sind jetzt bereit, KI-unterstützte Entwicklung mit voller Transparenz und Kontrolle zu steuern.",
       "ready": "Klicken Sie auf 'Einrichtung abschließen', um Ihre Coding-Reise zu beginnen.",
       "success": "Onboarding erfolgreich abgeschlossen! Willkommen bei AiderDesk.",
-      "mode": "Neue Aufgaben starten im {{mode}}-Modus — Sie können dies jederzeit in Einstellungen → Allgemein ändern.",
-      "modeAgent": "Agent",
-      "modeCode": "Code",
       "customizeTitle": "Machen Sie AiderDesk zu Ihrem",
       "customizeDescription": "Es gibt mehr zu entdecken — ein paar Orte, die einen Blick wert sind:",
       "general": {
@@ -300,12 +297,24 @@
         "description": "Darstellung, Sprache, Standardmodus und Startverhalten"
       },
       "mcp": {
-        "title": "Einstellungen → MCP",
+        "title": "Einstellungen → MCP-Server",
         "description": "Verbinden Sie MCP-Server, um dem Agenten mehr Werkzeuge zu geben"
       },
       "tasks": {
         "title": "Einstellungen → Aufgaben",
         "description": "Aufgabenverhalten, Automatisierung und intelligente Status"
+      },
+      "memory": {
+        "title": "Einstellungen → Gedächtnis",
+        "description": "Steuere, woran sich der Agent über Aufgaben und Projekte hinweg erinnert"
+      },
+      "voice": {
+        "title": "Einstellungen → Sprache",
+        "description": "Sprachdiktat und Spracheingabe für deine Prompts"
+      },
+      "usage": {
+        "title": "Nutzungs-Dashboard",
+        "description": "Token-Nutzung und Kosten über Aufgaben und Modelle hinweg verfolgen"
       },
       "telemetry": {
         "enabledLabel": "Hilf mit, AiderDesk mit anonymen Nutzungsdaten zu verbessern",
@@ -521,7 +530,8 @@
   },
   "morse": {
     "getApiKeyLink": "Morse-API-Schlüssel abrufen",
-    "apiKey": "API-Schlüssel"
+    "apiKey": "API-Schlüssel",
+    "affiliateDisclosure": "Der obige Link zum Abrufen des API-Schlüssels ist ein Empfehlungslink – AiderDesk erhält eine Provision bei Anmeldungen, ohne Mehrkosten für Sie."
   },
   "kimiPlan": {
     "getApiKeyLink": "Kimi Coding Plan API-Schlüssel abrufen",
@@ -782,7 +792,7 @@
         "settingsNotAvailable": "Erweiterungseinstellungen sind nicht verfügbar",
         "repositoryExists": "Dieses Repository wurde bereits hinzugefügt",
         "cannotRemoveDefault": "Das Standard-Repository kann nicht entfernt werden",
-        "npmNotFound": "npm ist nicht auf Ihrem System installiert. Diese Erweiterung erfordert npm, um ihre Abhängigkeiten zu installieren. Bitte installieren Sie Node.js (das npm enthält) und versuchen Sie es erneut."
+        "npmNotFound": "Die Abhängigkeiten der Erweiterung konnten nicht installiert werden. Stellen Sie sicher, dass Node.js und npm im PATH von AiderDesk verfügbar sind. Starten Sie dann AiderDesk neu und versuchen Sie es erneut."
       },
       "previousContext": "Vorheriger Kontext",
       "nextContext": "Nächster Kontext",
@@ -803,13 +813,13 @@
       "usageDashboard": "Nutzungs-Dashboard",
       "modelLibrary": "Modellbibliothek",
       "settings": "Einstellungen",
-      "cycleNextProject": "Zum nächsten Projekt wechseln",
-      "cyclePrevProject": "Zum vorherigen Projekt wechseln",
       "switchProject": "Zu Projekt {{number}} wechseln",
       "switchTask": "Zu Aufgabe {{number}} wechseln",
       "focusPrompt": "Prompt fokussieren",
       "newTask": "Neue Aufgabe",
       "closeTask": "Aufgabe schließen",
+      "cycleNextTask": "Zur nächsten Aufgabe wechseln",
+      "cyclePrevTask": "Zur vorherigen Aufgabe wechseln",
       "browseFolder": "Ordner durchsuchen",
       "commandPalette": "Befehlspalette",
       "commandPaletteFiles": "Befehlspalette (Dateien)",
@@ -1212,6 +1222,8 @@
     },
     "server": {
       "description": "Server auf Port 24337 aktivieren, um von externen Anwendungen auf AiderDesk zuzugreifen",
+      "bindAddress": "Bind-Adresse",
+      "bindAddressDescription": "Netzwerkschnittstellenadresse, auf der der Server lauscht (z. B. 0.0.0.0 für alle Schnittstellen/LAN, 127.0.0.1 nur für lokalen Zugriff). Wird von AIDER_DESK_HOST überschrieben.",
       "status": "Status",
       "running": "Läuft",
       "enableBasicAuth": "Einfache Authentifizierung aktivieren",
@@ -1228,6 +1240,8 @@
       "start": "Starten",
       "stop": "Stoppen",
       "stopped": "Gestoppt",
+      "startFailed": "Server konnte nicht gestartet werden. Prüfen Sie, ob die Bind-Adresse gültig und verfügbar ist.",
+      "stopFailed": "Server konnte nicht gestoppt werden.",
       "copyUrl": "URL kopieren",
       "tunnelManagement": "Tunnel-Verwaltung",
       "tunnelDescription": "Erstellen Sie einen Cloudflare-Tunnel, um von externen Netzwerken sicher auf Ihren Server zuzugreifen. Stellen Sie sicher, dass Sie die Authentifizierung verwenden, wenn Sie den Server extern zugänglich machen.",
@@ -1520,6 +1534,7 @@
     "projectSkill": "Projekt-Fähigkeit",
     "builtinSkill": "Integrierte Fähigkeit",
     "extensionSkill": "Erweiterungs-Fähigkeit",
+    "mcpSkill": "MCP-Fähigkeit (Server: {{server}})",
     "manualSkillOnly": "Nur manuelle Aufrufung (disable-model-invocation)",
     "agentSkillOnly": "Nur-Agent-Fähigkeit (user-invocable: false)",
     "disableRuleFile": "Regeldatei deaktivieren",
@@ -1539,6 +1554,8 @@
     "expandContext": "Kontext ausklappen",
     "collapseContext": "Kontext einklappen",
     "addFileToGit": "Datei zu Git hinzufügen",
+    "addFolderToGit": "Ordner zu Git hinzufügen",
+    "ignoreAiderDeskFolder": ".aider-desk/ zu .gitignore hinzufügen",
     "fileHasConflicts": "Datei hat Merge-Konflikte",
     "confirmRevertTitle": "Dateiänderungen zurücksetzen?",
     "confirmRevertMessage": "Dadurch werden alle Änderungen an dieser Datei verworfen. Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -1625,6 +1642,19 @@
     "servers": "MCP-Server",
     "selectServer": "Wählen Sie einen MCP-Server aus der Liste, um seine Werkzeuge anzuzeigen",
     "reloadServer": "Server neu laden",
+    "tabs": {
+      "config": "Konfiguration",
+      "tools": "Werkzeuge",
+      "skills": "Fähigkeiten"
+    },
+    "serverName": "Servername",
+    "skillFiles_one": "{{count}} Datei",
+    "skillFiles_other": "{{count}} Dateien",
+    "skillsCount_one": "{{count}} Fähigkeit",
+    "skillsCount_other": "{{count}} Fähigkeiten",
+    "noSkillsFound": "Keine Fähigkeiten gefunden. Bitte Konfiguration prüfen.",
+    "noSkillsExtension": "Dieser Server stellt keine Fähigkeiten über MCP bereit.",
+    "oauthRequiredHint": "Dieser Server erfordert eine Authentifizierung. Verbinde ihn im Tab „Allgemein“.",
     "reload": "Neu laden",
     "tools": "Werkzeuge",
     "all": "Alle",
@@ -1753,6 +1783,8 @@
       "createSubtask": "Unteraufgabe erstellen",
       "deleteTask": "Aufgabe löschen",
       "runPrompt": "Aufgabe ausführen",
+      "updateTask": "Aufgabe aktualisieren",
+      "taskUpdated": "Aufgabe erfolgreich aktualisiert",
       "searchTask": "Aufgabe durchsuchen:",
       "inTask": "in",
       "searchTaskNoMatches": "Keine Übereinstimmungen gefunden.",
@@ -2182,11 +2214,29 @@
     "tabLabel": "Terminal",
     "copyOutput": "Terminal-Ausgabe in den Prompt kopieren",
     "minimize": "Terminal minimieren",
-    "addTerminal": "Neues Terminal hinzufügen"
+    "addTerminal": "Neues Terminal hinzufügen",
+    "rename": "Umbenennen",
+    "pinTerminal": "An Projekt anheften",
+    "unpinTerminal": "Vom Projekt lösen",
+    "pinned": "An Projekt angeheftet",
+    "moveLeft": "Nach links verschieben",
+    "moveRight": "Nach rechts verschieben"
   },
   "projectTabs": {
     "confirmCloseTitle": "Projekt schließen",
-    "confirmCloseMessage": "Möchten Sie \"{{project}}\" wirklich schließen?"
+    "confirmCloseMessage": "Möchten Sie \"{{project}}\" wirklich schließen?",
+    "groups": {
+      "create": "Neue Tab-Gruppe",
+      "edit": "Tab-Gruppe bearbeiten",
+      "moveTo": "In Gruppe verschieben: {{name}}",
+      "remove": "Aus Gruppe entfernen",
+      "ungroup": "Tab-Gruppierung aufheben",
+      "collapse": "Gruppe {{name}} einklappen",
+      "expand": "Gruppe {{name}} ausklappen",
+      "name": "Gruppenname",
+      "color": "Gruppenfarbe",
+      "updateFailed": "Tab-Gruppen konnten nicht aktualisiert werden."
+    }
   },
   "contextMenu": {
     "copy": "Kopieren",
@@ -2196,7 +2246,8 @@
     "closeAllTabs": "Alle Tabs schließen",
     "openProjectFolder": "Projektordner öffnen",
     "openInNewWindow": "In neuem Fenster öffnen",
-    "copyLink": "Link kopieren"
+    "copyLink": "Link kopieren",
+    "copyModelId": "Modell-ID kopieren"
   },
   "menu": {
     "file": {

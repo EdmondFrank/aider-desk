@@ -35,7 +35,7 @@ const parseSkillFrontMatter = (markdown: string): { name: string; description: s
 export default class ExternalSkillsExtension implements Extension {
   static metadata = {
     name: 'External Skills',
-    version: '1.0.0',
+    version: '1.0.1',
     description: 'Includes skill files from Cursor, Claude Code, and other external AI coding assistants',
     author: 'wladimiiir',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/external-skills/icon.png',
@@ -87,6 +87,7 @@ export default class ExternalSkillsExtension implements Extension {
       : [];
 
     const skills: SkillDefinition[] = [];
+    const discoveredFrom: string[] = [];
 
     for (const skillsPath of skillPaths) {
       const fullSkillsPath = join(projectDir, skillsPath);
@@ -100,11 +101,15 @@ export default class ExternalSkillsExtension implements Extension {
 
         if (stat.isDirectory()) {
           const scannedSkills = this.scanSkillsDir(fullSkillsPath, projectDir, context);
-          skills.push(...scannedSkills);
+          if (scannedSkills.length > 0) {
+            skills.push(...scannedSkills);
+            discoveredFrom.push(skillsPath);
+          }
         } else if (stat.isFile() && (skillsPath.endsWith('.md') || skillsPath.endsWith('.mdc'))) {
           const scannedSkill = this.scanSkillFile(fullSkillsPath, context);
           if (scannedSkill) {
             skills.push(scannedSkill);
+            discoveredFrom.push(skillsPath);
           }
         }
       } catch (error) {
@@ -113,7 +118,7 @@ export default class ExternalSkillsExtension implements Extension {
     }
 
     if (skills.length > 0) {
-      context.log(`Discovered ${skills.length} external skill(s)`, 'info');
+      context.log(`Discovered ${skills.length} external skill(s) from ${discoveredFrom.join(', ')}`, 'info');
     }
 
     return skills;
@@ -179,7 +184,6 @@ export default class ExternalSkillsExtension implements Extension {
         location: 'project'
       });
 
-      context.log(`Discovered skill '${parsed.name}' from ${relative(projectDir, entryPath)}`, 'info');
     }
 
     return skills;
@@ -198,8 +202,6 @@ export default class ExternalSkillsExtension implements Extension {
       context.log(`Skipping ${basename(filePath)}: missing name or description in frontmatter`, 'warn');
       return null;
     }
-
-    context.log(`Discovered skill '${parsed.name}' from ${basename(filePath)}`, 'info');
 
     return {
       name: parsed.name,

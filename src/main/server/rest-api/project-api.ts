@@ -1,6 +1,15 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { CreateTaskParams, ProjectSettingsSchema, TaskDataSchema, ModeDefinition, QueuedPromptData } from '@common/types';
+import {
+  AutonomyMode,
+  CreateTaskParams,
+  Mode,
+  ProjectSettingsSchema,
+  TaskDataSchema,
+  ModeDefinition,
+  QueuedPromptData,
+  ProjectTabGroupActionSchema,
+} from '@common/types';
 
 import { BaseApi } from './base-api';
 import { TaskOperationSchema, TaskOperations } from './task-operations';
@@ -30,9 +39,17 @@ const PatchProjectSettingsSchema = ProjectSettingsSchema.partial().and(
   }),
 );
 
+const DEFAULT_WAIT_FOR_TASK_TIMEOUT_SECONDS = 50;
+
 const InterruptSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
   taskId: z.string().min(1, 'Task id is required'),
+});
+
+const WaitForTaskSchema = z.object({
+  projectDir: z.string().min(1, 'Project directory is required'),
+  taskId: z.string().min(1, 'Task id is required'),
+  timeoutSeconds: z.number().int().min(0).optional(),
 });
 
 const ClearContextSchema = z.object({
@@ -211,6 +228,18 @@ const CreateNewTaskSchema = z.object({
   parentId: z.string().nullable().optional(),
   name: z.string().optional(),
   activate: z.boolean().optional(),
+  agentProfileId: z.string().optional(),
+  model: z.string().optional(),
+  autonomyMode: z.enum(AutonomyMode).optional(),
+  workingMode: z.enum(['local', 'worktree']).optional(),
+  mode: z.string().optional(),
+});
+
+const TaskSearchSchema = z.object({
+  projectDir: z.string().min(1, 'Project directory is required'),
+  taskId: z.string().min(1, 'Task id is required'),
+  query: z.string().min(1, 'Query is required'),
+  maxTokens: z.number().int().min(1).optional().default(10000),
 });
 
 const UpdateTaskSchema = z.object({
@@ -350,6 +379,11 @@ const ApplyUncommittedChangesSchema = z.object({
 });
 
 const RevertLastMergeSchema = z.object({
+  projectDir: z.string().min(1, 'Project directory is required'),
+  taskId: z.string().min(1, 'Task id is required'),
+});
+
+const IgnoreAiderDeskDirSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
   taskId: z.string().min(1, 'Task id is required'),
 });
@@ -731,8 +765,25 @@ export class ProjectApi extends BaseApi {
           return;
         }
 
-        const { projectDir, parentId, name, activate } = parsed;
-        const params: CreateTaskParams = { parentId, name, activate };
+        const { projectDir, parentId, name, activate, agentProfileId, model, autonomyMode, workingMode, mode } = parsed;
+        const params: CreateTaskParams = {
+          parentId,
+          name,
+          activate,
+          agentProfileId,
+          autonomyMode,
+          ...(workingMode !== undefined && { workingMode }),
+          ...(mode !== undefined && { mode: mode as Mode }),
+        };
+        if (model) {
+          const slashIndex = model.indexOf('/');
+          if (slashIndex > 0) {
+            params.provider = model.substring(0, slashIndex);
+            params.model = model.substring(slashIndex + 1);
+          } else {
+            params.model = model;
+          }
+        }
         const task = await this.eventsHandler.createNewTask(projectDir, params);
         res.status(200).json(task);
       }),
@@ -810,6 +861,21 @@ export class ProjectApi extends BaseApi {
         const { projectDir, id } = parsed;
         await this.eventsHandler.deleteTask(projectDir, id);
         res.status(200).json({ message: 'Task deleted' });
+      }),
+    );
+
+    // Search task context
+    router.post(
+      '/project/tasks/search',
+      this.handleRequest(async (req, res) => {
+        const parsed = this.validateRequest(TaskSearchSchema, req.body, res);
+        if (!parsed) {
+          return;
+        }
+
+        const { projectDir, taskId, query, maxTokens } = parsed;
+        const results = await this.eventsHandler.searchTaskContext(projectDir, taskId, query, maxTokens);
+        res.status(200).json({ results });
       }),
     );
 
@@ -1167,6 +1233,21 @@ export class ProjectApi extends BaseApi {
         const { projectDir, taskId, filePath } = parsed;
         await this.eventsHandler.addFileToGit(projectDir, taskId, filePath);
         res.status(200).json({ message: 'File added to Git' });
+      }),
+    );
+
+    // Add .aider-desk/ to .gitignore
+    router.post(
+      '/project/worktree/ignore-aider-desk',
+      this.handleRequest(async (req, res) => {
+        const parsed = this.validateRequest(IgnoreAiderDeskDirSchema, req.body, res);
+        if (!parsed) {
+          return;
+        }
+
+        const { projectDir, taskId } = parsed;
+        await this.eventsHandler.ignoreAiderDeskDir(projectDir, taskId);
+        res.status(200).json({ message: '.aider-desk/ added to .gitignore' });
       }),
     );
 
@@ -1667,6 +1748,23 @@ export class ProjectApi extends BaseApi {
       }),
     );
 
+    router.get(
+      '/project/tab-groups',
+      this.handleRequest(async (_req, res) => {
+        res.json(this.eventsHandler.getProjectTabGroups());
+      }),
+    );
+
+    router.post(
+      '/project/tab-groups',
+      this.handleRequest(async (req, res) => {
+        const action = this.validateRequest(ProjectTabGroupActionSchema, req.body, res);
+        if (action) {
+          res.json(this.eventsHandler.updateProjectTabGroups(action));
+        }
+      }),
+    );
+
     // Update open projects order
     router.post(
       '/project/update-order',
@@ -1787,6 +1885,40 @@ export class ProjectApi extends BaseApi {
         const { projectDir, taskId } = parsed;
         await this.eventsHandler.interruptResponse(projectDir, taskId);
         res.status(200).json({ message: 'Interrupt signal sent' });
+      }),
+    );
+
+    // Wait for task status change
+    router.post(
+      '/project/tasks/wait',
+      this.handleRequest(async (req, res) => {
+        const parsed = this.validateRequest(WaitForTaskSchema, req.body, res);
+        if (!parsed) {
+          return;
+        }
+
+        const { projectDir, taskId, timeoutSeconds } = parsed;
+        const abortController = new AbortController();
+        const handleClose = () => {
+          if (!res.writableEnded) {
+            abortController.abort();
+          }
+        };
+        res.on('close', handleClose);
+
+        try {
+          const result = await this.eventsHandler.waitForTaskStatus(
+            projectDir,
+            taskId,
+            (timeoutSeconds ?? DEFAULT_WAIT_FOR_TASK_TIMEOUT_SECONDS) * 1000,
+            abortController.signal,
+          );
+          if (!res.writableEnded) {
+            res.status(200).json(result);
+          }
+        } finally {
+          res.off('close', handleClose);
+        }
       }),
     );
 

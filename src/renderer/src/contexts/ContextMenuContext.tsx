@@ -107,6 +107,9 @@ export const useContextMenu = () => {
 
       // Capture the target element when context menu is triggered
       const targetElement = document.elementFromPoint(x, y);
+      if (targetElement?.closest('[data-custom-context-menu]')) {
+        return;
+      }
 
       const options: MenuOption[] = [];
 

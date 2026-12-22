@@ -23,15 +23,17 @@ import {
   SkillsApi,
   ReadonlyApi,
 } from '@/server/rest-api';
-import { AUTH_PASSWORD, AUTH_USERNAME, MCP_OAUTH_CALLBACK_PATH, READONLY_MODE, SERVER_PORT } from '@/constants';
+import { MCP_OAUTH_CALLBACK_PATH, READONLY_MODE, SERVER_PORT } from '@/constants';
 import logger from '@/logger';
 import { ProjectManager } from '@/project';
 import { EventsHandler } from '@/events-handler';
 import { Store } from '@/store';
 import { isDev, isElectron } from '@/app';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
-import { apiCompressionMiddleware } from '@/server/api-compression';
+import { createApiCompressionMiddleware } from '@/server/api-compression';
+import { verifyBasicAuth } from '@/server/auth';
 import { createCorsOriginValidator } from '@/server/cors';
+import { LOOPBACK_HOST, resolveServerHost, setActiveServerHost } from '@/server/host';
 import { serveRendererAssets } from '@/server/renderer-assets';
 import { requestTimeoutMiddleware } from '@/server/request-timeout';
 
@@ -39,9 +41,24 @@ export class ServerController {
   private readonly app = express();
   private isStarted = false;
   private readonlyReady = !READONLY_MODE;
+  private onServerStopped?: () => void;
+  private currentBindHost?: string;
+  private boundPort?: number;
 
   private get isReadonlyMode(): boolean {
     return READONLY_MODE || this.store.getSettings().server.readonly === true;
+  }
+
+  public isEnabled(): boolean {
+    return process.env.AIDER_DESK_HEADLESS === 'true' || this.isStarted;
+  }
+
+  public getBindHost(): string | undefined {
+    return this.currentBindHost;
+  }
+
+  public setOnServerStopped(callback: () => void): void {
+    this.onServerStopped = callback;
   }
 
   constructor(
@@ -50,6 +67,7 @@ export class ServerController {
     private readonly eventsHandler: EventsHandler,
     private readonly store: Store,
     private readonly pythonInstaller: PythonDependenciesInstaller,
+    private readonly port: number = SERVER_PORT,
   ) {
     this.init();
   }
@@ -61,7 +79,7 @@ export class ServerController {
       return;
     }
     // In headless mode, always allow requests regardless of server.enabled setting
-    if (process.env.AIDER_DESK_HEADLESS === 'true' || this.isStarted) {
+    if (this.isEnabled()) {
       next();
     } else {
       res.status(503).json({
@@ -76,39 +94,23 @@ export class ServerController {
       return;
     }
 
-    const settings = this.store.getSettings().server;
-
-    // Check if environment variables for auth are provided, which overrides settings
-    const useEnvAuth = !!(AUTH_USERNAME && AUTH_PASSWORD);
-    if (useEnvAuth) {
-      logger.info('Using Basic Auth credentials from environment variables AIDER_DESK_USERNAME and AIDER_DESK_PASSWORD');
-    }
-
-    if (useEnvAuth || settings.basicAuth.enabled) {
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Basic ')) {
+    const authResult = verifyBasicAuth(req.headers.authorization, this.store);
+    if (!authResult.authorized) {
+      if (authResult.reason === 'missing') {
         res.setHeader('WWW-Authenticate', 'Basic realm="AiderDesk"');
         res.status(401).send('Authentication required');
-        return;
-      }
-
-      const base64Credentials = authHeader.split(' ')[1];
-      const credentials = Buffer.from(base64Credentials, 'base64').toString('ascii');
-      const [username, password] = credentials.split(':');
-
-      const expectedUsername = useEnvAuth ? (AUTH_USERNAME as string) : settings.basicAuth.username;
-      const expectedPassword = useEnvAuth ? (AUTH_PASSWORD as string) : settings.basicAuth.password;
-
-      if (username !== expectedUsername || password !== expectedPassword) {
+      } else {
         res.status(401).send('Invalid credentials');
-        return;
       }
+      return;
     }
 
     next();
   }
 
   private setupApiRoutes(): void {
+    this.app.use('/api', createApiCompressionMiddleware());
+
     const readonlyRouter = express.Router();
     new ReadonlyApi(this.projectManager, this.eventsHandler, this.store, () => this.readonlyReady).registerRoutes(readonlyRouter);
     this.app.use('/api/readonly', readonlyRouter);
@@ -159,10 +161,6 @@ export class ServerController {
 
   private init() {
     this.app.use(express.json({ limit: '50mb' }));
-    // API payloads (settings, transcripts, diffs) can be large; compressing them
-    // matters most when the UI is opened from another machine. `text/event-stream`
-    // is excluded, otherwise the run-prompt SSE path would buffer until the end.
-    this.app.use(apiCompressionMiddleware());
     this.setupCors();
 
     // Add server guard middleware as the first middleware
@@ -204,19 +202,104 @@ export class ServerController {
     this.isStarted = this.store.getSettings().server.enabled;
   }
 
+  private listenOnHost(host: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const onError = (err: Error) => {
+        this.server.off('listening', onListening);
+        reject(err);
+      };
+      const onListening = () => {
+        this.server.off('error', onError);
+        const address = this.server.address();
+        if (address && typeof address === 'object') {
+          this.boundPort = address.port;
+        }
+        this.currentBindHost = host;
+        setActiveServerHost(host);
+        resolve();
+      };
+      this.server.once('error', onError);
+      this.server.once('listening', onListening);
+      this.server.listen(this.boundPort ?? this.port, host);
+    });
+  }
+
+  private closeListener(): Promise<void> {
+    if (!this.server.listening) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      this.server.close((err) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve();
+        }
+      });
+      this.server.closeAllConnections();
+    });
+  }
+
+  private async rebind(targetHost: string): Promise<boolean> {
+    if (this.server.listening && this.currentBindHost === targetHost) {
+      return true;
+    }
+
+    const previousHost = this.currentBindHost;
+    try {
+      await this.closeListener();
+      await this.listenOnHost(targetHost);
+      logger.info(`AiderDesk server listening on http://${targetHost}:${this.boundPort ?? this.port}`);
+      return true;
+    } catch (error) {
+      logger.error(`Failed to bind server to ${targetHost}:${this.boundPort ?? this.port}`, {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      if (previousHost && previousHost !== targetHost && !this.server.listening) {
+        try {
+          await this.listenOnHost(previousHost);
+          logger.info(`Restored AiderDesk server listener on http://${previousHost}:${this.boundPort ?? this.port}`);
+        } catch (rollbackError) {
+          logger.error(`Failed to restore server listener on ${previousHost}`, {
+            error: rollbackError instanceof Error ? rollbackError.message : String(rollbackError),
+          });
+        }
+      }
+      return false;
+    }
+  }
+
+  async listen(): Promise<void> {
+    const initialHost = this.isEnabled() ? resolveServerHost(this.store.getSettings().server?.host) : LOOPBACK_HOST;
+    const bound = await this.rebind(initialHost);
+    if (!bound && initialHost !== LOOPBACK_HOST) {
+      this.isStarted = false;
+      await this.rebind(LOOPBACK_HOST);
+    }
+  }
+
   setReadonlyReady(): void {
     this.readonlyReady = true;
   }
 
   async close() {
-    // No need to stop server anymore - it's always attached
     this.server.off('request', this.app);
   }
 
-  async startServer() {
+  async startServer(host?: string, onBeforeEnable?: () => Promise<void>): Promise<boolean> {
     if (this.isStarted) {
       logger.info('Server already started');
       return false;
+    }
+
+    const targetHost = resolveServerHost(host ?? this.store.getSettings().server?.host);
+    const bound = await this.rebind(targetHost);
+    if (!bound) {
+      return false;
+    }
+
+    if (onBeforeEnable) {
+      await onBeforeEnable();
     }
 
     this.isStarted = true;
@@ -224,13 +307,17 @@ export class ServerController {
     return true;
   }
 
-  async stopServer() {
+  async stopServer(): Promise<boolean> {
     if (!this.isStarted) {
       logger.info('Server already stopped');
       return false;
     }
 
     this.isStarted = false;
+    this.onServerStopped?.();
+    if (process.env.AIDER_DESK_HEADLESS !== 'true') {
+      await this.rebind(LOOPBACK_HOST);
+    }
     logger.info('Server stopped');
     return true;
   }

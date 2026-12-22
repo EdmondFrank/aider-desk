@@ -17,6 +17,7 @@ import {
   ProviderProfile,
   TodoItem,
   McpOAuthStatus,
+  McpSkill,
   McpTool,
   CloudflareTunnelStatus,
   BranchInfo,
@@ -88,6 +89,8 @@ export const createMockApi = (overrides: Partial<ApplicationAPI> = {}): MockedOb
 
     // Open projects operations
     getOpenProjects: vi.fn((): Promise<ProjectData[]> => Promise.resolve([])),
+    getProjectTabGroups: vi.fn(() => Promise.resolve([])),
+    updateProjectTabGroups: vi.fn(() => Promise.resolve({ groups: [], projects: [] })),
     checkProject: vi.fn(() => Promise.resolve({ agents: [], mcpServers: [], extensions: [] })),
     trackOnboarding: vi.fn(async () => {}),
     addOpenProject: vi.fn((): Promise<ProjectData[]> => Promise.resolve([])),
@@ -116,6 +119,7 @@ export const createMockApi = (overrides: Partial<ApplicationAPI> = {}): MockedOb
     getUpdatedFileDiff: vi.fn((): Promise<string> => Promise.resolve('')),
     getUpdatedFileContents: vi.fn((): Promise<{ oldContent: string; newContent: string }> => Promise.resolve({ oldContent: '', newContent: '' })),
     addFileToGit: vi.fn((): Promise<void> => Promise.resolve()),
+    ignoreAiderDeskDir: vi.fn((): Promise<void> => Promise.resolve()),
     restoreFile: vi.fn((): Promise<void> => Promise.resolve()),
     generateCommitMessage: vi.fn((): Promise<string> => Promise.resolve('')),
     commitChanges: vi.fn((): Promise<void> => Promise.resolve()),
@@ -147,6 +151,7 @@ export const createMockApi = (overrides: Partial<ApplicationAPI> = {}): MockedOb
 
     // MCP operations
     loadMcpServerTools: vi.fn((): Promise<McpTool[] | null> => Promise.resolve([])),
+    loadMcpServerSkills: vi.fn((): Promise<McpSkill[] | null> => Promise.resolve(null)),
     reloadMcpServers: vi.fn((): Promise<void> => Promise.resolve()),
     reloadMcpServer: vi.fn((): Promise<McpTool[]> => Promise.resolve([])),
     getMcpServers: vi.fn(() => Promise.resolve({ global: {}, projectServers: {} })),
@@ -264,6 +269,7 @@ export const createMockApi = (overrides: Partial<ApplicationAPI> = {}): MockedOb
     // Terminal operations
     isTerminalSupported: vi.fn((): boolean => true),
     createTerminal: vi.fn((): Promise<string> => Promise.resolve('mock-terminal-id')),
+    setTerminalPinned: vi.fn((): Promise<boolean> => Promise.resolve(true)),
     writeToTerminal: vi.fn((): Promise<boolean> => Promise.resolve(true)),
     resizeTerminal: vi.fn((): Promise<boolean> => Promise.resolve(true)),
     closeTerminal: vi.fn((): Promise<boolean> => Promise.resolve(true)),

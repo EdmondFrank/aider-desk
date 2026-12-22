@@ -196,4 +196,51 @@ describe('useTaskActions progressive message loading', () => {
     });
     expect(messages()).toHaveLength(5);
   });
+
+  it('drops message updates for a task that has never been opened', async () => {
+    const unopenedTaskId = 'never-opened-task';
+    unloadTask(unopenedTaskId);
+
+    act(() => {
+      setMessages(unopenedTaskId, (current) => [
+        ...current,
+        { type: 'user', id: 'unopened-1', baseDir, taskId: unopenedTaskId, content: 'background run message' } as UserMessageData,
+      ]);
+    });
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(useTaskStore.getState().taskMessagesMap.has(unopenedTaskId)).toBe(false);
+    expect(useTaskStore.getState().taskStateMap.get(unopenedTaskId)?.loaded ?? false).toBe(false);
+  });
+
+  it('keeps reopened history in context order instead of appending it after the window', async () => {
+    api.loadTask.mockResolvedValue(createTaskState(createUserMessages('msg', 5)));
+    await loadTask();
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+
+    act(() => {
+      unloadTask(taskId);
+    });
+
+    // simulate a live event arriving while the task is unloaded
+    act(() => {
+      setMessages(taskId, (current) => [...current, { type: 'user', id: 'msg-6', baseDir, taskId, content: 'message 6' } as UserMessageData]);
+    });
+
+    // on reopen the persisted snapshot already contains msg-6
+    api.loadTask.mockResolvedValue(createTaskState(createUserMessages('msg', 6)));
+    await loadTask();
+    act(() => {
+      vi.advanceTimersByTime(16);
+    });
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(messages().map((message) => message.id)).toEqual(createUserMessages('msg', 6).map((message) => message.id));
+  });
 });

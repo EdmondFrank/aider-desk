@@ -123,7 +123,6 @@ interface GitSubscriber {
 // Non-reactive bookkeeping: subscribers and in-flight request/polling machinery per task dir
 const gitSubscribersMap = new Map<string, Map<number, GitSubscriber>>();
 const statusSubscribersMap = new Map<string, Map<number, string>>();
-const taskDirByTaskIdMap = new Map<string, string>();
 const metaMap = new Map<string, GitMeta>();
 const statusRequestMap = new Map<string, Promise<void>>();
 let subscriberCounter = 0;
@@ -358,8 +357,6 @@ export const acquireGitState = (
   taskDir: string,
   options: { hasWorktree: boolean; worktreeBaseBranch?: string; currentBranch?: string; isActive?: boolean },
 ): number => {
-  taskDirByTaskIdMap.set(taskId, taskDir);
-
   const subscriberId = ++subscriberCounter;
   const subs = gitSubscribersMap.get(taskDir) ?? new Map<number, GitSubscriber>();
   subs.set(subscriberId, { taskId, active: Boolean(options.isActive) });
@@ -483,34 +480,7 @@ export const releaseGitSubscriber = (taskDir: string, subscriberId: number) => {
   }
 };
 
-export const releaseTaskGitState = (taskId: string) => {
-  const taskDir = taskDirByTaskIdMap.get(taskId);
-  if (!taskDir) {
-    return;
-  }
-  taskDirByTaskIdMap.delete(taskId);
-
-  const gitSubs = gitSubscribersMap.get(taskDir);
-  if (gitSubs) {
-    for (const [subId, sub] of [...gitSubs]) {
-      if (sub.taskId === taskId) {
-        releaseGitSubscriber(taskDir, subId);
-      }
-    }
-  }
-
-  const statusSubs = statusSubscribersMap.get(taskDir);
-  if (statusSubs) {
-    for (const [subId, subTaskId] of [...statusSubs]) {
-      if (subTaskId === taskId) {
-        releaseGitStatus(taskDir, subId);
-      }
-    }
-  }
-};
-
 export const acquireGitStatus = (taskId: string, taskDir: string): number => {
-  taskDirByTaskIdMap.set(taskId, taskDir);
   const subs = statusSubscribersMap.get(taskDir) ?? new Map<number, string>();
   const subscriberId = ++subscriberCounter;
   subs.set(subscriberId, taskId);

@@ -7,6 +7,8 @@ import { pkgRoot, DEFAULT_PORT } from './constants';
 import { registerStartCommand } from './commands/start';
 import { registerTuiCommand } from './commands/tui';
 import { registerRunCommand } from './commands/run';
+import { registerTasksCommand } from './commands/tasks';
+import { registerTaskControlCommands, registerContextCommand } from './commands/task-control';
 import { registerAcpCommand } from './commands/acp';
 
 function getVersion(): string {
@@ -29,6 +31,9 @@ program
 registerStartCommand(program);
 registerTuiCommand(program);
 registerRunCommand(program);
+registerTasksCommand(program);
+registerTaskControlCommands(program);
+registerContextCommand(program);
 registerAcpCommand(program);
 
 program.parse();

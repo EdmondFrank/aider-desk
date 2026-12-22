@@ -133,6 +133,24 @@ describe.skipIf(process.platform !== 'linux')('sudo askpass integration without 
     expect(requestInput).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps cached credentials when an unrelated bash command fails', async () => {
+    const extension = new SudoExtension();
+    requestInput.mockResolvedValue({ value: 'remembered', rememberSession: true });
+    await ask((await configure(extension))!.env!);
+    await extension.onToolFinished(
+      {
+        toolName: 'power---bash',
+        toolCallId: 'test',
+        agentProfile: {} as never,
+        input: { command: 'npm test' },
+        output: { exitCode: 1 },
+      },
+      context,
+    );
+    await ask((await configure(extension))!.env!);
+    expect(requestInput).toHaveBeenCalledTimes(1);
+  });
+
   it('revokes askpass when the command signal is cancelled', async () => {
     const extension = new SudoExtension();
     const controller = new AbortController();

@@ -7,7 +7,7 @@ import type { LoadingMessage, UserMessage } from '@common/types';
 import { createMockApi } from '@/__tests__/mocks/api';
 import { useApi } from '@/contexts/ApiContext';
 import { useTaskMessageHandlers } from '@/hooks/useTaskMessageHandlers';
-import { setMessages, unloadTask, useTaskStore } from '@/stores/taskStore';
+import { setMessages, unloadTask, updateTaskState, useTaskStore } from '@/stores/taskStore';
 
 vi.mock('@/contexts/ApiContext', () => ({ useApi: vi.fn() }));
 
@@ -24,6 +24,7 @@ describe('useTaskMessageHandlers', () => {
     vi.mocked(useApi).mockReturnValue(api);
     renderHook(() => useTaskMessageHandlers(baseDir, taskId));
     const handleUserMessage = vi.mocked(api.addUserMessageListener).mock.calls[0][2];
+    updateTaskState(taskId, { loaded: true });
     const optimistic: UserMessage = { id: 'skill-prompt', type: 'user', content: '/skill:review', isOptimistic: true };
     const loading: LoadingMessage = { id: 'loading', type: 'loading', content: 'Thinking' };
 

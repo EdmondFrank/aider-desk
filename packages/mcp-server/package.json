@@ -1,6 +1,6 @@
 {
   "name": "@aiderdesk/mcp-server",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "MCP server that exposes AiderDesk functionality to external MCP-compatible clients",
   "author": "Magiksoft s.r.o.",
   "homepage": "https://aiderdesk.dev",
@@ -34,8 +34,8 @@
     "coding-assistant"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.1",
+    "@modelcontextprotocol/sdk": "^1.32.1",
     "axios": "^1.7.0",
-    "zod": "^3.25.0"
+    "zod": "^4.0.0"
   }
 }

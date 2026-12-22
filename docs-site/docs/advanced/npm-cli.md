@@ -112,6 +112,25 @@ cat README.md | aiderdesk run "Summarize this file"
 | `-m, --model <provider/model>` | Override the model (e.g. `openai/gpt-4o-mini`) |
 | `-a, --agent-profile <id>` | Use a specific agent profile by ID or name |
 | `--task-id <id>` | Run on an existing task (multi-turn conversations) |
+| `--project-dir <dir>` | Run in a specific project directory instead of the current working directory |
+| `--background` | Start the prompt in the background, print the task ID, and exit immediately |
+
+See the [CLI Run Command](/docs/advanced/cli-run) page for full documentation.
+
+### Managing Tasks
+
+```bash
+aiderdesk tasks list --state IN_PROGRESS
+aiderdesk tasks get a1b2c3d4
+aiderdesk tasks search a1b2c3d4 "refactor +utils"
+aiderdesk tasks delete a1b2c3d4 --yes
+aiderdesk interrupt a1b2c3d4
+aiderdesk answer a1b2c3d4 "Use PostgreSQL"
+aiderdesk context add a1b2c3d4 src/index.ts
+aiderdesk context list a1b2c3d4
+```
+
+The `tasks`, `interrupt`, `answer`, and `context` commands let you inspect and control tasks without opening the UI — including tasks started in the background with `aiderdesk run --background`. All of them connect to a running AiderDesk server and accept `--port`, `--host`, and `--project-dir` (defaulting to the current working directory).
 
 See the [CLI Run Command](/docs/advanced/cli-run) page for full documentation.
 

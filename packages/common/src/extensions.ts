@@ -49,6 +49,8 @@ import {
   Worktree,
 } from '@common/types';
 
+import { AIDER_DESK_COMMUNITY_EXTENSIONS_REPO_URLS, AIDER_DESK_EXTENSIONS_REPO_URL } from './extension-repositories';
+
 export { AutonomyMode, ContextMemoryMode, InvocationMode, OS, ToolApprovalState, ToolRecoveryMode };
 export type { ModelCallSettings, ModelCallTimeout, Reasoning, SwitchToLocalOptions, SwitchToWorktreeOptions, UncommittedFiles };
 
@@ -83,11 +85,7 @@ export interface ContextGenerationResult<T> {
 export type AgentStepResult = unknown;
 export type { ModeDefinition, TaskStateDefinition };
 
-export const AIDER_DESK_EXTENSIONS_REPO_URL = 'https://github.com/magiksoft/aider-desk/tree/main/packages/extensions/extensions/';
-
-// Known community extension repositories. Extensions served from these URLs are classified as "community"
-// in the extensions UI. User-added repositories not listed here are classified as "custom".
-export const AIDER_DESK_COMMUNITY_EXTENSIONS_REPO_URLS: string[] = ['https://github.com/magiksoft/aiderdesk-community-extensions'];
+export { AIDER_DESK_COMMUNITY_EXTENSIONS_REPO_URLS, AIDER_DESK_EXTENSIONS_REPO_URL };
 
 /**
  * Returns the full list of extension repositories: the official repo, the known community
@@ -527,7 +525,7 @@ export interface PromptStartedEvent {
 
 /** Event payload for prompt finished events */
 export interface PromptFinishedEvent {
-  responses: ResponseCompletedData[];
+  messages: ContextMessage[];
 }
 
 /** Event payload for prompt template events */
@@ -1181,8 +1179,9 @@ export interface TaskContext {
    * @param prompt - The text prompt to send
    * @param mode - Optional mode to use (defaults to the task's current mode)
    * @param images - Optional images (data URLs) to include with the prompt
+   * @returns Context messages from this run, or an empty array if queued or skipped
    */
-  runPrompt(prompt: string, mode?: string, images?: string[]): Promise<void>;
+  runPrompt(prompt: string, mode?: string, images?: string[]): Promise<ContextMessage[]>;
 
   /**
    * Execute a prompt directly using a specific agent profile.
@@ -1198,7 +1197,7 @@ export interface TaskContext {
    * @param systemPrompt - Override system prompt for the agent
    * @param waitForCurrentAgentToFinish - If true (default), waits for the running agent to complete before starting
    * @param sendNotification - If true (default), sends a desktop notification when the prompt completes
-   * @returns Array of response completion data from the agent's execution
+   * @returns Context messages from this agent run, including tool calls and results
    */
   runPromptInAgent(
     profile: AgentProfile,
@@ -1210,7 +1209,7 @@ export interface TaskContext {
     systemPrompt?: string,
     waitForCurrentAgentToFinish?: boolean,
     sendNotification?: boolean,
-  ): Promise<ResponseCompletedData[]>;
+  ): Promise<ContextMessage[]>;
 
   /**
    * Execute a registered custom command by name.
@@ -1855,6 +1854,14 @@ export interface ExtensionContext {
 
   /** Re-fetch task-state definitions in this context's project, or all projects for a global context. */
   triggerTaskStatesRefresh(): void;
+
+  /**
+   * Notify the UI that this extension's commands have changed (e.g. commands derived from
+   * files were added, removed, or modified). Re-assembles the project's command list
+   * (extension + custom commands) and broadcasts it to the renderer.
+   * No-op if the project or EventManager is not available.
+   */
+  triggerCommandsRefresh(): void;
 
   /**
    * Open a URL in the specified target.

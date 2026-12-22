@@ -1,6 +1,7 @@
 import { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MorseProvider } from '@common/agent';
+import { RiInformationLine } from 'react-icons/ri';
 
 import { Input } from '@/components/common/Input';
 import { useEffectiveEnvironmentVariable } from '@/hooks/useEffectiveEnvironmentVariable';
@@ -24,9 +25,13 @@ export const MorseParameters = ({ provider, onChange }: Props) => {
   return (
     <div className="space-y-4">
       <div className="!mt-0 !mb-5">
-        <a href="https://console.trymorse.ai/" target="_blank" rel="noopener noreferrer" className="text-sm text-info-light hover:underline">
+        <a href="https://go.trymorse.ai/aiderdesk" target="_blank" rel="noopener noreferrer" className="text-sm text-info-light hover:underline">
           {t('morse.getApiKeyLink')}
         </a>
+      </div>
+      <div className="flex items-start gap-2 p-3 rounded-lg bg-info-subtle border border-info-light-emphasis">
+        <RiInformationLine className="w-4 h-4 text-info-lightest flex-shrink-0 mt-[1px]" />
+        <p className="text-xs text-info-lightest">{t('morse.affiliateDisclosure')}</p>
       </div>
       <Input
         label={t('morse.apiKey')}

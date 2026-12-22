@@ -7,6 +7,11 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
   on: vi.fn(),
+  once: vi.fn(),
+  off: vi.fn(),
+  connect: vi.fn(),
+  connected: vi.fn(() => true),
+  emitWithAck: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock('axios', () => ({
@@ -19,8 +24,15 @@ vi.mock('axios', () => ({
 
 vi.mock('socket.io-client', () => ({
   io: () => ({
-    connected: true,
+    get connected() {
+      return mocks.connected();
+    },
+    active: true,
+    connect: mocks.connect,
     on: mocks.on,
+    once: mocks.once,
+    off: mocks.off,
+    timeout: () => ({ emitWithAck: mocks.emitWithAck }),
     io: { on: vi.fn() },
   }),
 }));
@@ -243,5 +255,174 @@ describe('BrowserApi task-state definitions', () => {
     const data = { projectDir: '/project', reloadTaskStates: true };
     event({ type: 'extension-ui-refresh', data });
     expect(listener).toHaveBeenCalledWith(data);
+  });
+});
+
+describe('BrowserApi scoped event subscriptions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.get.mockResolvedValue({ data: { os: 'linux' } });
+  });
+
+  it('coalesces listener registrations and subscribes only to active eventTypes and scopes', async () => {
+    const api = new BrowserApi();
+    const removeSettings = api.addSettingsUpdatedListener(vi.fn());
+    const removeChunk = api.addResponseChunkListener('/project', 'task-1', vi.fn());
+    const removeTaskUpdated = api.addTaskUpdatedListener('/project', vi.fn());
+    const removeUpdatedFiles = api.addUpdatedFilesUpdatedListener('/project', '/project/wt-1', vi.fn());
+
+    await Promise.resolve();
+
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(1);
+    expect(mocks.emitWithAck).toHaveBeenCalledWith('message', {
+      action: 'subscribe-events',
+      toolInputDeltas: true,
+      eventTypes: ['response-chunk', 'settings-updated', 'task-updated', 'updated-files-updated'],
+      eventScopes: {
+        'settings-updated': { all: true },
+        'task-updated': { baseDirs: ['/project'] },
+        'response-chunk': { tasks: [{ baseDir: '/project', taskId: 'task-1' }] },
+        'updated-files-updated': { taskDirs: [{ baseDir: '/project', taskDir: '/project/wt-1' }] },
+      },
+    });
+
+    // Unsubscribing removes eventTypes and re-syncs
+    removeSettings();
+    removeChunk();
+    removeTaskUpdated();
+    removeUpdatedFiles();
+
+    await Promise.resolve();
+
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(2);
+    expect(mocks.emitWithAck).toHaveBeenLastCalledWith('message', {
+      action: 'subscribe-events',
+      toolInputDeltas: true,
+      eventTypes: [],
+      eventScopes: {},
+    });
+  });
+
+  it('waits for the latest subscription before loading a task or replaying a terminal', async () => {
+    const api = new BrowserApi();
+    const first = Promise.withResolvers<boolean>();
+    const second = Promise.withResolvers<boolean>();
+    mocks.emitWithAck.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    mocks.post.mockResolvedValue({ data: {} });
+    api.addUpdateAutocompletionListener('/project', 'task-1', vi.fn());
+    const load = api.loadTask('/project', 'task-1');
+    await Promise.resolve();
+    api.addTerminalDataListener('/project', vi.fn());
+    const replay = api.getTerminalBuffer('term-1');
+    first.resolve(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(2);
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(mocks.get).not.toHaveBeenCalled();
+    second.resolve(true);
+    await Promise.all([load, replay]);
+    expect(mocks.post).toHaveBeenCalledWith('/project/tasks/load', { projectDir: '/project', id: 'task-1' });
+    expect(mocks.get).toHaveBeenCalledWith('/terminal/buffer/term-1', { params: undefined });
+  });
+
+  it('does not send a dependent request after an acknowledgement timeout and retries on the next request', async () => {
+    const api = new BrowserApi();
+    mocks.emitWithAck.mockRejectedValueOnce(new Error('timeout'));
+    mocks.post.mockResolvedValue({ data: {} });
+    api.addResponseChunkListener('/project', 'task-1', vi.fn());
+    await expect(api.loadTask('/project', 'task-1')).rejects.toThrow('not acknowledged');
+    expect(mocks.post).not.toHaveBeenCalled();
+    await api.loadTask('/project', 'task-1');
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(2);
+    expect(mocks.post).toHaveBeenCalledOnce();
+  });
+
+  it('retries a failed background subscription before the next request or matching listener sync', async () => {
+    const api = new BrowserApi();
+    mocks.emitWithAck.mockRejectedValueOnce(new Error('timeout'));
+    mocks.post.mockResolvedValue({ data: {} });
+    api.addResponseChunkListener('/project', 'task-1', vi.fn());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(1);
+
+    await api.loadTask('/project', 'task-1');
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(2);
+    expect(mocks.post).toHaveBeenCalledOnce();
+
+    mocks.emitWithAck.mockResolvedValueOnce(false);
+    const remove = api.addLogListener('/project', 'task-1', vi.fn());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(3);
+
+    api.addLogListener('/project', 'task-1', vi.fn());
+    remove();
+    await Promise.resolve();
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(4);
+  });
+
+  it('deduplicates listeners without losing a scope until its last listener is removed', async () => {
+    const api = new BrowserApi();
+    const remove = api.addLogListener('/project', 'task-1', vi.fn());
+    api.addLogListener('/project', 'task-1', vi.fn());
+    await Promise.resolve();
+    remove();
+    await Promise.resolve();
+    expect(mocks.emitWithAck).toHaveBeenCalledOnce();
+    expect(mocks.emitWithAck.mock.calls[0][1].eventScopes.log.tasks).toEqual([{ baseDir: '/project', taskId: 'task-1' }]);
+  });
+
+  it('waits for an active socket handshake instead of sending a duplicate CONNECT', async () => {
+    const api = new BrowserApi();
+    mocks.connected.mockReturnValue(false);
+    const tasks = api.getTasks('/project');
+    mocks.connected.mockReturnValue(true);
+    expect(mocks.connect).not.toHaveBeenCalled();
+    expect(mocks.get).not.toHaveBeenCalled();
+
+    mocks.once.mock.calls.find(([event]) => event === 'connect')![1]();
+    await tasks;
+    expect(mocks.get).toHaveBeenCalledWith('/project/tasks', expect.anything());
+  });
+
+  it('resyncs only on subsequent socket connections and waits for the new subscription acknowledgement', async () => {
+    const api = new BrowserApi();
+    const onConnect = mocks.on.mock.calls.find(([event]) => event === 'connect')![1];
+    const onDisconnect = mocks.on.mock.calls.find(([event]) => event === 'disconnect')![1];
+    const resync = vi.fn(() => api.getTasks('/project'));
+    api.addSocketReconnectListener(resync);
+    onConnect();
+    expect(resync).not.toHaveBeenCalled();
+
+    onDisconnect();
+    const ack = Promise.withResolvers<boolean>();
+    mocks.emitWithAck.mockReturnValueOnce(ack.promise);
+    onConnect();
+    expect(resync).toHaveBeenCalledOnce();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mocks.get).not.toHaveBeenCalledWith('/project/tasks', expect.anything());
+
+    ack.resolve(true);
+    await resync.mock.results[0].value;
+    expect(mocks.get).toHaveBeenCalledWith('/project/tasks', expect.anything());
+  });
+
+  it('re-emits current active subscriptions on socket connect/reconnect', async () => {
+    const api = new BrowserApi();
+    api.addLogListener('/project', 'task-1', vi.fn());
+    await Promise.resolve();
+    mocks.emitWithAck.mockClear();
+
+    const onConnect = mocks.on.mock.calls.find((call) => call[0] === 'connect')?.[1];
+    onConnect();
+
+    expect(mocks.emitWithAck).toHaveBeenCalledTimes(1);
+    expect(mocks.emitWithAck).toHaveBeenCalledWith('message', {
+      action: 'subscribe-events',
+      toolInputDeltas: true,
+      eventTypes: ['log'],
+      eventScopes: {
+        log: { tasks: [{ baseDir: '/project', taskId: 'task-1' }] },
+      },
+    });
   });
 });

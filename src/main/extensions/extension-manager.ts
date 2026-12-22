@@ -89,6 +89,7 @@ import type { TelemetryManager } from '@/telemetry';
 import type { ToolExecutionOptions, ToolSet } from 'ai';
 
 import { shouldUsePolling } from '@/utils/file-watch';
+import { getShellPath } from '@/utils/shell';
 import logger from '@/logger';
 import { AIDER_DESK_EXTENSIONS_DIR, AIDER_DESK_GLOBAL_EXTENSIONS_DIR } from '@/constants';
 import { ApprovalManager } from '@/agent/tools/approval-manager';
@@ -1649,7 +1650,7 @@ export class ExtensionManager {
     return [...definitions.values()].sort(compareTaskStates);
   }
 
-  getUIComponents(project?: Project, task?: Task): RegisteredUIComponent[] {
+  getUIComponents(project?: Project, task?: Task, extensionId?: string): RegisteredUIComponent[] {
     const collectedComponents: RegisteredUIComponent[] = [];
     const allExtensions = this.registry.getExtensions(project?.baseDir);
     const extensions = this.filterEnabledExtensions(allExtensions);
@@ -1661,6 +1662,10 @@ export class ExtensionManager {
       }
 
       const { id, instance, metadata } = loaded;
+
+      if (extensionId !== undefined && id !== extensionId) {
+        continue;
+      }
 
       if (!instance.getUIComponents) {
         continue;
@@ -1697,13 +1702,17 @@ export class ExtensionManager {
     return collectedComponents;
   }
 
-  getUIComponentsLibraries(project?: Project): Map<string, Record<string, string>> {
+  getUIComponentsLibraries(project?: Project, extensionId?: string): Map<string, Record<string, string>> {
     const librariesByExtension = new Map<string, Record<string, string>>();
     const allExtensions = this.registry.getExtensions(project?.baseDir);
     const extensions = this.filterEnabledExtensions(allExtensions);
 
     for (const loaded of extensions) {
-      const { instance, initialized, metadata } = loaded;
+      const { id, instance, initialized, metadata } = loaded;
+
+      if (extensionId !== undefined && id !== extensionId) {
+        continue;
+      }
 
       if (!initialized || !instance.getUIComponentsLibraries) {
         continue;
@@ -2165,18 +2174,36 @@ export class ExtensionManager {
     return new Promise((resolve, reject) => {
       const child = spawn('npm', ['install'], {
         cwd: extensionPath,
-        stdio: 'inherit',
+        env: { ...process.env, PATH: getShellPath() },
+        stdio: ['ignore', 'pipe', 'pipe'],
         shell: true,
       });
+
+      let output = '';
+      const collect = (chunk: string | Buffer) => {
+        output += String(chunk);
+      };
+      child.stdout?.on('data', collect);
+      child.stderr?.on('data', collect);
 
       child.on('close', (code) => {
         if (code === 0) {
           resolve();
-        } else if (code === 127) {
-          reject(new Error('npm-not-found'));
-        } else {
-          reject(new Error(`npm install failed with code ${code}`));
+          return;
         }
+
+        if (output.trim()) {
+          logger.error(`[Extensions] npm install failed with code ${code}. Output:\n${output.trim()}`);
+        }
+
+        if (code === 127) {
+          reject(new Error('npm-not-found'));
+          return;
+        }
+
+        const outputLines = output.trim().split('\n');
+        const outputTail = outputLines.slice(-50).join('\n');
+        reject(new Error(outputTail ? `npm install failed with code ${code}:\n${outputTail}` : `npm install failed with code ${code}`));
       });
 
       child.on('error', reject);

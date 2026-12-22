@@ -9,9 +9,18 @@ import { fileExists } from '@common/utils';
 import treeKill from 'tree-kill';
 import { resolveAiderSettings } from '@common/aider';
 
-import { AIDER_DESK_CONNECTOR_DIR, AIDER_DESK_PROJECT_RULES_DIR, AIDER_DESK_TASKS_DIR, PID_FILES_DIR, PYTHON_COMMAND, SERVER_PORT } from '@/constants';
+import {
+  AIDER_DESK_CONNECTOR_DIR,
+  AIDER_DESK_INPUT_HISTORY_FILE,
+  AIDER_DESK_PROJECT_RULES_DIR,
+  AIDER_DESK_TASKS_DIR,
+  PID_FILES_DIR,
+  PYTHON_COMMAND,
+  SERVER_PORT,
+} from '@/constants';
 import { Connector } from '@/connector';
 import { CONNECTOR_TOKEN } from '@/connector/connector-auth';
+import { getLocalServerHost } from '@/server/host';
 import logger from '@/logger';
 import { Store } from '@/store';
 import { ModelManager } from '@/models';
@@ -111,13 +120,19 @@ export class AiderManager {
     const rawOptionsArgs = (settings.aider.options.match(/(?:[^\s"]+|"[^"]*")+/g) as string[]) || [];
     const optionsArgsSet = new Set(rawOptionsArgs);
 
+    const unquote = (value: string) => (value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value);
+    let inputHistoryFile = AIDER_DESK_INPUT_HISTORY_FILE;
     const processedOptionsArgs: string[] = [];
     for (let i = 0; i < rawOptionsArgs.length; i++) {
       const arg = rawOptionsArgs[i];
       if (arg === '--model' || arg === '--weak-model' || arg === '--editor-model') {
         i++; // Skip the model value
+      } else if (arg === '--input-history-file' && rawOptionsArgs[i + 1] && !rawOptionsArgs[i + 1].startsWith('-')) {
+        inputHistoryFile = unquote(rawOptionsArgs[++i]);
+      } else if (arg.startsWith('--input-history-file=')) {
+        inputHistoryFile = unquote(arg.slice('--input-history-file='.length));
       } else if (!/^(?:--model|--weak-model|--editor-model)=/.test(arg)) {
-        processedOptionsArgs.push(arg.startsWith('"') && arg.endsWith('"') ? arg.slice(1, -1) : arg);
+        processedOptionsArgs.push(unquote(arg));
       }
     }
 
@@ -163,6 +178,8 @@ export class AiderManager {
       args.push('--chat-history-file', path.join(this.task.getProjectDir(), AIDER_DESK_TASKS_DIR, this.task.taskId, '.aider.chat.history.md'));
     }
 
+    args.push('--input-history-file', inputHistoryFile ? path.resolve(this.task.getProjectDir(), inputHistoryFile) : '');
+
     logger.info('Running Aider with args:', {
       dir: this.task.getTaskDir(),
       taskId: this.task.taskId,
@@ -183,7 +200,7 @@ export class AiderManager {
       BASE_DIR: this.task.getProjectDir(),
       TASK_ID: this.task.task.id,
       TASK_DIR: this.task.getTaskDir(),
-      CONNECTOR_SERVER_URL: `http://localhost:${SERVER_PORT}`,
+      CONNECTOR_SERVER_URL: `http://${getLocalServerHost(settings.server?.host)}:${SERVER_PORT}`,
       AIDER_DESK_CONNECTOR_TOKEN: CONNECTOR_TOKEN,
       CONNECTOR_CONFIRM_BEFORE_EDIT: settings.aider.confirmBeforeEdit ? '1' : '0',
     };

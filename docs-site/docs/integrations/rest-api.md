@@ -130,7 +130,19 @@ Executes an AI prompt in the specified project. Supports two response modes via 
     "taskId": "optional-task-id"
   }
   ```
-- **JSON Response**: `200 OK` (returns prompt execution result)
+- **JSON Response**: `200 OK` with an ordered array of context messages for this run, not the task's full history. A queued or skipped submission returns `[]`. Messages from subsequently drained prompts are not included.
+
+  The JSON response omits SDK `providerOptions` and replaces inline user images with `[Image omitted]`. Stored messages and extension hooks retain the original data.
+
+  Each message has `id`, `role` and `content`. Content can be a string or an array of parts. Agent tool calls appear in assistant messages as `tool-call` parts; tool messages contain `tool-result` parts linked by `toolCallId`. Aider assistant messages can include `editedFiles`, `diff` and commit metadata. Use `id` instead of the former completion record's `messageId`.
+
+  ```json
+  [
+    { "id": "u1", "role": "user", "content": "Create a user authentication system" },
+    { "id": "a1", "role": "assistant", "content": "Added authentication.", "editedFiles": ["auth.ts"] }
+  ]
+  ```
+
 - **SSE Response**: `200 OK` with `Content-Type: text/event-stream`
 
   SSE event types: `response-chunk`, `response-completed`, `tool`, `tool-input-chunk`, `log`, `ask-question`, `user-message`, `task-created`, `task-updated`. The stream ends with a `stream-end` event after `response-completed`.
@@ -452,13 +464,17 @@ Creates a new task within a project. The new task inherits model, mode, and othe
     "parentId": null,
     "name": "Implement login feature"
   }
-  ```
   | Field | Type | Required | Description |
   |-------|------|----------|-------------|
   | `projectDir` | string | Yes | Absolute path to the project directory |
   | `parentId` | string \| null | No | Parent task ID for creating subtasks |
   | `name` | string | No | Display name for the task |
   | `activate` | boolean | No | Whether to activate the task after creation |
+  | `agentProfileId` | string | No | Agent profile ID to execute the task with |
+  | `model` | string | No | Model ID in `provider/model` format to use for the task |
+  | `autonomyMode` | string | No | `manual`, `guided`, or `autonomous` |
+  | `workingMode` | string | No | `local` or `worktree` |
+  | `mode` | string | No | Task mode (e.g. `agent`, `code`) |
 - **Response**: `200 OK` (returns `TaskData` object)
   ```json
   {
@@ -537,6 +553,32 @@ Loads a task's runtime state including messages, context files, and queued promp
 - **Response**: `200 OK` (returns `TaskStateData` with `messages`, `files`, `workingMode`, etc.)
 
 The returned object contains the conversation state but **not** the full `worktree` metadata. Use `GET /api/project/git/status` (or its legacy alias `GET /api/project/worktree/status`) or `POST /api/project/tasks` (update) to get worktree details.
+
+#### Search Task Context
+Performs a semantic search within a task's conversation history. Useful for finding relevant prior work before deciding whether to reuse or reference a task.
+
+- **Endpoint**: `POST /api/project/tasks/search`
+- **Request Body**:
+  ```json
+  {
+    "projectDir": "/path/to/project",
+    "taskId": "a1b2c3d4",
+    "query": "refactor +utils",
+    "maxTokens": 10000
+  }
+  ```
+  | Field | Type | Required | Description |
+  |-------|------|----------|-------------|
+  | `projectDir` | string | Yes | Absolute path to the project directory |
+  | `taskId` | string | Yes | Task ID whose context should be searched |
+  | `query` | string | Yes | Search query (supports `+` for important terms) |
+  | `maxTokens` | number | No | Maximum number of tokens to return (default: 10000) |
+- **Response**: `200 OK`
+  ```json
+  {
+    "results": "search result text"
+  }
+  ```
 
 ### Settings Management
 

@@ -12,7 +12,9 @@ import {
   ProjectSettings,
   SettingsData,
   TaskData,
+  TaskStateDefinition,
 } from '@common/types';
+import { mergeTaskStateDefinitions } from '@common/task-states';
 import { fileExists } from '@common/utils';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -32,10 +34,17 @@ import { GitManager } from '@/git';
 import { MemoryManager } from '@/memory/memory-manager';
 import { PromptsManager } from '@/prompts';
 import { ExtensionManager } from '@/extensions/extension-manager';
-import { AIDER_DESK_TASKS_DIR, AIDER_DESK_WATCH_FILES_LOCK, DISABLE_RECOVERY } from '@/constants';
+import {
+  AIDER_DESK_INPUT_HISTORY_FILE,
+  AIDER_DESK_TASKS_DIR,
+  AIDER_DESK_WATCH_FILES_LOCK,
+  DISABLE_RECOVERY,
+  LEGACY_AIDER_INPUT_HISTORY_FILE,
+} from '@/constants';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
 import { determineMainModel } from '@/utils';
 import { FileWatcherManager } from '@/file-watcher-manager';
+import { readInputHistory } from '@/project/input-history';
 
 export class Project {
   private readonly fileWatcherManager: FileWatcherManager;
@@ -46,7 +55,8 @@ export class Project {
   private tasksReloadingPromise: Promise<TaskData[]> | null = null;
 
   private connectors: Connector[] = [];
-  private inputHistoryFile = '.aider.input.history';
+  private inputHistoryFile = AIDER_DESK_INPUT_HISTORY_FILE;
+  private inputHistoryMigrationPromise: Promise<void> | null = null;
   private startPromise: Promise<void> | null = null;
 
   constructor(
@@ -121,6 +131,30 @@ export class Project {
       })();
     }
     return this.startPromise;
+  }
+
+  private ensureInputHistoryMigrated(): Promise<void> {
+    if (!this.inputHistoryMigrationPromise) {
+      this.inputHistoryMigrationPromise = this.migrateLegacyInputHistory();
+    }
+    return this.inputHistoryMigrationPromise;
+  }
+
+  private async migrateLegacyInputHistory() {
+    const legacyPath = path.join(this.baseDir, LEGACY_AIDER_INPUT_HISTORY_FILE);
+    const newPath = path.join(this.baseDir, AIDER_DESK_INPUT_HISTORY_FILE);
+
+    try {
+      if ((await fileExists(newPath)) || !(await fileExists(legacyPath))) {
+        return;
+      }
+
+      await fs.mkdir(path.dirname(newPath), { recursive: true });
+      await fs.copyFile(legacyPath, newPath);
+      logger.info('Migrated legacy input history file', { baseDir: this.baseDir, from: legacyPath, to: newPath });
+    } catch (error) {
+      logger.error('Failed to migrate legacy input history file', { baseDir: this.baseDir, error });
+    }
   }
 
   private async prepareInternalTask() {
@@ -461,38 +495,15 @@ export class Project {
 
   public async loadInputHistory(): Promise<string[]> {
     try {
+      await this.ensureInputHistoryMigrated();
+
       const historyPath = path.isAbsolute(this.inputHistoryFile) ? this.inputHistoryFile : path.join(this.baseDir, this.inputHistoryFile);
 
       if (!(await fileExists(historyPath))) {
         return [];
       }
 
-      const content = await fs.readFile(historyPath, 'utf8');
-
-      if (!content) {
-        return [];
-      }
-
-      const history: string[] = [];
-      const lines = content.split('\n');
-      let currentInput = '';
-
-      for (const line of lines) {
-        if (line.startsWith('# ')) {
-          if (currentInput) {
-            history.push(currentInput.trim());
-            currentInput = '';
-          }
-        } else if (line.startsWith('+')) {
-          currentInput += line.substring(1) + '\n';
-        }
-      }
-
-      if (currentInput) {
-        history.push(currentInput.trim());
-      }
-
-      return history.reverse();
+      return await readInputHistory(historyPath);
     } catch (error) {
       logger.error('Failed to load input history:', { error });
       return [];
@@ -501,6 +512,8 @@ export class Project {
 
   public async addToInputHistory(message: string) {
     try {
+      await this.ensureInputHistoryMigrated();
+
       const history = await this.loadInputHistory();
       if (history.length > 0 && history[0] === message) {
         return;
@@ -511,6 +524,7 @@ export class Project {
       const timestamp = new Date().toISOString();
       const formattedMessage = `\n# ${timestamp}\n+${message.replace(/\n/g, '\n+')}\n`;
 
+      await fs.mkdir(path.dirname(historyPath), { recursive: true });
       await fs.appendFile(historyPath, formattedMessage);
 
       await this.sendInputHistoryUpdatedEvent();
@@ -526,6 +540,10 @@ export class Project {
 
   public getCustomModes(): ModeDefinition[] {
     return this.extensionManager.getModes(this).map((registered) => registered.mode);
+  }
+
+  public getTaskStateDefinitions(): TaskStateDefinition[] {
+    return mergeTaskStateDefinitions(this.extensionManager.getTaskStateDefinitions(this));
   }
 
   public getCustomCommandManager(): CustomCommandManager {

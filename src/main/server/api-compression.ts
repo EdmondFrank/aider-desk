@@ -1,19 +1,29 @@
 import compression from 'compression';
 import { Request, Response } from 'express';
 
-const COMPRESSION_THRESHOLD_BYTES = 1024;
-
-// `compression` considers `text/event-stream` compressible, but a gzip/brotli
-// stream only flushes on end or when its internal buffer fills, so a compressed
-// SSE body arrives in one burst instead of streaming. Server-sent events are
-// therefore left alone; everything else (settings, transcripts, diffs) still
-// benefits from compression.
-const shouldCompress = (req: Request, res: Response): boolean => {
-  const contentType = res.getHeader('Content-Type');
-  if (typeof contentType === 'string' && contentType.toLowerCase().startsWith('text/event-stream')) {
+export const shouldCompressApiResponse = (req: Request, res: Response): boolean => {
+  if (req.headers['x-no-compression'] !== undefined) {
     return false;
   }
+
+  const contentType = String(res.getHeader('Content-Type') ?? '');
+  if (contentType.includes('text/event-stream') || contentType.includes('application/octet-stream')) {
+    return false;
+  }
+
+  if (req.path === '/system/download-file') {
+    return false;
+  }
+
+  // Never buffer or compress SSE requests (e.g. POST /api/run-prompt with Accept: text/event-stream)
+  if (req.accepts('text/event-stream') && !req.accepts('application/json')) {
+    return false;
+  }
+
   return compression.filter(req, res);
 };
 
-export const apiCompressionMiddleware = () => compression({ threshold: COMPRESSION_THRESHOLD_BYTES, filter: shouldCompress });
+export const createApiCompressionMiddleware = () =>
+  compression({
+    filter: shouldCompressApiResponse,
+  });

@@ -1,12 +1,13 @@
 import { Request, Response, Router } from 'express';
 import { z } from 'zod';
 import { v4 as uuidv4 } from 'uuid';
-import { AutonomyMode, CreateTaskParams, TaskExecutionMode } from '@common/types';
+import { AutonomyMode, ContextMessage, CreateTaskParams, TaskExecutionMode } from '@common/types';
 
 import { BaseApi } from './base-api';
 
 import { EventsHandler } from '@/events-handler';
 import logger from '@/logger';
+import { stripProviderOptions } from '@/utils/context-message';
 
 const RunPromptSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
@@ -50,10 +51,37 @@ const parseTaskParams = (model?: string, agentProfileId?: string, autonomyMode?:
   return params;
 };
 
+const toPromptResult = (message: ContextMessage) => {
+  const result = stripProviderOptions(message);
+  if (typeof result.content === 'string') {
+    return result;
+  }
+
+  const content = result.content.map((part) => {
+    if (result.role === 'user' && (part.type === 'image' || (part.type === 'file' && part.mediaType.startsWith('image/')))) {
+      const data = part.type === 'image' ? part.image : part.data;
+      const isReference = data instanceof URL ? data.protocol !== 'data:' : typeof data === 'string' && /^https?:[/][/]/i.test(data);
+      if (!isReference) {
+        return { type: 'text', text: '[Image omitted]' };
+      }
+    }
+    if (part.type === 'tool-result') {
+      const output = part.output;
+      return {
+        ...stripProviderOptions(part),
+        output: output.type === 'content' ? { ...output, value: output.value.map(stripProviderOptions) } : stripProviderOptions(output),
+      };
+    }
+    return stripProviderOptions(part);
+  });
+  return { ...result, content };
+};
+
 const SavePromptSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
   taskId: z.string().min(1, 'Task ID is required'),
   prompt: z.string().min(1, 'Prompt is required'),
+  images: z.array(z.string()).optional(),
 });
 
 const SaveEditedPromptSchema = SavePromptSchema.extend({
@@ -157,9 +185,10 @@ export class PromptApi extends BaseApi {
             const task = taskId
               ? { projectDir, taskId }
               : await this.eventsHandler.ensureProjectAndCreateTask(projectDir, parseTaskParams(model, agentProfileId, autonomyMode));
+            const releasePendingRun = this.eventsHandler.beginTaskRun(task.projectDir, task.taskId);
             res.setHeader('X-Task-Id', task.taskId);
             res.status(202).json({ taskId: task.taskId, requestId });
-            await this.runPromptInBackground(task.projectDir, task.taskId, prompt, mode, images, requestId, userMessageId);
+            await this.runPromptInBackground(task.projectDir, task.taskId, prompt, mode, images, requestId, userMessageId, releasePendingRun);
           } else if (isSSE) {
             await this.handleRunPromptSSE(res, projectDir, prompt, taskId, mode, images, model, agentProfileId, autonomyMode, userMessageId);
           } else {
@@ -181,9 +210,9 @@ export class PromptApi extends BaseApi {
           return;
         }
 
-        const { projectDir, taskId, prompt } = parsed;
+        const { projectDir, taskId, prompt, images } = parsed;
 
-        await this.eventsHandler.savePrompt(projectDir, taskId, prompt);
+        await this.eventsHandler.savePrompt(projectDir, taskId, prompt, images);
 
         res.status(200).json({ message: 'Prompt saved successfully' });
       }),
@@ -197,9 +226,9 @@ export class PromptApi extends BaseApi {
           return;
         }
 
-        const { projectDir, taskId, messageId, prompt } = parsed;
+        const { projectDir, taskId, messageId, prompt, images } = parsed;
 
-        await this.eventsHandler.saveEditedPrompt(projectDir, taskId, messageId, prompt);
+        await this.eventsHandler.saveEditedPrompt(projectDir, taskId, messageId, prompt, images);
 
         res.status(200).json({ message: 'Edited prompt saved successfully' });
       }),
@@ -214,18 +243,23 @@ export class PromptApi extends BaseApi {
     images?: string[],
     requestId?: string,
     userMessageId?: string,
+    releasePendingRun?: () => void,
   ): Promise<void> {
     try {
       await this.eventsHandler.runPrompt(projectDir, taskId, prompt, mode, images, userMessageId);
     } catch (error) {
       logger.error('Background run-prompt failed', { projectDir, taskId, requestId, error });
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      this.eventsHandler.recordTaskRunError(projectDir, taskId, errorMessage);
       this.eventsHandler.getEventManager().sendLog({
         baseDir: projectDir,
         taskId,
         level: 'error',
-        message: error instanceof Error ? error.message : String(error),
+        message: errorMessage,
         finished: true,
       });
+    } finally {
+      releasePendingRun?.();
     }
   }
 
@@ -241,16 +275,14 @@ export class PromptApi extends BaseApi {
     autonomyMode?: AutonomyMode,
     userMessageId?: string,
   ): Promise<void> {
-    if (taskId) {
-      const responses = await this.eventsHandler.runPrompt(projectDir, taskId, prompt, mode, images, userMessageId);
-      res.status(200).json(responses);
-    } else {
-      const taskParams = parseTaskParams(model, agentProfileId, autonomyMode);
-      const result = await this.eventsHandler.ensureProjectAndCreateTask(projectDir, taskParams);
-      const responses = await this.eventsHandler.runPrompt(result.projectDir, result.taskId, prompt, mode, images, userMessageId);
-      res.setHeader('X-Task-Id', result.taskId);
-      res.status(200).json(responses);
+    const task = taskId
+      ? { projectDir, taskId }
+      : await this.eventsHandler.ensureProjectAndCreateTask(projectDir, parseTaskParams(model, agentProfileId, autonomyMode));
+    const messages = await this.eventsHandler.runPrompt(task.projectDir, task.taskId, prompt, mode, images, userMessageId);
+    if (!taskId) {
+      res.setHeader('X-Task-Id', task.taskId);
     }
+    res.status(200).json(messages.map(toPromptResult));
   }
 
   private async handleRunPromptSSE(

@@ -10,7 +10,6 @@ import {
   loadGitSyncCommits,
   releaseGitStatus,
   releaseGitSubscriber,
-  releaseTaskGitState,
   updateGitMeta,
 } from '../gitStateStore';
 
@@ -159,30 +158,6 @@ describe('gitStateStore', () => {
 
       releaseGitStatus('/dir', second);
       expect(useGitStateStore.getState().gitStatusMap.has('/dir')).toBe(false);
-    });
-  });
-
-  describe('releaseTaskGitState', () => {
-    it('releases both git state and status subscribers for the task', async () => {
-      const api = {
-        listGitBranches: vi.fn().mockResolvedValue(branches),
-        listBranches: vi.fn().mockResolvedValue(branches),
-        getSyncCommits: vi.fn().mockResolvedValue(syncCommits),
-        getTaskGitStatus: vi.fn().mockResolvedValue(gitStatus),
-      } as unknown as ApplicationAPI;
-
-      const subscriberId = acquireGitState(api, '/base', 'task-1', '/dir', { hasWorktree: false, isActive: true });
-      const statusSubscriberId = acquireGitStatus('task-1', '/dir');
-      await fetchTaskGitStatus(api, '/base', 'task-1', '/dir');
-      await vi.waitFor(() => expect(useGitStateStore.getState().gitStateMap.has('/dir')).toBe(true));
-
-      releaseTaskGitState('task-1');
-      expect(useGitStateStore.getState().gitStateMap.has('/dir')).toBe(false);
-      expect(useGitStateStore.getState().gitStatusMap.has('/dir')).toBe(false);
-
-      // releasing again is a no-op
-      releaseGitSubscriber('/dir', subscriberId);
-      releaseGitStatus('/dir', statusSubscriberId);
     });
   });
 });

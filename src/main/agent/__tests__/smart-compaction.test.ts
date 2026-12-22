@@ -17,7 +17,7 @@ import {
 } from '../smart-compaction';
 import { estimateContextMessageTokens, formatSmartCompactionResult, smartCompactToTokenTarget } from '../compaction';
 
-import type { ContextMessage, ContextAssistantMessage, ContextToolMessage, ToolResultPart } from '@common/types/context';
+import type { ContextMessage, ContextAssistantMessage, ContextToolMessage, ToolCallPart, ToolResultPart } from '@common/types/context';
 
 // --- Message factory helpers ---
 
@@ -226,9 +226,43 @@ const expectNoConsecutiveAssistant = (msgs: ContextMessage[]) => {
   }
 };
 
+const expectNoBrokenToolCallAdjacency = (msgs: ContextMessage[]) => {
+  for (let i = 0; i < msgs.length; i++) {
+    const msg = msgs[i];
+    if (msg.role !== 'assistant' || !Array.isArray(msg.content)) {
+      continue;
+    }
+    const callIds = msg.content.filter((p) => p.type === 'tool-call').map((p) => (p as { toolCallId: string }).toolCallId);
+    if (callIds.length === 0) {
+      continue;
+    }
+
+    const resultIds = new Set<string>();
+    let j = i + 1;
+    while (j < msgs.length && (msgs[j].role === 'tool' || msgs[j].role === 'log')) {
+      const stepMsg = msgs[j];
+      if (stepMsg.role === 'tool') {
+        for (const part of stepMsg.content) {
+          if (part.type === 'tool-result') {
+            resultIds.add(part.toolCallId);
+          }
+        }
+      }
+      j++;
+    }
+
+    for (const callId of callIds) {
+      if (!resultIds.has(callId)) {
+        throw new Error(`Tool result for tool call ${callId} is not adjacent to its assistant message at index ${i}`);
+      }
+    }
+  }
+};
+
 const expectInvariants = (msgs: ContextMessage[]) => {
   expectNoOrphans(msgs);
   expectNoConsecutiveAssistant(msgs);
+  expectNoBrokenToolCallAdjacency(msgs);
 };
 
 const getToolResultPart = (msgs: ContextMessage[], toolName: string): ToolResultPart => {
@@ -681,6 +715,40 @@ describe('collapseFileEdits', () => {
     const editBUserIndex = result.findIndex((m) => m.role === 'user' && m.content === 'edit b');
     expect(noteIndex).toBe(editBUserIndex + 1);
     expectInvariants(result);
+  });
+
+  it('inserts the note after the tool result when an assistant step mixes file edits with other tools', () => {
+    resetCounters();
+    const edit = fileEditTool('src/a.ts');
+    const bash = bashTool('echo ok', 'ok');
+    const mixedAssistant: ContextMessage = {
+      id: nextId(),
+      role: 'assistant',
+      content: [
+        ...((edit.assistant as ContextAssistantMessage).content as ToolCallPart[]),
+        ...((bash.assistant as ContextAssistantMessage).content as ToolCallPart[]),
+      ],
+    };
+    const mixedTool: ContextMessage = {
+      id: nextId(),
+      role: 'tool',
+      content: [...((edit.result as ContextToolMessage).content as ToolResultPart[]), ...((bash.result as ContextToolMessage).content as ToolResultPart[])],
+    };
+    const msgs: ContextMessage[] = [userMsg('go'), mixedAssistant, mixedTool, userMsg('next')];
+    const result = collapseFileEdits(msgs, NO_PROTECTION);
+
+    expectInvariants(result);
+
+    const bashAssistantIndex = result.findIndex(
+      (m) => m.role === 'assistant' && Array.isArray(m.content) && m.content.some((p) => p.type === 'tool-call' && p.toolCallId === bash.tcId),
+    );
+    const bashResultIndex = result.findIndex((m) => m.role === 'tool' && m.content.some((p) => p.type === 'tool-result' && p.toolCallId === bash.tcId));
+    const noteIndex = result.findIndex((m) => m.role === 'user' && typeof m.content === 'string' && m.content.includes('<compacted-edits>'));
+
+    expect(bashResultIndex).toBe(bashAssistantIndex + 1);
+    expect(noteIndex).toBe(bashResultIndex + 1);
+    expect(getCompactionNotes(result)).toHaveLength(1);
+    expect(getCompactionNotes(result)[0].content).toContain('- src/a.ts');
   });
 
   it('does not collapse edits in protected zone', () => {

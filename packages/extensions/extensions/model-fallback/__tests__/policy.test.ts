@@ -23,12 +23,17 @@ describe('Model Fallback policy', () => {
       });
     });
 
-    it.each(['', 'no-slash', '/missing-provider', 'missing-model/', 'bad /model', null, 123])(
+    it.each(['', 'no-slash', '/missing-provider', 'missing-model/', 'missing-model/ ', null, 123])(
       'rejects invalid model ID %j',
       (value) => {
         expect(parseModelSelection(value)).toBeNull();
       },
     );
+
+    it('trims whitespace around the provider and model parts', () => {
+      expect(parseModelSelection('  openrouter/model-a  ')).toEqual({ providerId: 'openrouter', modelId: 'model-a' });
+      expect(parseModelSelection('bad /model-a')).toEqual({ providerId: 'bad', modelId: 'model-a' });
+    });
   });
 
   describe('parseModelFallbackConfig', () => {
@@ -59,21 +64,36 @@ describe('Model Fallback policy', () => {
       });
     });
 
+    it('normalizes whitespace in fallbackModelId', () => {
+      expect(parseModelFallbackConfig({ fallbackModelId: ' backup /model-a ' })).toEqual({
+        ...DEFAULT_MODEL_FALLBACK_CONFIG,
+        fallbackModelId: 'backup/model-a',
+      });
+    });
+
     it.each([
       { customErrorCodes: 'ENTITLEMENT_ERROR' },
       { customErrorCodes: [42] },
       { customErrorPatterns: 'pattern' },
       { customErrorPatterns: [null] },
-    ])('rejects invalid custom list %j', (value) => {
-      expect(() => parseModelFallbackConfig(value)).toThrow();
+    ])('drops invalid custom list entries %j', (value) => {
+      expect(parseModelFallbackConfig(value)).toEqual(DEFAULT_MODEL_FALLBACK_CONFIG);
     });
 
-    it('rejects invalid regular expression patterns', () => {
-      expect(() => parseModelFallbackConfig({ customErrorPatterns: ['not subscribed', '[invalid'] })).toThrow(/invalid regular expression/i);
+    it('skips invalid regular expression patterns and reports a warning', () => {
+      const warnings: string[] = [];
+      expect(parseModelFallbackConfig({ customErrorPatterns: ['not subscribed', '[invalid'] }, (message) => warnings.push(message))).toEqual({
+        ...DEFAULT_MODEL_FALLBACK_CONFIG,
+        customErrorPatterns: ['not subscribed'],
+      });
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toMatch(/invalid.*regular expression/i);
     });
 
-    it.each([null, [], { enabled: 'yes' }, { fallbackModelId: 'invalid' }])('rejects invalid config %j', (value) => {
-      expect(() => parseModelFallbackConfig(value)).toThrow();
+    it.each([null, [], { enabled: 'yes' }, { fallbackModelId: 'invalid' }])('falls back to defaults for invalid config %j', (value) => {
+      const warnings: string[] = [];
+      expect(parseModelFallbackConfig(value, (message) => warnings.push(message))).toEqual(DEFAULT_MODEL_FALLBACK_CONFIG);
+      expect(warnings).not.toHaveLength(0);
     });
   });
 

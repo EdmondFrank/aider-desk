@@ -12,7 +12,7 @@ const quote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
 export default class SudoExtension implements Extension {
   static metadata = {
     name: 'Sudo',
-    version: '1.0.0',
+    version: '1.1.0',
     description: 'Password dialog and optional session remembering for sudo in Power bash (Linux)',
     author: 'wladimiiir',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/sudo/icon.png',
@@ -46,11 +46,12 @@ export default class SudoExtension implements Extension {
   async onToolFinished(event: ToolFinishedEvent, context: ExtensionContext): Promise<void> {
     if (event.toolName !== 'power---bash' || !event.output || typeof event.output !== 'object') return;
     const output = event.output as { exitCode?: unknown };
-    if (typeof output.exitCode === 'number' && output.exitCode !== 0) {
-      const prefix = `${context.getProjectDir()}\0`;
-      for (const key of this.passwords.keys()) {
-        if (key.startsWith(prefix)) this.passwords.delete(key);
-      }
+    if (typeof output.exitCode !== 'number' || output.exitCode === 0) return;
+    const command = event.input?.command;
+    if (typeof command !== 'string' || !/\bsudo\b/.test(command)) return;
+    const prefix = `${context.getProjectDir()}\0`;
+    for (const key of this.passwords.keys()) {
+      if (key.startsWith(prefix)) this.passwords.delete(key);
     }
   }
 

@@ -8,6 +8,9 @@ import {
   MessageViewMode,
   MessageStyle,
   ProjectData,
+  ProjectTabGroup,
+  ProjectTabGroupAction,
+  ProjectTabLayout,
   ProjectSettings,
   ProjectStartMode,
   ProviderProfile,
@@ -18,6 +21,7 @@ import {
 } from '@common/types';
 import { normalizeBaseDir } from '@common/utils';
 
+import { applyProjectTabGroupAction, normalizeProjectTabGroupColor, orderProjectTabs, pruneProjectTabGroups } from './project-tab-layout';
 import { migrateSettingsV0toV1 } from './migrations/v0-to-v1';
 import { migrateSettingsV1toV2 } from './migrations/v1-to-v2';
 import { migrateSettingsV2toV3 } from './migrations/v2-to-v3';
@@ -92,6 +96,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   },
   server: {
     enabled: false,
+    host: '0.0.0.0',
     readonly: false,
     readonlyExtensionUi: true,
     basicAuth: {
@@ -149,6 +154,7 @@ interface StoreSchema {
   activationMilestones?: ActivationMilestones;
   windowState: WindowState;
   openProjects: ProjectData[];
+  projectTabGroups?: ProjectTabGroup[];
   recentProjects: string[]; // baseDir paths of recently closed projects
   settings: SettingsData;
   providers: ProviderProfile[];
@@ -438,26 +444,28 @@ export class Store {
   }
 
   setOpenProjects(projects: ProjectData[]): void {
-    this.store.set('openProjects', projects);
+    const groups = this.getProjectTabGroups();
+    const prunedGroups = pruneProjectTabGroups(groups, projects);
+    if (prunedGroups.length !== groups.length || prunedGroups.some((group, index) => group.projectDirs.length !== groups[index].projectDirs.length)) {
+      this.store.set({ openProjects: projects, projectTabGroups: prunedGroups });
+    } else {
+      this.store.set('openProjects', projects);
+    }
+  }
+
+  getProjectTabGroups(): ProjectTabGroup[] {
+    return (this.store.get('projectTabGroups') ?? []).map((group) => ({ ...group, color: normalizeProjectTabGroupColor(group.color) }));
+  }
+
+  updateProjectTabGroups(action: ProjectTabGroupAction): ProjectTabLayout {
+    const layout = applyProjectTabGroupAction({ projects: this.getOpenProjects(), groups: this.getProjectTabGroups() }, action, uuidv4);
+    this.store.set({ openProjects: layout.projects, projectTabGroups: layout.groups });
+    return layout;
   }
 
   updateOpenProjectsOrder(baseDirs: string[]): ProjectData[] {
-    const currentProjects = this.getOpenProjects();
-    const orderedProjects: ProjectData[] = [];
-    const currentProjectsMap = new Map(currentProjects.map((project) => [normalizeBaseDir(project.baseDir), project]));
-
-    for (const baseDir of baseDirs) {
-      const project = currentProjectsMap.get(normalizeBaseDir(baseDir));
-      if (project) {
-        orderedProjects.push(project);
-      } else {
-        // This case should ideally not happen if baseDirs comes from the existing open projects.
-        // If it can happen, we might need to decide how to handle it (e.g., log a warning).
-        logger.warn(`Project with baseDir ${baseDir} not found in current open projects during reorder.`);
-      }
-    }
-
-    this.setOpenProjects(orderedProjects);
+    const orderedProjects = orderProjectTabs(this.getOpenProjects(), this.getProjectTabGroups(), baseDirs);
+    this.store.set('openProjects', orderedProjects);
     return orderedProjects;
   }
 

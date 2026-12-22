@@ -4,7 +4,7 @@ This fork turns AiderDesk into a **lean, headless web server** that runs directl
 [Bun](https://bun.sh) — no Electron, no Node entry point, no Python/Aider bootstrap, and a
 much smaller memory/CPU footprint with near-instant startup.
 
-It is based on upstream **0.95.0** and targeted at the Bun runtime only.
+It is based on upstream **0.97.0** and targeted at the Bun runtime only.
 
 It is designed to keep **upstream sync cheap**: almost everything new lives in
 `src/main/fork/`, and the changes to shared upstream files are small and isolated.
@@ -61,7 +61,7 @@ Bun is the only supported runtime: the fork has no Node entry point.
 
 | File | Change |
 | --- | --- |
-| `package.json` | Added `install:lite`, `build:renderer`, `build:lite`, `start:lite`, `download:probe`; `prebuild:server` now runs the standalone renderer build instead of `electron-vite build`; `postinstall` drops the Electron-only steps **and the `probe` download** (the lite profile has no `probe` dependency — run `npm run download:probe` to opt back in); `build:extensions` uses `cd packages/extensions && npm run build` because Bun rewrites `npm` → `bun` in scripts and ignores npm's `--workspace` flag; `cloudflared` moved from `dependencies` to `optionalDependencies` so `install:lite` can skip its ~40 MB postinstall while the lazy import keeps the build working without it; `build:renderer` sets `AIDER_DESK_LITE=true`, the renderer's single source of truth; `build:lite` inlines the renderer + server steps instead of delegating to `build:server`, so the Electron-only `postbuild:server` (`npm rebuild`) stays out of the lite build. |
+| `package.json` | Added `install:lite`, `build:renderer`, `build:lite`, `start:lite`, `download:probe` (upstream's `engines.node >= 24` is kept for the Electron build; the lite profile runs on Bun); `prebuild:server` now runs the standalone renderer build instead of `electron-vite build`; `postinstall` drops the Electron-only steps **and the `probe` download** (the lite profile has no `probe` dependency — run `npm run download:probe` to opt back in); `build:extensions` uses `cd packages/extensions && npm run build` because Bun rewrites `npm` → `bun` in scripts and ignores npm's `--workspace` flag; `cloudflared` moved from `dependencies` to `optionalDependencies` so `install:lite` can skip its ~40 MB postinstall while the lazy import keeps the build working without it; `build:renderer` sets `AIDER_DESK_LITE=true`, the renderer's single source of truth; `build:lite` inlines the renderer + server steps instead of delegating to `build:server`, so the Electron-only `postbuild:server` (`npm rebuild`) stays out of the lite build. |
 | `vitest.config.node.ts`, `vitest.config.web.ts` | Preload `scripts/zlib-zstd-shim.cjs` so `undici` imports do not crash the test runner on runtimes without zstd. |
 | `vite.config.server.ts` | Aliases `node:sqlite` to the shim, marks `/^bun:/` external, emits **two** entries (`runner` and `runner-lite`), and injects a per-entry `banner` that defaults the lite server's port to `23456` (it must be baked in before the shared chunk computes `SERVER_PORT`). |
 | `src/main/telemetry/telemetry-manager.ts` | In the lite profile only, skips loading the heavy OpenTelemetry module when no PostHog key and no tracing exporter (`LANGFUSE_*` / `POSTHOG_API_KEY` env) is configured. Tracing still initializes and flushes on shutdown, as upstream expects. |
@@ -79,8 +79,7 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `packages/extensions/extensions/code-mode-lua/` | UI extension rendering `mcp-hub` `code_mode` tool messages with Lua highlighting (fork feature). |
 | `src/main/network-manager.ts` | Installs the Bun-native fetch wrapper ahead of everything else in the lite profile; the undici dispatcher path stays for Node/Electron. |
 | `src/main/managers.ts` | HTTP server `keepAliveTimeout`/`headersTimeout` raised and `TCP_NODELAY` enabled. |
-| `src/main/server/api-compression.ts`, `src/main/server/server-controller.ts` | gzip for `/api` JSON responses above 1 KiB; `text/event-stream` is filtered out so the `run-prompt` SSE body is never encoded (a gzip/brotli encoder only flushes on end, which would deliver a whole completion at once). |
-| `src/main/connector/connector-manager.ts` | Socket.IO `pingInterval`/`pingTimeout` and `perMessageDeflate` (1 KiB threshold). |
+| `src/main/connector/connector-manager.ts` | Shorter Socket.IO `pingInterval` (25 s) / `pingTimeout` (60 s) so a dead browser client is detected in about a minute instead of ten. `perMessageDeflate` (1 KiB threshold, `serverNoContextTakeover`) is upstream 0.97.0's. |
 | `src/main/server/rest-api/prompt-api.ts` | 15 s `: ping` keep-alive on the `run-prompt` SSE stream. |
 | `src/main/models/model-manager.ts` | Conditional GET (`If-None-Match` / `If-Modified-Since`) for `models.dev`; compact cache writes. |
 | `src/renderer/src/api/browser-api.ts`, `readonly-browser-api.ts` | Socket.IO connects over WebSocket first, with polling as fallback. |
@@ -98,6 +97,8 @@ Bun is the only supported runtime: the fork has no Node entry point.
 The 0.90.0 branch added a collapsible file list to the updated-files diff dialog (collapsing sidebar on desktop, drawer on mobile). Upstream 0.93.0 shipped the same feature — a collapsing desktop sidebar, slide-in file and change-request drawers on portrait mobile, and unified diffs at phone width — so on the 0.93.0 port `DiffFilesSidebar.tsx` and `UpdatedFilesDiffModal.tsx` were reset to upstream and the fork's `UpdatedFilesDiffModal.fileList.test.tsx` (and its locale keys) were dropped.
 
 The fork's streaming message renderer (`src/renderer/src/fork/stream-render/`) is gone as well. It split a growing answer at safe markdown boundaries and memoized the slices; 0.94.0 does the same upstream — `parseMessageContent` reuses a settled prefix cache and only scans the unsettled suffix, renders top-level blocks as memoized `MarkdownBlock`s and skips math plugins on non-math blocks — so `useParsedContent.ts` is back to the upstream hook and its boundary tests were dropped with the module.
+
+Upstream 0.97.0 added REST response compression (`api-compression.ts` with `createApiCompressionMiddleware`, excluding SSE, binary downloads and the SSE `Accept` case) and Socket.IO `perMessageDeflate` (with `serverNoContextTakeover`). The fork's own compression middleware and its test were dropped, `server-controller.ts` is back to upstream, and the duplicate deflate option was removed; only the shorter Socket.IO ping timeout remains fork-specific.
 
 **No upstream files are deleted.**
 
@@ -183,6 +184,7 @@ time rather than being listed directly in the toolset.
 | Env var | Default | Description |
 | --- | --- | --- |
 | `AIDER_DESK_PORT` | `23456` (lite; upstream is `24337`) | HTTP port. |
+| `AIDER_DESK_HOST` | server `host` setting (upstream default `0.0.0.0`) | Bind address for the HTTP server (upstream 0.97.0); loopback while the server is stopped. |
 | `AIDER_DESK_DATA_DIR` | `~/Library/Application Support/aider-desk-dev-nodejs` (non-Electron) | Where settings, DBs and logs live. See *Migrating from the Electron release*. |
 | `AIDER_DESK_PROJECTS` | – | Comma-separated project paths to open at startup. |
 | `AIDER_DESK_MEMORY_ENABLED` | `false` (lite) | Set to `true` to re-enable memory embeddings. |
@@ -290,7 +292,7 @@ Memory embeddings (`@huggingface/transformers`, `@lancedb/lancedb`) are not ship
 | App bring-up after entry runs | **~88 ms** |
 | Memory footprint — Bun | **~333 MB** |
 | Server bundle `require()` (module eval) | ~1.09 s, 341 MB RSS (was ~1.24 s, 395 MB) |
-| Renderer entry chunk | 20.02 MB (was 20.92 MB on 0.93.0) |
+| Renderer entry chunk | 20.07 MB (was 20.02 MB on 0.95.0) |
 | Idle CPU | ~0.2% |
 | Bare Bun baseline | ~22 MB |
 
@@ -316,8 +318,9 @@ itself). See *Optional next steps*.
    do not commit them.
 5. To temporarily remove the fork behaviour, build/run upstream instead:
    `npm run build:server && npm run start:server`.
-6. `src/main/extensions/__tests__/extension-module-hooks.test.ts` (0.95.0) needs
-   `module.registerHooks`, i.e. Node >= 22.15 / 23.5. Bun and older Node builds expose no
+6. `src/main/extensions/__tests__/extension-module-hooks.test.ts` needs
+   `module.registerHooks`, i.e. Node >= 22.15 / 23.5 (upstream 0.97.0 requires Node >= 24).
+   Bun and older Node builds expose no
    such export, so the file skips itself there; imported extension helpers are then not
    refreshed on reload in that runtime, which the loader logs as a warning.
 

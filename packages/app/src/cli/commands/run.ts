@@ -319,6 +319,8 @@ const runPrompt = async (
     agentProfile?: string;
     taskId?: string;
     autostart?: boolean;
+    projectDir?: string;
+    background?: boolean;
   },
 ): Promise<void> => {
   const port = resolvePort(opts.port ? parseInt(opts.port) : undefined);
@@ -326,7 +328,7 @@ const runPrompt = async (
   const format = opts.format === 'json' ? 'json' : 'text';
   const quiet = opts.quiet;
 
-  const projectDir = process.cwd();
+  const projectDir = opts.projectDir || process.cwd();
 
   // Build prompt from args + stdin
   let prompt = messages.join(' ').trim();
@@ -397,6 +399,38 @@ const runPrompt = async (
   }
   const body = JSON.stringify(requestBody);
   let reqClosed = false;
+
+  if (opts.background) {
+    const response = await fetchJSON(host, port, '/api/run-prompt', 'POST', {
+      ...requestBody,
+      executionMode: 'run_in_background',
+    });
+    if (response.status !== 202) {
+      process.stderr.write(
+        `Error: Failed to start background task: ${
+          typeof (response.data as { error?: string })?.error === 'string'
+            ? (response.data as { error?: string }).error
+            : `HTTP ${response.status}`
+        }\n`,
+      );
+      if (spawnedProcess) {
+        killProcess(spawnedProcess);
+      }
+      process.exit(1);
+    }
+    const taskId = (response.data as { taskId?: string }).taskId || '';
+    if (format === 'json') {
+      process.stdout.write(JSON.stringify({ type: 'run-started', taskId, projectDir }) + '\n');
+    } else {
+      process.stdout.write(`Task started in the background.\nTask ID: ${taskId}\n`);
+      process.stdout.write(`Inspect it with: aiderdesk tasks get ${taskId}\n`);
+    }
+    if (spawnedProcess) {
+      killProcess(spawnedProcess);
+    }
+    process.exit(0);
+  }
+
 
   const sseResponse = await requestSSEStream(host, port, body);
   const taskId = sseResponse.taskId;
@@ -757,15 +791,37 @@ const runInteractiveStream = async (args: InteractiveRunArgs): Promise<void> => 
 export function registerRunCommand(program: Command): void {
   program
     .command('run [message...]')
-    .description('Run a prompt non-interactively and stream output')
+    .description(
+      'Run a prompt non-interactively, stream the response, and exit on completion.\n'
+        + 'Connects to a running AiderDesk server (or starts one with --autostart).\n'
+        + 'Uses the current directory as the project, or the directory given with --project-dir.\n'
+        + 'Content piped via stdin is appended to the prompt.',
+    )
     .option('-p, --port <port>', 'server port (env: AIDER_DESK_PORT)', parseInt)
     .option('--host <host>', `server host (default: ${DEFAULT_HOST})`)
-    .option('-f, --format <format>', 'output format: text (default) or json', 'text')
-    .option('-q, --quiet', 'suppress progress indicators')
+    .option('--project-dir <dir>', 'project directory to run in (default: current working directory)')
+    .option('-f, --format <format>', 'output format: text (default) or json (streams one JSON event per line; with --quiet, emits only the final response event)', 'text')
+    .option('-q, --quiet', 'suppress progress indicators and tool call output')
     .option('-m, --model <model>', 'model to use (format: provider/model, e.g. openai/gpt-4o)')
     .option('-a, --agent-profile <id>', 'agent profile ID to use')
     .option('-t, --task-id <id>', 'run on an existing task instead of creating a new one')
     .option('--autostart', 'automatically start the server if not running and stop it when done')
+    .option('--background', 'start the prompt in the background, print the task ID and exit immediately')
+    .addHelpText(
+      'after',
+      `
+Examples:
+  aiderdesk run "What does this project do?"
+  cat README.md | aiderdesk run "Summarize this file"
+  aiderdesk run -q -f json "Fix the failing test" | jq -r '.data.content'
+  aiderdesk run -a code-reviewer -m anthropic/claude-sonnet-4 "Review this" < diff.txt
+  aiderdesk run --project-dir /path/to/repo --background "Implement issue #123"
+
+Notes:
+  - Exit codes: 0 = success, 1 = failure, 130 = interrupted (Ctrl+C).
+  - New tasks run with autonomous mode; resumed tasks keep their existing mode.
+  - If the agent asks a question, use 'aiderdesk answer <taskId> <answer>' to respond.`,
+    )
     .action((messages, opts) => {
       runPrompt(messages, opts);
     });

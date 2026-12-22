@@ -8,7 +8,7 @@ import type { LogAction, LogData } from '@common/types';
 import { render } from '@/__tests__/render';
 import { createMockApi } from '@/__tests__/mocks/api';
 import { useApi } from '@/contexts/ApiContext';
-import { setMessages, useTaskStore } from '@/stores/taskStore';
+import { setMessages, updateTaskState, useTaskStore } from '@/stores/taskStore';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -45,6 +45,8 @@ describe('useTaskLogHandlers', () => {
       return () => {};
     });
     useTaskStore.getState().unloadTask('task-123');
+    // the handlers under test operate on an open (loaded) task
+    updateTaskState('task-123', { loaded: true });
     setMessages('task-123', () => []);
   });
 

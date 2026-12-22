@@ -44,10 +44,10 @@
     "parsing"
   ],
   "dependencies": {
-    "glob": "^13.0.6",
+    "glob": "^15.0.3",
     "graphology": "^0.26.0",
     "graphology-metrics": "^2.4.0",
-    "minimatch": "10.2.6",
+    "minimatch": "^11.0.12",
     "simple-git": "^4.0.2",
     "web-tree-sitter": "^0.26.6"
   },

@@ -611,7 +611,7 @@ describe('Task - findSkillActivationMessages', () => {
       await resumed;
       expect(returned).toBe(true);
       if (mode === 'agent') {
-        expect(mockExtensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { responses: [] }, mockProject, task);
+        expect(mockExtensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { messages: [] }, mockProject, task);
       } else {
         expect(mockExtensionManager.dispatchEvent).not.toHaveBeenCalledWith('onPromptFinished', expect.anything(), expect.anything(), expect.anything());
       }
@@ -659,7 +659,7 @@ describe('Task - findSkillActivationMessages', () => {
 
       await task.resumeTask();
 
-      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['release message'], 'agent');
+      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['release message'], 'agent', undefined);
       expect(await contextManager.contextManager.getContextMessages()).toEqual([]);
       expect(mockEventManager.sendTaskMessageRemoved).toHaveBeenCalledWith(baseDir, taskId, ['saved-command']);
     });
@@ -676,7 +676,7 @@ describe('Task - findSkillActivationMessages', () => {
 
       await task.resumeTask();
 
-      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['this', 'is', 'a', 'message'], 'agent');
+      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['this', 'is', 'a', 'message'], 'agent', undefined);
       expect(await contextManager.contextManager.getContextMessages()).toEqual([]);
       expect(mockEventManager.sendTaskMessageRemoved).toHaveBeenCalledWith(baseDir, taskId, ['saved-command']);
     });
@@ -694,7 +694,7 @@ describe('Task - findSkillActivationMessages', () => {
 
       await task.redoUserPrompt('saved-command', 'agent');
 
-      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['release', 'message'], 'agent');
+      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['release', 'message'], 'agent', undefined);
       expect(await contextManager.contextManager.getContextMessages()).toEqual([]);
       expect(mockEventManager.sendTaskMessageRemoved).toHaveBeenCalledWith(baseDir, taskId, ['saved-command']);
     });

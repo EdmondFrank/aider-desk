@@ -28,6 +28,7 @@ import {
   QueuedPromptsUpdatedData,
   ResponseChunkData,
   ResponseCompletedData,
+  StartServerOptions,
   SettingsData,
   SystemLogLevel,
   TaskCreatedData,
@@ -52,6 +53,8 @@ import { compareBaseDirs } from '@common/utils';
 
 import './index.d';
 
+import { isTrustedRendererContext } from './renderer-trust';
+
 const api: ApplicationAPI = {
   getRendererProcessMemoryInfo: () => process.getProcessMemoryInfo(),
   isOpenLogsDirectorySupported: () => true,
@@ -60,7 +63,7 @@ const api: ApplicationAPI = {
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   trackOnboarding: (action) => ipcRenderer.invoke('track-onboarding', action),
   isManageServerSupported: () => true,
-  startServer: (username?: string, password?: string) => ipcRenderer.invoke('start-server', username, password),
+  startServer: (username?: string, password?: string, options?: StartServerOptions) => ipcRenderer.invoke('start-server', username, password, options),
   stopServer: () => ipcRenderer.invoke('stop-server'),
   startCloudflareTunnel: () => ipcRenderer.invoke('start-cloudflare-tunnel'),
   stopCloudflareTunnel: () => ipcRenderer.invoke('stop-cloudflare-tunnel'),
@@ -71,8 +74,8 @@ const api: ApplicationAPI = {
   resetTask: (baseDir, taskId) => ipcRenderer.send('reset-task', baseDir, taskId),
   restartAiderConnector: (baseDir, taskId) => ipcRenderer.send('restart-aider-connector', baseDir, taskId),
   runPrompt: (baseDir, taskId, prompt, mode, images, userMessageId) => ipcRenderer.send('run-prompt', baseDir, taskId, prompt, mode, images, userMessageId),
-  savePrompt: (baseDir, taskId, prompt) => ipcRenderer.invoke('save-prompt', baseDir, taskId, prompt),
-  saveEditedPrompt: (baseDir, taskId, messageId, prompt) => ipcRenderer.invoke('save-edited-prompt', baseDir, taskId, messageId, prompt),
+  savePrompt: (baseDir, taskId, prompt, images) => ipcRenderer.invoke('save-prompt', baseDir, taskId, prompt, images),
+  saveEditedPrompt: (baseDir, taskId, messageId, prompt, images) => ipcRenderer.invoke('save-edited-prompt', baseDir, taskId, messageId, prompt, images),
   redoUserPrompt: (baseDir, taskId, messageId, mode, updatedPrompt?, updatedImages?) =>
     ipcRenderer.send('redo-user-prompt', baseDir, taskId, messageId, mode, updatedPrompt, updatedImages),
   resumeTask: (baseDir, taskId) => ipcRenderer.send('resume-task', baseDir, taskId),
@@ -87,6 +90,8 @@ const api: ApplicationAPI = {
   isGetPathForFileSupported: () => true,
   getPathForFile: (file) => webUtils.getPathForFile(file),
   getOpenProjects: () => ipcRenderer.invoke('get-open-projects'),
+  getProjectTabGroups: () => ipcRenderer.invoke('get-project-tab-groups'),
+  updateProjectTabGroups: (action) => ipcRenderer.invoke('update-project-tab-groups', action),
   checkProject: (baseDir) => ipcRenderer.invoke('check-project', baseDir),
   addOpenProject: (baseDir) => ipcRenderer.invoke('add-open-project', baseDir),
   setActiveProject: (baseDir) => ipcRenderer.invoke('set-active-project', baseDir),
@@ -110,6 +115,7 @@ const api: ApplicationAPI = {
   getUpdatedFileContents: (baseDir, taskId, filePath, commitHash, previousPath) =>
     ipcRenderer.invoke('get-updated-file-contents', baseDir, taskId, filePath, commitHash, previousPath),
   addFileToGit: (baseDir, taskId, filePath) => ipcRenderer.invoke('add-file-to-git', baseDir, taskId, filePath),
+  ignoreAiderDeskDir: (baseDir, taskId) => ipcRenderer.invoke('ignore-aider-desk-dir', baseDir, taskId),
   restoreFile: (baseDir, taskId, filePath, previousPath) => ipcRenderer.invoke('restore-file', baseDir, taskId, filePath, previousPath),
   readImage: (baseDir, taskId, filePath) => ipcRenderer.invoke('read-image', baseDir, taskId, filePath),
   readFile: (baseDir, taskId, filePath) => ipcRenderer.invoke('read-file', baseDir, taskId, filePath),
@@ -147,6 +153,8 @@ const api: ApplicationAPI = {
 
   loadMcpServerTools: (serverName, config?: McpServerConfig, projectDir?: string) =>
     ipcRenderer.invoke('load-mcp-server-tools', serverName, config, projectDir),
+  loadMcpServerSkills: (serverName: string, config?: McpServerConfig, projectDir?: string) =>
+    ipcRenderer.invoke('load-mcp-server-skills', serverName, config, projectDir),
   reloadMcpServers: (projectDir?: string, force = false) => ipcRenderer.invoke('reload-mcp-servers', projectDir, force),
   reloadMcpServer: (serverName: string, config: McpServerConfig) => ipcRenderer.invoke('reload-mcp-server', serverName, config),
   getMcpOAuthStatus: (serverName: string, config?: McpServerConfig, projectDir?: string) =>
@@ -174,8 +182,8 @@ const api: ApplicationAPI = {
     ipcRenderer.invoke('update-extension', extensionId, repositoryUrl, projectDir),
   reloadExtension: (filePath: string, projectDir?: string) => ipcRenderer.invoke('reload-extension', filePath, projectDir),
   getTaskStateDefinitions: (projectDir?: string) => ipcRenderer.invoke('get-task-state-definitions', projectDir),
-  getExtensionUIComponents: (placement?: string, projectDir?: string, taskId?: string) =>
-    ipcRenderer.invoke('get-extension-ui-components', placement, projectDir, taskId),
+  getExtensionUIComponents: (placement?: string, projectDir?: string, taskId?: string, extensionId?: string) =>
+    ipcRenderer.invoke('get-extension-ui-components', placement, projectDir, taskId, extensionId),
   getUIExtensionData: (extensionId: string, componentId: string, projectDir?: string, taskId?: string) =>
     ipcRenderer.invoke('get-extension-ui-data', extensionId, componentId, projectDir, taskId),
   executeUIExtensionAction: (extensionId: string, componentId: string, action: string, args: unknown[], projectDir?: string, taskId?: string) =>
@@ -753,7 +761,8 @@ const api: ApplicationAPI = {
 
   // Terminal operations
   isTerminalSupported: () => true,
-  createTerminal: (baseDir, taskId, cols, rows) => ipcRenderer.invoke('terminal-create', baseDir, taskId, cols, rows),
+  createTerminal: (baseDir, taskId, cols, rows, pinned) => ipcRenderer.invoke('terminal-create', baseDir, taskId, cols, rows, pinned),
+  setTerminalPinned: (terminalId, pinned, taskId) => ipcRenderer.invoke('terminal-set-pinned', terminalId, pinned, taskId),
   writeToTerminal: (terminalId, data) => ipcRenderer.invoke('terminal-write', terminalId, data),
   resizeTerminal: (terminalId, cols, rows) => ipcRenderer.invoke('terminal-resize', terminalId, cols, rows),
   closeTerminal: (terminalId) => ipcRenderer.invoke('terminal-close', terminalId),
@@ -856,15 +865,20 @@ const api: ApplicationAPI = {
   getAiderConnectorStatus: (): Promise<AiderConnectorStatus> => ipcRenderer.invoke('get-aider-connector-status'),
 };
 
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI);
-    contextBridge.exposeInMainWorld('api', api);
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error(error);
+// Fail-closed: privileged APIs are exposed only when the main frame's document is
+// the trusted application renderer (see renderer-trust.ts). External pages, other
+// local servers, unrelated file paths and subframes get neither bridge.
+if (isTrustedRendererContext(process.argv)) {
+  if (process.contextIsolated) {
+    try {
+      contextBridge.exposeInMainWorld('electron', electronAPI);
+      contextBridge.exposeInMainWorld('api', api);
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error(error);
+    }
+  } else {
+    window.electron = electronAPI;
+    window.api = api;
   }
-} else {
-  window.electron = electronAPI;
-  window.api = api;
 }

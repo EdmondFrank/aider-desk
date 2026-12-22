@@ -9,7 +9,7 @@ import type { Message, ResponseChunkData, ResponseCompletedData, ResponseMessage
 import { render } from '@/__tests__/render';
 import { createMockApi } from '@/__tests__/mocks/api';
 import { useApi } from '@/contexts/ApiContext';
-import { setMessages, useTaskStore } from '@/stores/taskStore';
+import { setMessages, updateTaskState, useTaskStore } from '@/stores/taskStore';
 
 vi.mock('@/contexts/ApiContext', () => ({
   useApi: vi.fn(),
@@ -64,6 +64,8 @@ describe('useTaskResponseHandlers', () => {
       return () => {};
     });
     useTaskStore.getState().unloadTask('task-123');
+    // the handlers under test operate on an open (loaded) task
+    updateTaskState('task-123', { loaded: true });
     setMessages('task-123', () => []);
     cleanupProcessingResponseMessage('task-123');
   });

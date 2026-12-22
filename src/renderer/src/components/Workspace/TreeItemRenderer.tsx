@@ -1,6 +1,6 @@
 import { ContextFile, OS, TokensCost, UpdatedFile } from '@common/types';
 import { memo, MouseEvent, useCallback, useMemo } from 'react';
-import { HiChevronDown, HiChevronRight, HiPlus, HiX } from 'react-icons/hi';
+import { HiChevronDown, HiChevronRight, HiOutlineFolderRemove, HiPlus, HiX } from 'react-icons/hi';
 import { MdUndo, MdOutlinePublic } from 'react-icons/md';
 import { TbPencilOff } from 'react-icons/tb';
 import { RiAlertLine, RiRobot2Line } from 'react-icons/ri';
@@ -33,6 +33,9 @@ type Props = {
   onFileDiffClick: (file: UpdatedFile) => void;
   onFilePreviewClick?: (filePath: string) => void;
   onAddFileToGit?: (filePath: string) => void;
+  onAddFolderToGit?: (folderPath: string) => void;
+  onIgnoreAiderDeskDir?: () => void;
+  isIgnoringAiderDesk?: boolean;
   addingFilesToGit?: Set<string>;
   onRevertFile: (filePath: string) => void;
   onDropFile: (item: TreeItem) => (e: MouseEvent<HTMLButtonElement>) => void;
@@ -59,6 +62,29 @@ const getDescendantRuleFilesLocal = (treeData: Record<string, TreeItem>, nodeId:
   return result;
 };
 
+const getStageableFilesLocal = (treeData: Record<string, TreeItem>, nodeId: string | number, updatedFiles: UpdatedFile[]): UpdatedFile[] => {
+  const node = treeData[String(nodeId)];
+  if (!node?.children) {
+    return [];
+  }
+  const result: UpdatedFile[] = [];
+  for (const childId of node.children) {
+    const child = treeData[String(childId)];
+    if (!child) {
+      continue;
+    }
+    if (child.isFolder) {
+      result.push(...getStageableFilesLocal(treeData, childId, updatedFiles));
+    } else {
+      const updatedFile = updatedFiles.find((f) => normalizePath(f.path) === normalizePath(child.file?.path || ''));
+      if (updatedFile && !updatedFile.commitHash && updatedFile.isUntracked) {
+        result.push(updatedFile);
+      }
+    }
+  }
+  return result;
+};
+
 export const TreeItemRenderer = ({
   item,
   title,
@@ -75,6 +101,9 @@ export const TreeItemRenderer = ({
   onFileDiffClick,
   onFilePreviewClick,
   onAddFileToGit,
+  onAddFolderToGit,
+  onIgnoreAiderDeskDir,
+  isIgnoringAiderDesk,
   addingFilesToGit,
   onRevertFile,
   onDropFile,
@@ -130,10 +159,20 @@ export const TreeItemRenderer = ({
 
   const showAdd = type === 'project' && !isContextFile && !isRuleFile;
   const showRemove = (type === 'context' || (type === 'project' && isContextFile)) && !isRuleFile;
+  const folderStageableFiles = useMemo(() => {
+    if (type !== 'updated' || !item.isFolder) {
+      return [];
+    }
+    return getStageableFilesLocal(treeData, item.index, updatedFiles);
+  }, [type, item.isFolder, item.index, treeData, updatedFiles]);
+
   const showAddToGit = type === 'updated' && updatedFile?.isUntracked && !item.isFolder && !updatedFile.commitHash && onAddFileToGit;
+  const showAddFolderToGit = type === 'updated' && item.isFolder && item.index !== 'root' && folderStageableFiles.length > 0 && onAddFolderToGit;
   const showRevert = type === 'updated' && updatedFile && !item.isFolder && !updatedFile.commitHash && !updatedFile.isUntracked;
   const showConflictWarning = type === 'updated' && updatedFile?.hasConflicts && !item.isFolder;
+  const showIgnoreAiderDeskDir = type === 'updated' && item.isFolder && item.index === '.aider-desk' && onIgnoreAiderDeskDir;
   const isAddingToGit = updatedFile ? addingFilesToGit?.has(updatedFile.path) : false;
+  const isAddingFolderToGit = item.isFolder ? (addingFilesToGit?.has(String(item.index)) ?? false) : false;
 
   const fileTokenInfo = fileTokensInfo?.[item.index];
   const fileTokenTooltip = fileTokenInfo ? `${fileTokenInfo.tokens || 0} ${t('usageDashboard.charts.tokens')}, $${(fileTokenInfo.cost || 0).toFixed(5)}` : '';
@@ -184,6 +223,16 @@ export const TreeItemRenderer = ({
     [updatedFile, onAddFileToGit],
   );
 
+  const handleAddFolderToGitClick = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation();
+      if (folderStageableFiles.length > 0 && onAddFolderToGit) {
+        onAddFolderToGit(String(item.index));
+      }
+    },
+    [folderStageableFiles.length, onAddFolderToGit, item.index],
+  );
+
   const handleRevertClick = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation();
@@ -192,6 +241,14 @@ export const TreeItemRenderer = ({
       }
     },
     [updatedFile, onRevertFile],
+  );
+
+  const handleIgnoreAiderDeskDirClick = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation();
+      onIgnoreAiderDeskDir?.();
+    },
+    [onIgnoreAiderDeskDir],
   );
 
   const renderChevron = () => {
@@ -285,6 +342,17 @@ export const TreeItemRenderer = ({
             )}
           </>
         )}
+        {showIgnoreAiderDeskDir && (
+          <Tooltip content={t('contextFiles.ignoreAiderDeskFolder')}>
+            <button
+              onClick={handleIgnoreAiderDeskDirClick}
+              disabled={isIgnoringAiderDesk}
+              className="px-1 py-1 rounded hover:bg-bg-tertiary disabled:opacity-50"
+            >
+              <HiOutlineFolderRemove className="w-4 h-4 text-warning" />
+            </button>
+          </Tooltip>
+        )}
         {showFolderCheckbox && folderRuleFiles.length > 0 && <TriStateCheckbox state={folderCheckState} onChange={handleFolderCheckboxToggle} />}
         {showRuleCheckbox && <TriStateCheckbox state={isRuleDisabled ? 'unchecked' : 'checked'} onChange={handleFileCheckboxToggle} />}
         {showConflictWarning && (
@@ -305,6 +373,17 @@ export const TreeItemRenderer = ({
         {showAdd && (
           <Tooltip content={t('contextFiles.addFileTooltip.cmd')}>
             <button onClick={onAddFile(item)} className="px-1 py-1 rounded hover:bg-bg-primary-light text-text-muted hover:text-text-primary">
+              <HiPlus className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
+        {showAddFolderToGit && (
+          <Tooltip content={t('contextFiles.addFolderToGit')}>
+            <button
+              onClick={handleAddFolderToGitClick}
+              disabled={isAddingFolderToGit}
+              className="px-1 py-1 rounded hover:bg-bg-primary-light text-text-muted-light hover:text-text-primary disabled:opacity-50"
+            >
               <HiPlus className="w-4 h-4" />
             </button>
           </Tooltip>

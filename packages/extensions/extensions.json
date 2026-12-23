@@ -28,7 +28,7 @@
         "ui"
       ],
       "iconUrl": "https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/agent-browser/icon.png",
-      "installCount": 37
+      "installCount": 38
     },
     {
       "id": "custom-task-statuses",
@@ -67,7 +67,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 50
+      "installCount": 51
     },
     {
       "id": "jev",
@@ -92,7 +92,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 75
+      "installCount": 76
     },
     {
       "id": "wakatime",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 249
+      "installCount": 254
     },
     {
       "id": "protected-paths",
@@ -197,7 +197,7 @@
       "capabilities": [
         "optimization"
       ],
-      "installCount": 85
+      "installCount": 86
     },
     {
       "id": "external-rules",
@@ -221,7 +221,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 129
+      "installCount": 131
     },
     {
       "id": "learn",
@@ -234,7 +234,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 174
+      "installCount": 176
     },
     {
       "id": "legacy-system-prompt",
@@ -274,7 +274,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 26
+      "installCount": 28
     },
     {
       "id": "rtk",
@@ -303,7 +303,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 47
+      "installCount": 48
     },
     {
       "id": "chunkhound-search",
@@ -340,7 +340,7 @@
         "context",
         "commands"
       ],
-      "installCount": 135
+      "installCount": 136
     },
     {
       "id": "context-autocompletion-words",
@@ -365,7 +365,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 152
+      "installCount": 154
     },
     {
       "id": "plannotator",
@@ -458,7 +458,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 80
+      "installCount": 81
     },
     {
       "id": "searxng-search",
@@ -471,7 +471,7 @@
         "tools",
         "search"
       ],
-      "installCount": 67
+      "installCount": 68
     },
     {
       "id": "seek",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 219
+      "installCount": 223
     },
     {
       "id": "verifier",
@@ -513,7 +513,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 106
+      "installCount": 107
     },
     {
       "id": "bmad",
@@ -539,7 +539,7 @@
         "providers",
         "agent-loop"
       ],
-      "installCount": 47
+      "installCount": 49
     },
     {
       "id": "auggie-sdk",
@@ -563,7 +563,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 26
+      "installCount": 27
     },
     {
       "id": "cursor-sdk",
@@ -589,7 +589,7 @@
         "providers",
         "agent-loop"
       ],
-      "installCount": 26
+      "installCount": 27
     },
     {
       "id": "checkpoints",
@@ -615,7 +615,7 @@
         "tools",
         "search"
       ],
-      "installCount": 172
+      "installCount": 174
     },
     {
       "id": "kanban",
@@ -652,7 +652,7 @@
         "agents",
         "example"
       ],
-      "installCount": 110
+      "installCount": 111
     },
     {
       "id": "wigolo",
@@ -665,7 +665,7 @@
         "tools",
         "search"
       ],
-      "installCount": 107
+      "installCount": 109
     },
     {
       "id": "destructive-command-guard",
@@ -678,7 +678,7 @@
         "security",
         "commands"
       ],
-      "installCount": 88
+      "installCount": 89
     },
     {
       "id": "git-log",
@@ -690,7 +690,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 101
+      "installCount": 102
     },
     {
       "id": "skill-gallery",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 276
+      "installCount": 281
     },
     {
       "id": "task-scheduler",
@@ -716,7 +716,7 @@
         "commands",
         "events"
       ],
-      "installCount": 62
+      "installCount": 63
     },
     {
       "id": "reasoning-selector",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 271
+      "installCount": 275
     },
     {
       "id": "dbx",

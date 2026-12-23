@@ -34,9 +34,10 @@ type Props = {
   onClose: () => void;
   onAddProject: (baseDir: string) => void;
   openProjects: ProjectData[];
+  locateOnly?: boolean;
 };
 
-export const OpenProjectDialog = ({ onClose, onAddProject, openProjects }: Props) => {
+export const OpenProjectDialog = ({ onClose, onAddProject, openProjects, locateOnly = false }: Props) => {
   const { t } = useTranslation();
   const { DIALOG_HOTKEYS } = useConfiguredHotkeys();
   const [mode, setMode] = useState<OpenProjectMode>(OpenProjectMode.Open);
@@ -62,6 +63,7 @@ export const OpenProjectDialog = ({ onClose, onAddProject, openProjects }: Props
     };
   }, []);
   const api = useApi();
+  const title = locateOnly ? t('projectTabs.locateFolder') : t('dialogs.openProjectTitle');
   const isProjectAlreadyOpen = openProjects.some((project) => project.baseDir === projectPath);
   const isRepoUrlValid = isValidRepositoryUrl(repositoryUrl);
 
@@ -260,7 +262,7 @@ export const OpenProjectDialog = ({ onClose, onAddProject, openProjects }: Props
 
   if (isChecking && !isCloning) {
     return (
-      <BaseDialog title={t('dialogs.openProjectTitle')} onClose={handleCancel}>
+      <BaseDialog title={title} onClose={handleCancel}>
         <div className="text-sm text-text-primary">{t('projectTrust.checking')}</div>
       </BaseDialog>
     );
@@ -268,7 +270,7 @@ export const OpenProjectDialog = ({ onClose, onAddProject, openProjects }: Props
 
   if (isCloning) {
     return (
-      <BaseDialog title={t('dialogs.openProjectTitle')} onClose={handleCancelClone} width={600}>
+      <BaseDialog title={title} onClose={handleCancelClone} width={600}>
         <div className="flex flex-col items-center justify-center gap-4 py-10">
           <CgSpinner className="w-10 h-10 animate-spin text-text-secondary" />
           <div className="text-sm text-text-primary">{t('dialogs.cloningProject')}</div>
@@ -285,7 +287,7 @@ export const OpenProjectDialog = ({ onClose, onAddProject, openProjects }: Props
 
   return (
     <ConfirmDialog
-      title={t('dialogs.openProjectTitle')}
+      title={title}
       onCancel={handleCancel}
       onConfirm={handleConfirm}
       confirmButtonText={mode === OpenProjectMode.Clone ? t('common.clone') : t('common.open')}
@@ -298,7 +300,7 @@ export const OpenProjectDialog = ({ onClose, onAddProject, openProjects }: Props
           {t('projectTrust.checkFailed')}
         </div>
       )}
-      <Tabs tabs={tabs} activeTabId={mode} onTabChange={handleModeChange} className="mb-3" />
+      {!locateOnly && <Tabs tabs={tabs} activeTabId={mode} onTabChange={handleModeChange} className="mb-3" />}
 
       {mode === OpenProjectMode.Open && (
         <>

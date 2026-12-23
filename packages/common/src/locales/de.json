@@ -2224,6 +2224,10 @@
     "moveRight": "Nach rechts verschieben"
   },
   "projectTabs": {
+    "unavailable": "Projektordner nicht verfügbar",
+    "unavailableHint": "Wenn du den Ordner verschoben oder umbenannt hast, wähle ihn erneut aus. Wenn das Laufwerk getrennt ist, verbinde es und versuche es erneut.",
+    "locateFolder": "Ordner suchen",
+    "relinkFailed": "Das Projekt konnte nicht neu verknüpft werden. Stelle sicher, dass der Ordner existiert und noch nicht geöffnet ist.",
     "confirmCloseTitle": "Projekt schließen",
     "confirmCloseMessage": "Möchten Sie \"{{project}}\" wirklich schließen?",
     "groups": {

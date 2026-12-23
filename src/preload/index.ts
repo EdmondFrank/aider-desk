@@ -95,6 +95,7 @@ const api: ApplicationAPI = {
   checkProject: (baseDir) => ipcRenderer.invoke('check-project', baseDir),
   addOpenProject: (baseDir) => ipcRenderer.invoke('add-open-project', baseDir),
   setActiveProject: (baseDir) => ipcRenderer.invoke('set-active-project', baseDir),
+  relinkProject: (baseDir, newBaseDir) => ipcRenderer.invoke('relink-project', baseDir, newBaseDir),
   removeOpenProject: (baseDir) => ipcRenderer.invoke('remove-open-project', baseDir),
   updateOpenProjectsOrder: (baseDirs) => ipcRenderer.invoke('update-open-projects-order', baseDirs),
   openNewWindow: () => ipcRenderer.invoke('create-new-window'),

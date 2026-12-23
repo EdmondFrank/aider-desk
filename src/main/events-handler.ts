@@ -173,7 +173,9 @@ export class EventsHandler {
   }
 
   async startProject(baseDir: string) {
-    await this.projectManager.startProject(baseDir);
+    if (!(await this.projectManager.startProject(baseDir))) {
+      throw new Error(`Project directory unavailable: ${baseDir}`);
+    }
   }
 
   async stopProject(baseDir: string): Promise<void> {
@@ -256,6 +258,13 @@ export class EventsHandler {
       this.telemetryManager.captureProjectOpened(this.store.getOpenProjects().length);
     }
     return this.store.getOpenProjects();
+  }
+
+  async relinkProject(baseDir: string, newBaseDir: string): Promise<ProjectTabLayout> {
+    if (!newBaseDir || !(await isProjectPath(newBaseDir)) || (await isProjectPath(baseDir))) {
+      throw new Error('Relinking requires an unavailable project and an existing destination directory');
+    }
+    return this.store.relinkProject(baseDir, newBaseDir);
   }
 
   removeOpenProject(baseDir: string): ProjectData[] {

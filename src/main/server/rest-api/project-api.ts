@@ -146,6 +146,10 @@ const AddOpenProjectSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
 });
 
+const RelinkProjectSchema = AddOpenProjectSchema.extend({
+  newProjectDir: z.string().min(1),
+});
+
 const SetActiveProjectSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
 });
@@ -2110,6 +2114,16 @@ export class ProjectApi extends BaseApi {
           return;
         }
         res.status(200).json(await this.eventsHandler.checkProject(parsed.projectDir));
+      }),
+    );
+
+    router.post(
+      '/project/relink',
+      this.handleRequest(async (req, res) => {
+        const parsed = this.validateRequest(RelinkProjectSchema, req.body, res);
+        if (parsed) {
+          res.json(await this.eventsHandler.relinkProject(parsed.projectDir, parsed.newProjectDir));
+        }
       }),
     );
 

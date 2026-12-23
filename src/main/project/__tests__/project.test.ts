@@ -7,6 +7,10 @@ vi.mock('@/logger', () => ({
     debug: vi.fn(),
   },
 }));
+vi.mock('@/utils/file-system', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/file-system')>()),
+  isProjectPath: async () => true,
+}));
 vi.mock('@/store');
 vi.mock('@/agent');
 vi.mock('@/data-manager');

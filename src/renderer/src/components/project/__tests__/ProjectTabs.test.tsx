@@ -58,6 +58,17 @@ describe('ProjectTabs groups', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('marks unavailable folders without removing their tabs', () => {
+    renderTabs({
+      availability: new Map([
+        ['/frontend', false],
+        ['/unrelated', true],
+      ]),
+    });
+    expect(screen.getByTitle('projectTabs.unavailable').closest('[role="tab"]')).toHaveTextContent('frontend');
+    expect(screen.getByRole('tab', { name: 'unrelated' })).toBeVisible();
+  });
+
   it('keeps the active tab visible and selects the right tab with the keyboard when siblings are hidden', () => {
     const onSetActiveProject = vi.fn();
     renderTabs({ onSetActiveProject });

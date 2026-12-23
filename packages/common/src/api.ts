@@ -144,6 +144,7 @@ export interface ApplicationAPI {
   updateProjectTabGroups: (action: ProjectTabGroupAction) => Promise<ProjectTabLayout>;
   checkProject: (baseDir: string) => Promise<ProjectCheckResult>;
   addOpenProject: (baseDir: string) => Promise<ProjectData[]>;
+  relinkProject: (baseDir: string, newBaseDir: string) => Promise<ProjectTabLayout>;
   setActiveProject: (baseDir: string) => Promise<ProjectData[]>;
   removeOpenProject: (baseDir: string) => Promise<ProjectData[]>;
   updateOpenProjectsOrder: (baseDirs: string[]) => Promise<ProjectData[]>;

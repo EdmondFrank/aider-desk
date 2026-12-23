@@ -2228,6 +2228,10 @@
     "moveRight": "오른쪽으로 이동"
   },
   "projectTabs": {
+    "unavailable": "프로젝트 폴더를 사용할 수 없습니다",
+    "unavailableHint": "폴더를 이동하거나 이름을 변경했다면 폴더를 찾아 프로젝트를 다시 연결하세요. 드라이브 연결이 끊겼다면 다시 연결한 후 재시도하세요.",
+    "locateFolder": "폴더 찾기",
+    "relinkFailed": "프로젝트를 다시 연결할 수 없습니다. 폴더가 존재하고 이미 열려 있지 않은지 확인하세요.",
     "confirmCloseTitle": "프로젝트 닫기",
     "confirmCloseMessage": "\"{{project}}\"을(를) 닫으시겠습니까?",
     "groups": {

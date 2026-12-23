@@ -3,6 +3,10 @@ import { ContextMessage, DefaultTaskState } from '@common/types';
 
 import { Project } from '../project';
 
+vi.mock('@/utils/file-system', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/file-system')>()),
+  isProjectPath: async () => true,
+}));
 const checkpointId = 'context.pre-compaction.002.json';
 
 const createProject = (messages: ContextMessage[] | null) => {

@@ -7,6 +7,10 @@ import { INTERNAL_TASK_ID } from '@/task';
 
 // Mock dependencies
 vi.mock('@/logger');
+vi.mock('@/utils/file-system', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/file-system')>()),
+  isProjectPath: async () => true,
+}));
 vi.mock('@/store');
 vi.mock('@/agent');
 vi.mock('@/telemetry');

@@ -14,6 +14,7 @@ import { useApi } from '@/contexts/ApiContext';
 type Props = {
   project: ProjectData;
   isActive: boolean;
+  unavailable?: boolean;
   onCloseProject: (baseDir: string) => void;
   onCloseOtherProjects: (baseDir: string) => void;
   onCloseAllProjects: () => void;
@@ -24,6 +25,7 @@ type Props = {
 export const SortableProjectTab = ({
   project,
   isActive,
+  unavailable,
   onCloseProject,
   onCloseOtherProjects,
   onCloseAllProjects,
@@ -103,7 +105,7 @@ export const SortableProjectTab = ({
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="touch-none">
       <Tab onContextMenu={handleRightClick} className={({ selected }) => getProjectTabClassName(selected, isProcessing)}>
-        <ProjectTabContent baseDir={project.baseDir} isActive={isActive} isProcessing={isProcessing} onClose={handleRequestClose} />
+        <ProjectTabContent baseDir={project.baseDir} isActive={isActive} unavailable={unavailable} isProcessing={isProcessing} onClose={handleRequestClose} />
       </Tab>
       {showCloseConfirm && (
         <ConfirmDialog

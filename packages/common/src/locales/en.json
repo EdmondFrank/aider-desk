@@ -2228,6 +2228,10 @@
     "moveRight": "Move right"
   },
   "projectTabs": {
+    "unavailable": "Project folder unavailable",
+    "unavailableHint": "If you moved or renamed the folder, locate it to reconnect this project. If the drive is disconnected, reconnect it and retry.",
+    "locateFolder": "Locate Folder",
+    "relinkFailed": "Could not relink the project. Make sure the folder exists and is not already open.",
     "confirmCloseTitle": "Close Project",
     "confirmCloseMessage": "Are you sure you want to close \"{{project}}\"?",
     "groups": {

@@ -54,7 +54,7 @@ export class ReadonlyApi extends BaseApi {
 
   private resolveProject(projectDir: string, res: Response) {
     const project = this.projectManager.getOpenProject(projectDir);
-    if (!project || project.baseDir !== projectDir) {
+    if (!project?.isStarted() || project.baseDir !== projectDir) {
       res.status(404).json({ error: 'Project not found' });
       return null;
     }
@@ -119,11 +119,14 @@ export class ReadonlyApi extends BaseApi {
         }
 
         const settings = this.store.getSettings();
-        const projects = this.store.getOpenProjects().map((project) => ({
-          baseDir: project.baseDir,
-          name: path.basename(project.baseDir),
-          active: project.active,
-        }));
+        const projects = this.store
+          .getOpenProjects()
+          .filter((project) => this.projectManager.getOpenProject(project.baseDir)?.isStarted())
+          .map((project) => ({
+            baseDir: project.baseDir,
+            name: path.basename(project.baseDir),
+            active: project.active,
+          }));
         const bootstrap: BrowserBootstrap = {
           mode: 'readonly',
           projects,

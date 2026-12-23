@@ -1,6 +1,8 @@
 import { normalizeBaseDir } from '@common/utils';
 import { ProjectData } from '@common/types';
 
+import type { ProjectManager } from '@/project';
+
 import logger from '@/logger';
 import { initManagers } from '@/managers';
 import { performStartUp } from '@/start-up';
@@ -80,6 +82,18 @@ export const addProjectsFromEnv = async (store: Store, modelManager: ModelManage
   return false;
 };
 
+export const startReadonlyProjects = async (projectDirs: string[], projectManager: Pick<ProjectManager, 'startProject'>): Promise<void> => {
+  const results = await Promise.allSettled(projectDirs.map((baseDir) => projectManager.startProject(baseDir)));
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      logger.error('Failed to start readonly project', { baseDir: projectDirs[index], error: result.reason });
+    }
+  });
+  if (!results.some((result) => result.status === 'fulfilled' && result.value)) {
+    throw new Error('No configured project could be started in readonly mode. Check AIDER_DESK_PROJECTS.');
+  }
+};
+
 const main = async (): Promise<void> => {
   // Force headless mode for node-runner
   if (!process.env.AIDER_DESK_HEADLESS) {
@@ -115,8 +129,10 @@ const main = async (): Promise<void> => {
       if (configuredProjects.length === 0) {
         throw new Error('AIDER_DESK_PROJECTS must contain at least one project in readonly mode');
       }
-      const projects = store.getOpenProjects();
-      await Promise.all(projects.map((project) => projectManager.startProject(project.baseDir)));
+      await startReadonlyProjects(
+        store.getOpenProjects().map((project) => project.baseDir),
+        projectManager,
+      );
       serverController.setReadonlyReady();
     }
 

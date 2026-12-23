@@ -19,7 +19,7 @@ describe('task-state API transport', () => {
   let server: Server;
   let baseUrl: string;
   const getTaskStateDefinitions = vi.fn(() => definitions);
-  const getOpenProject = vi.fn((dir: string) => (dir === projectDir ? { baseDir: projectDir } : undefined));
+  const getOpenProject = vi.fn((dir: string) => (dir === projectDir ? { baseDir: projectDir, isStarted: () => true } : undefined));
   const getProject = vi.fn();
 
   beforeEach(async () => {

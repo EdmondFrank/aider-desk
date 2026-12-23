@@ -17,12 +17,11 @@ import { OnboardingModelReminder } from '@/components/onboarding/OnboardingModel
 import { NoProjectsOpen } from '@/components/project/NoProjectsOpen';
 import { OpenProjectDialog } from '@/components/project/OpenProjectDialog';
 import { ProjectTabs } from '@/components/project/ProjectTabs';
-import { ProjectView } from '@/components/project/ProjectView';
+import { ProjectPanel } from '@/components/project/ProjectPanel';
 import { useVersions } from '@/hooks/useVersions';
 import { ExtensionComponentWrapper } from '@/components/extensions/ExtensionComponentWrapper';
 import { FloatingExtensionPanels } from '@/components/extensions/FloatingExtensionPanels';
 import { HtmlInfoDialog } from '@/components/common/HtmlInfoDialog';
-import { ProjectSettingsProvider } from '@/contexts/ProjectSettingsContext';
 import { showErrorNotification, showInfoNotification } from '@/utils/notifications';
 import { useApi } from '@/contexts/ApiContext';
 import { URL_PARAMS, encodeBaseDir, decodeBaseDir, ROUTES } from '@/utils/routes';
@@ -47,6 +46,7 @@ export const Home = () => {
   const clearItems = useCommandPaletteStore((state) => state.clearItems);
   const [searchParams, setSearchParams] = useSearchParams();
   const [openProjects, setOpenProjects] = useState<ProjectData[]>([]);
+  const [availability, setAvailability] = useState(new Map<string, boolean>());
   const [projectTabGroups, setProjectTabGroups] = useState<ProjectTabGroup[]>([]);
   const [optimisticOpenProjects, setOptimisticOpenProjects] = useOptimistic(openProjects);
   const [isOpenProjectDialogVisible, setIsOpenProjectDialogVisible] = useState(false);
@@ -438,22 +438,44 @@ export const Home = () => {
     };
   }, [setItemsProvider, clearItems, optimisticOpenProjects, setActiveProject]);
 
+  const handleAvailabilityChange = useCallback((baseDir: string, available?: boolean) => {
+    setAvailability((current) => {
+      const next = new Map(current);
+      if (available === undefined) {
+        next.delete(baseDir);
+      } else {
+        next.set(baseDir, available);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleRelinkProject = async (baseDir: string, newBaseDir: string) => {
+    try {
+      const layout = await api.relinkProject(baseDir, newBaseDir);
+      startTransition(() => {
+        setSearchParams({ [URL_PARAMS.PROJECT]: encodeBaseDir(newBaseDir) }, { replace: true });
+        setOpenProjects(layout.projects);
+        setProjectTabGroups(layout.groups);
+      });
+    } catch {
+      showErrorNotification(t('projectTabs.relinkFailed'));
+    }
+  };
+
   const renderProjectPanels = () =>
-    optimisticOpenProjects.map((project) => (
-      <ProjectSettingsProvider key={project.baseDir} baseDir={project.baseDir}>
-        <div
-          className="absolute top-0 left-0 w-full h-full"
-          style={{
-            zIndex: compareBaseDirs(activeProject, project.baseDir, os ?? undefined) ? 1 : 0,
-          }}
-        >
-          <ProjectView
-            projectDir={project.baseDir}
-            isProjectActive={compareBaseDirs(activeProject, project.baseDir, os ?? undefined)}
-            initialTaskId={compareBaseDirs(activeProject, project.baseDir, os ?? undefined) ? initialTaskId : undefined}
-          />
-        </div>
-      </ProjectSettingsProvider>
+    optimisticOpenProjects.map(({ baseDir }) => (
+      <ProjectPanel
+        key={baseDir}
+        baseDir={baseDir}
+        active={compareBaseDirs(activeProject, baseDir, os ?? undefined)}
+        initialTaskId={initialTaskId}
+        openProjects={optimisticOpenProjects}
+        available={availability.get(baseDir)}
+        onAvailabilityChange={handleAvailabilityChange}
+        onRelink={handleRelinkProject}
+        onClose={handleCloseProject}
+      />
     ));
 
   const getUpdateTooltip = () => {
@@ -505,6 +527,7 @@ export const Home = () => {
           <ProjectTabs
             openProjects={optimisticOpenProjects}
             activeProject={activeProject}
+            availability={availability}
             onAddProject={handleOpenAddProjectDialog}
             onSetActiveProject={setActiveProject}
             onCloseProject={handleCloseProject}
@@ -515,7 +538,11 @@ export const Home = () => {
             onUpdateGroups={handleUpdateProjectTabGroups}
           />
           <div className="flex items-center flex-shrink-0">
-            <ExtensionComponentWrapper placement="header-right" projectDir={activeProject ?? undefined} responsive="menu" />
+            <ExtensionComponentWrapper
+              placement="header-right"
+              projectDir={activeProject && availability.get(activeProject) ? activeProject : undefined}
+              responsive="menu"
+            />
             {showUpdateIcon && (
               <IconButton
                 icon={<MdUpload className="h-5 w-5 text-text-primary animate-pulse animate-slow" />}

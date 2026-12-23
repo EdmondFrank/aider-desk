@@ -2230,6 +2230,10 @@
     "moveRight": "Mover a la derecha"
   },
   "projectTabs": {
+    "unavailable": "Carpeta del proyecto no disponible",
+    "unavailableHint": "Si moviste la carpeta o le cambiaste el nombre, búscala para volver a vincular el proyecto. Si la unidad está desconectada, conéctala e inténtalo de nuevo.",
+    "locateFolder": "Localizar carpeta",
+    "relinkFailed": "No se pudo volver a vincular el proyecto. Comprueba que la carpeta exista y no esté ya abierta.",
     "confirmCloseTitle": "Cerrar proyecto",
     "confirmCloseMessage": "¿Seguro que quieres cerrar \"{{project}}\"?",
     "groups": {

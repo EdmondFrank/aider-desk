@@ -661,6 +661,9 @@ export class BrowserApi implements ApplicationAPI {
   addOpenProject(baseDir: string): Promise<ProjectData[]> {
     return this.post('/project/add-open', { projectDir: baseDir });
   }
+  relinkProject(baseDir: string, newBaseDir: string): Promise<ProjectTabLayout> {
+    return this.post('/project/relink', { projectDir: baseDir, newProjectDir: newBaseDir });
+  }
   setActiveProject(baseDir: string): Promise<ProjectData[]> {
     return this.post('/project/set-active', { projectDir: baseDir });
   }

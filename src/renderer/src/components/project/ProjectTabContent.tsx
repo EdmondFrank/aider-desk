@@ -1,6 +1,7 @@
 import { MouseEvent } from 'react';
 import { CgSpinner } from 'react-icons/cg';
-import { MdClose } from 'react-icons/md';
+import { useTranslation } from 'react-i18next';
+import { MdClose, MdWarningAmber } from 'react-icons/md';
 import { clsx } from 'clsx';
 
 export const getProjectTabClassName = (selected: boolean, isProcessing = false): string =>
@@ -16,10 +17,12 @@ type Props = {
   baseDir: string;
   isActive: boolean;
   isProcessing?: boolean;
+  unavailable?: boolean;
   onClose?: () => void;
 };
 
-export const ProjectTabContent = ({ baseDir, isActive, isProcessing = false, onClose }: Props) => {
+export const ProjectTabContent = ({ baseDir, isActive, isProcessing = false, unavailable, onClose }: Props) => {
+  const { t } = useTranslation();
   const handleClose = (event: MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -28,7 +31,10 @@ export const ProjectTabContent = ({ baseDir, isActive, isProcessing = false, onC
 
   return (
     <>
-      {baseDir.split(/[\\/]/).pop()}
+      <span className={clsx('flex min-w-0 items-center gap-1', unavailable && 'text-warning')}>
+        {unavailable && <MdWarningAmber className="size-4 shrink-0" title={t('projectTabs.unavailable')} />}
+        <span className="truncate">{baseDir.split(/[\\/]/).pop() || baseDir}</span>
+      </span>
       {onClose &&
         (isProcessing ? (
           <div className="flex items-center justify-center rounded-full p-1 z-10 cursor-default">

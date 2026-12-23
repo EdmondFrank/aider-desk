@@ -48,6 +48,27 @@ describe('Store project tab groups', () => {
     expect(restored.getOpenProjects()).toEqual([projects[0], projects[2], projects[1]]);
   });
 
+  it('relinks a project in place with its settings, selection and group intact', async () => {
+    const groupId = createGroup();
+    store.updateProjectTabGroups({ type: ProjectTabGroupActionType.Move, groupId, projectDir: '/backend' });
+    const layout = store.relinkProject('/frontend', '/moved');
+    expect(layout.projects).toEqual([{ ...projects[0], baseDir: '/moved' }, projects[2], projects[1]]);
+    expect(layout.groups[0]).toMatchObject({ id: groupId, projectDirs: ['/moved', '/backend'] });
+
+    const restored = new Store();
+    await restored.init(directory);
+    expect(restored.getOpenProjects()).toEqual(layout.projects);
+    expect(restored.getProjectTabGroups()).toEqual(layout.groups);
+  });
+
+  it('rejects stale and duplicate relinks without changing the layout', () => {
+    createGroup();
+    expect(() => store.relinkProject('/closed', '/moved')).toThrow();
+    expect(() => store.relinkProject('/frontend', '/backend/')).toThrow();
+    expect(store.getOpenProjects()).toEqual(projects);
+    expect(store.getProjectTabGroups()[0].projectDirs).toEqual(['/frontend']);
+  });
+
   it('maps legacy group colors to their original hex swatches', async () => {
     const { default: Conf } = await import('conf');
     const config = new Conf({ cwd: directory });

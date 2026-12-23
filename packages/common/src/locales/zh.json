@@ -2228,6 +2228,10 @@
     "moveRight": "向右移动"
   },
   "projectTabs": {
+    "unavailable": "项目文件夹不可用",
+    "unavailableHint": "如果你移动或重命名了文件夹，请选择新的位置以重新关联项目。如果驱动器已断开连接，请重新连接后再试。",
+    "locateFolder": "定位文件夹",
+    "relinkFailed": "无法重新关联项目。请确认文件夹存在且尚未打开。",
     "confirmCloseTitle": "关闭项目",
     "confirmCloseMessage": "确定要关闭“{{project}}”吗？",
     "groups": {

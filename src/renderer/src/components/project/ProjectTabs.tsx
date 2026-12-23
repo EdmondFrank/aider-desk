@@ -20,6 +20,7 @@ import { useOS } from '@/hooks/useOS';
 import { ExtensionComponentWrapper } from '@/components/extensions/ExtensionComponentWrapper';
 import { ProjectTabGroupHeader } from '@/components/project/ProjectTabGroupHeader';
 import { ProjectTabGroupDialog } from '@/components/project/ProjectTabGroupDialog';
+import { ProjectTabContent } from '@/components/project/ProjectTabContent';
 import { SortableProjectTab } from '@/components/project/SortableProjectTab';
 
 type GroupEditor = { projectDir: string } | { group: ProjectTabGroup };
@@ -27,6 +28,7 @@ type GroupEditor = { projectDir: string } | { group: ProjectTabGroup };
 type Props = {
   openProjects: ProjectData[];
   activeProject: string | undefined;
+  availability?: ReadonlyMap<string, boolean>;
   onAddProject: () => void;
   onSetActiveProject: (baseDir: string) => void;
   onCloseProject: (baseDir: string) => void;
@@ -40,6 +42,7 @@ type Props = {
 export const ProjectTabs = ({
   openProjects,
   activeProject,
+  availability,
   onAddProject,
   onSetActiveProject,
   onCloseOtherProjects,
@@ -64,6 +67,7 @@ export const ProjectTabs = ({
     (project: ProjectData) => !!activeProject && compareBaseDirs(project.baseDir, activeProject, os ?? undefined),
     [activeProject, os],
   );
+  const extensionProjectDir = activeProject && (!availability || availability.get(activeProject)) ? activeProject : undefined;
   const blocks = useMemo(() => getProjectTabBlocks(openProjects, groups), [openProjects, groups]);
   const visibleBlocks = useMemo(
     () => blocks.map(({ group, projects }) => ({ group, projects: group?.collapsed ? projects.filter(isProjectActive) : projects })),
@@ -227,6 +231,7 @@ export const ProjectTabs = ({
       key={project.baseDir}
       project={project}
       isActive={isProjectActive(project)}
+      unavailable={availability?.get(project.baseDir) === false}
       onCloseProject={onCloseProject}
       onCloseOtherProjects={onCloseOtherProjects}
       onCloseAllProjects={onCloseAllProjects}
@@ -244,12 +249,19 @@ export const ProjectTabs = ({
           <Listbox value={activeProject} onChange={onSetActiveProject}>
             <div className="relative flex-1 min-w-0">
               <ListboxButton className="flex w-full items-center justify-between gap-2 px-2 py-1 text-sm text-text-primary focus:outline-none">
-                <span className="flex-1 min-w-0 truncate text-left">{selectedProject?.baseDir.split(/[\\/]/).pop()}</span>
+                {selectedProject && (
+                  <ProjectTabContent baseDir={selectedProject.baseDir} isActive unavailable={availability?.get(selectedProject.baseDir) === false} />
+                )}
                 <HiChevronDown className="h-4 w-4 flex-shrink-0 text-text-muted" aria-hidden="true" />
               </ListboxButton>
               <ListboxOptions className="absolute left-0 top-full z-50 mt-2 max-h-60 max-w-[300px] overflow-auto rounded-sm bg-bg-primary py-1 shadow-lg ring-1 ring-border-default focus:outline-none">
                 {openProjects.map((project) => (
-                  <MobileTabItem key={project.baseDir} project={project} onRequestClose={setMobileProjectToClose} />
+                  <MobileTabItem
+                    key={project.baseDir}
+                    project={project}
+                    unavailable={availability?.get(project.baseDir) === false}
+                    onRequestClose={setMobileProjectToClose}
+                  />
                 ))}
               </ListboxOptions>
             </div>
@@ -261,7 +273,7 @@ export const ProjectTabs = ({
         >
           <MdAdd className="h-5 w-5" />
         </button>
-        <ExtensionComponentWrapper placement="header-left" projectDir={activeProject ?? undefined} />
+        <ExtensionComponentWrapper placement="header-left" projectDir={extensionProjectDir} />
         {mobileProjectToClose && (
           <ConfirmDialog
             title={t('projectTabs.confirmCloseTitle')}
@@ -331,7 +343,7 @@ export const ProjectTabs = ({
         >
           <MdAdd className="h-5 w-5" />
         </button>
-        <ExtensionComponentWrapper placement="header-left" projectDir={activeProject ?? undefined} />
+        <ExtensionComponentWrapper placement="header-left" projectDir={extensionProjectDir} />
       </TabList>
       {groupEditor && (
         <ProjectTabGroupDialog
@@ -350,10 +362,11 @@ export const ProjectTabs = ({
 
 type MobileTabItemProps = {
   project: ProjectData;
+  unavailable: boolean;
   onRequestClose: (baseDir: string) => void;
 };
 
-const MobileTabItem = ({ project, onRequestClose }: MobileTabItemProps) => {
+const MobileTabItem = ({ project, unavailable, onRequestClose }: MobileTabItemProps) => {
   const isProcessing = useProjectProcessingState(project.baseDir);
 
   const handleCloseClick = (event: MouseEvent) => {
@@ -376,7 +389,9 @@ const MobileTabItem = ({ project, onRequestClose }: MobileTabItemProps) => {
       {({ selected }) => (
         <>
           <div className="flex items-center gap-2">
-            <span className="block flex-1 min-w-0 truncate">{project.baseDir.split(/[\\/]/).pop()}</span>
+            <div className="flex-1 min-w-0">
+              <ProjectTabContent baseDir={project.baseDir} isActive={selected} unavailable={unavailable} />
+            </div>
             {isProcessing ? (
               <CgSpinner className="h-3 w-3 animate-spin text-text-primary flex-shrink-0" />
             ) : (

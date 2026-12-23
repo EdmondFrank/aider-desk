@@ -130,6 +130,8 @@ export const setupIpcHandlers = (eventsHandler: EventsHandler, serverController:
     return eventsHandler.addOpenProject(baseDir);
   });
 
+  ipcMain.handle('relink-project', (_, baseDir: string, newBaseDir: string) => eventsHandler.relinkProject(baseDir, newBaseDir));
+
   ipcMain.handle('remove-open-project', async (_, baseDir: string) => {
     return eventsHandler.removeOpenProject(baseDir);
   });

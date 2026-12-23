@@ -20,7 +20,7 @@ vi.mock('os-name', () => ({
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Import after mocks are set up
-import { addProjectsFromEnv } from '../runner';
+import { addProjectsFromEnv, startReadonlyProjects } from '../runner';
 
 // Import mocked modules
 import logger from '@/logger';
@@ -28,6 +28,20 @@ import { getDefaultProjectSettings } from '@/utils';
 import { ModelManager } from '@/models';
 import { AgentProfileManager } from '@/agent';
 import { Store } from '@/store';
+
+describe('startReadonlyProjects', () => {
+  it('keeps healthy projects available and logs the individual failure', async () => {
+    const error = new Error('Failed to start watcher');
+    const startProject = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await expect(startReadonlyProjects(['/failed', '/missing', '/ready'], { startProject })).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith('Failed to start readonly project', { baseDir: '/failed', error });
+  });
+
+  it('fails when every project was skipped or rejected', async () => {
+    const startProject = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('Failed to start watcher'));
+    await expect(startReadonlyProjects(['/missing', '/failed'], { startProject })).rejects.toThrow('No configured project');
+  });
+});
 
 describe('addProjectsFromEnv', () => {
   let mockStore: Partial<Store>;

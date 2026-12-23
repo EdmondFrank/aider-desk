@@ -1,7 +1,10 @@
+import { statSync } from 'fs';
+
 import { normalizeBaseDir } from '@common/utils';
 import { AgentProfile, ProjectSettings, SettingsData, ModeDefinition } from '@common/types';
 
 import { TelemetryManager } from '@/telemetry';
+import { isProjectPath } from '@/utils/file-system';
 import { shutdown } from '@/shutdown';
 import { AgentProfileManager, McpConfigManager, McpManager } from '@/agent';
 import { DataManager } from '@/data-manager';
@@ -68,6 +71,10 @@ export class ProjectManager {
     let project = this.findProject(baseDir);
 
     if (!project) {
+      // Lazy callers bypass startProject. The constructor immediately loads and writes internal task data.
+      if (!statSync(baseDir, { throwIfNoEntry: false })?.isDirectory()) {
+        throw new Error(`Project directory unavailable: ${baseDir}`);
+      }
       project = this.createProject(baseDir);
     }
 
@@ -78,14 +85,17 @@ export class ProjectManager {
     return this.findProject(baseDir);
   }
 
-  public async startProject(baseDir: string) {
-    const project = this.getProject(baseDir);
-    if (project.isStarted()) {
-      return;
+  public async startProject(baseDir: string): Promise<boolean> {
+    if (!(await isProjectPath(baseDir))) {
+      logger.warn('Skipping unavailable project directory', { baseDir });
+      return false;
     }
-    logger.info('Starting project', { baseDir });
-
+    const project = this.findProject(baseDir) ?? this.createProject(baseDir);
+    if (!project.isStarted()) {
+      logger.info('Starting project', { baseDir });
+    }
     await project.start();
+    return true;
   }
 
   public async closeProject(baseDir: string) {

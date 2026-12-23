@@ -43,6 +43,7 @@ import {
 } from '@/constants';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
 import { determineMainModel } from '@/utils';
+import { isProjectPath } from '@/utils/file-system';
 import { FileWatcherManager } from '@/file-watcher-manager';
 import { readInputHistory } from '@/project/input-history';
 
@@ -128,7 +129,10 @@ export class Project {
             logger.error('Failed to recover durable task', { taskId: task.taskId, error });
           });
         }
-      })();
+      })().catch((error) => {
+        this.startPromise = null;
+        throw error;
+      });
     }
     return this.startPromise;
   }
@@ -170,7 +174,14 @@ export class Project {
     }
   }
 
+  private async ensureProjectDirectory() {
+    if (!(await isProjectPath(this.baseDir))) {
+      throw new Error(`Project directory unavailable: ${this.baseDir}`);
+    }
+  }
+
   public async createNewTask(params?: CreateTaskParams) {
+    await this.ensureProjectDirectory();
     logger.info('Creating new task', {
       baseDir: this.baseDir,
       params,
@@ -683,11 +694,17 @@ export class Project {
     }
   }
 
-  public async duplicateTask(taskId: string): Promise<TaskData> {
+  private async getSourceTask(taskId: string) {
+    await this.ensureProjectDirectory();
     const sourceTask = this.getTask(taskId);
     if (!sourceTask) {
       throw new Error(`Task with id ${taskId} not found`);
     }
+    return sourceTask;
+  }
+
+  public async duplicateTask(taskId: string): Promise<TaskData> {
+    const sourceTask = await this.getSourceTask(taskId);
 
     const hasWorktree = sourceTask.task.worktree && sourceTask.task.workingMode === 'worktree';
 
@@ -706,19 +723,13 @@ export class Project {
   }
 
   public async forkTask(taskId: string, messageId: string): Promise<TaskData> {
-    const sourceTask = this.getTask(taskId);
-    if (!sourceTask) {
-      throw new Error(`Task with id ${taskId} not found`);
-    }
+    const sourceTask = await this.getSourceTask(taskId);
 
     return this.createFork(sourceTask, messageId);
   }
 
   public async forkTaskFromCheckpoint(taskId: string, checkpointId: string): Promise<TaskData> {
-    const sourceTask = this.getTask(taskId);
-    if (!sourceTask) {
-      throw new Error(`Task with id ${taskId} not found`);
-    }
+    const sourceTask = await this.getSourceTask(taskId);
     const messages = await sourceTask.readCompactionCheckpoint(checkpointId);
     if (!messages) {
       throw new Error('Compaction checkpoint is missing or unreadable');

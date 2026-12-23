@@ -1,3 +1,5 @@
+import path from 'path';
+
 import { v4 as uuidv4 } from 'uuid';
 import {
   ContextCompactionType,
@@ -443,6 +445,21 @@ export class Store {
     const layout = applyProjectTabGroupAction({ projects: this.getOpenProjects(), groups: this.getProjectTabGroups() }, action, uuidv4);
     this.store.set({ openProjects: layout.projects, projectTabGroups: layout.groups });
     return layout;
+  }
+
+  relinkProject(baseDir: string, newBaseDir: string): ProjectTabLayout {
+    const projects = this.getOpenProjects();
+    const index = projects.findIndex((project) => project.baseDir === baseDir);
+    if (index < 0 || projects.some((project) => compareBaseDirs(path.resolve(project.baseDir), path.resolve(newBaseDir)))) {
+      throw new Error('Project is no longer open or the selected folder is already open');
+    }
+    projects[index] = { ...projects[index], baseDir: newBaseDir };
+    const groups = this.getProjectTabGroups().map((group) => ({
+      ...group,
+      projectDirs: group.projectDirs.map((dir) => (dir === baseDir ? newBaseDir : dir)),
+    }));
+    this.store.set({ openProjects: projects, projectTabGroups: groups });
+    return { projects, groups };
   }
 
   updateOpenProjectsOrder(baseDirs: string[]): ProjectData[] {

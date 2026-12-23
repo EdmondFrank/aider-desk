@@ -19,6 +19,7 @@ describe('ReadonlyApi', () => {
   let baseUrl: string;
   const load = vi.fn(async () => state);
   const project = {
+    isStarted: vi.fn(() => true),
     baseDir: projectDir,
     getTasks: vi.fn(async () => [task]),
     getTask: vi.fn((taskId: string) => (taskId === task.id ? { load } : undefined)),
@@ -99,6 +100,24 @@ describe('ReadonlyApi', () => {
 
     expect(response.status).toBe(200);
     expect(eventsHandler.executeUIExtensionAction).toHaveBeenCalledWith('ext', 'component', 'refresh', [], projectDir, task.id);
+  });
+
+  it('excludes unavailable projects that were skipped during startup', async () => {
+    store.getOpenProjects.mockReturnValueOnce([
+      { baseDir: '/missing', active: true },
+      { baseDir: projectDir, active: false },
+    ]);
+    const response = await fetch(`${baseUrl}/api/readonly/bootstrap`);
+    expect((await response.json()).projects).toEqual([expect.objectContaining({ baseDir: projectDir })]);
+  });
+
+  it('does not list or serve cached projects that failed to start', async () => {
+    project.isStarted.mockReturnValueOnce(false).mockReturnValueOnce(false);
+    const bootstrap = await fetch(`${baseUrl}/api/readonly/bootstrap`);
+    expect((await bootstrap.json()).projects).toEqual([]);
+    const response = await fetch(`${baseUrl}/api/readonly/tasks?projectDir=${encodeURIComponent(projectDir)}`);
+    expect(response.status).toBe(404);
+    expect(project.getTasks).not.toHaveBeenCalled();
   });
 
   it('reports extension UI as enabled in bootstrap', async () => {

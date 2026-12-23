@@ -2226,6 +2226,10 @@
     "moveRight": "Sposta a destra"
   },
   "projectTabs": {
+    "unavailable": "Cartella del progetto non disponibile",
+    "unavailableHint": "Se hai spostato o rinominato la cartella, selezionala per ricollegare il progetto. Se l’unità è scollegata, ricollegala e riprova.",
+    "locateFolder": "Trova cartella",
+    "relinkFailed": "Impossibile ricollegare il progetto. Verifica che la cartella esista e non sia già aperta.",
     "confirmCloseTitle": "Chiudi progetto",
     "confirmCloseMessage": "Sei sicuro di voler chiudere \"{{project}}\"?",
     "groups": {

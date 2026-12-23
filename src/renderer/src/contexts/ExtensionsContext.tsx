@@ -134,7 +134,9 @@ type ExtensionsHookResult = {
 export const useExtensions = (): ExtensionsHookResult => {
   const { projectDir, task, agentProfile, activateTask } = useExtensionsContext();
   const modelProviders = useOptionalModelProviders();
-  const icons = useReactIcons();
+  // Fork: read the cached react-icons packs without triggering their load; the extension component
+  // wrapper triggers it once there is a component to render.
+  const icons = useReactIcons(false);
   const openFileInEditor = useCallback(
     (path: string) => {
       useFileEditorStore.getState().openFile(projectDir ?? '', path, task?.id ?? '');

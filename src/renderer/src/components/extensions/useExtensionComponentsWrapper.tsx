@@ -28,13 +28,14 @@ export const useExtensionComponentsWrapper = ({
 }: UseExtensionComponentsWrapperProps) => {
   const { componentProps } = useExtensions();
   const api = useExtensionApi();
-  const icons = useReactIcons();
   const currentProjectDir = projectDir ?? componentProps.projectDir;
   const currentTaskId = taskId ?? componentProps.task?.id;
   const currentActionProjectDir = actionProjectDir ?? currentProjectDir;
   const currentActionTaskId = actionTaskId ?? currentTaskId;
 
   const components = useExtensionComponents(placement, currentProjectDir, currentTaskId);
+  // Fork: only pull in the lazily loaded react-icons packs once a placement has a component to render.
+  const icons = useReactIcons(components !== undefined && components.length > 0);
 
   // Track which component definition instances have been loaded in this mount to prevent infinite loops with noDataCache
   const loadedComponentsRef = useRef<Map<string, ExtensionUIComponent>>(new Map());

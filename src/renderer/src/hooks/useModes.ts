@@ -76,7 +76,10 @@ const getIconComponent = (iconName: string | undefined, iconPacks: ReactIconsMap
 
 export const useModes = (baseDir?: string): ItemConfig<Mode>[] => {
   const customModes = useCustomModes(baseDir);
-  const iconPacks = useReactIcons();
+  // Fork: the react-icons packs are a lazily loaded asset; only fetch them when a custom mode
+  // names an icon outside the built-in set.
+  const needsIconPacks = customModes.some((mode) => mode.icon !== undefined && !MODE_ICONS[mode.icon]);
+  const iconPacks = useReactIcons(needsIconPacks);
 
   return useMemo(() => {
     const customModeItems = customModes.map((mode) => ({

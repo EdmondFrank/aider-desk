@@ -1,36 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, createElement, useEffect, useRef, useState } from 'react';
+
+import { loadInlineReactIcons } from './extension-icons-inline';
+import { ICON_PACK_KEYS } from './icon-pack-keys';
 
 export type ReactIconsMap = Record<string, Record<string, unknown>>;
 
-const ICON_PACK_KEYS = [
-  'Fi',
-  'Fa',
-  'Md',
-  'Ai',
-  'Bi',
-  'Bs',
-  'Cg',
-  'Di',
-  'Fc',
-  'Gi',
-  'Go',
-  'Gr',
-  'Hi',
-  'Im',
-  'Io',
-  'Io5',
-  'Ri',
-  'Si',
-  'Tb',
-  'Ti',
-  'Vsc',
-  'Wi',
-] as const;
-
 export const iconPackStubs: ReactIconsMap = Object.fromEntries(ICON_PACK_KEYS.map((key) => [key, {}]));
+
+type IconPacksGlobal = typeof globalThis & {
+  __AIDER_DESK_REACT__?: unknown;
+  __AIDER_DESK_ICON_PACKS__?: ReactIconsMap;
+};
+
+// Injected by vite.config.renderer.ts: the hashed path of the prebuilt icon pack asset. Empty in
+// the dev server and the Electron build, where the packs are imported inline instead.
+const ICON_PACKS_FILE = typeof __ICON_PACKS_FILE__ === 'undefined' ? '' : __ICON_PACKS_FILE__;
 
 let iconsCache: ReactIconsMap | null = null;
 let iconsLoading: Promise<ReactIconsMap> | null = null;
+const iconListeners = new Set<(icons: ReactIconsMap) => void>();
+
+const loadExternalReactIcons = async (): Promise<ReactIconsMap> => {
+  const runtime = globalThis as IconPacksGlobal;
+  runtime.__AIDER_DESK_REACT__ = { createElement, createContext };
+  runtime.__AIDER_DESK_ICON_PACKS__ = undefined;
+  await import(/* @vite-ignore */ new URL(ICON_PACKS_FILE, document.baseURI).href);
+  const packs = runtime.__AIDER_DESK_ICON_PACKS__;
+  if (!packs) {
+    throw new Error('icon pack bundle did not register its packs');
+  }
+  return packs;
+};
 
 export const loadReactIcons = (): Promise<ReactIconsMap> => {
   if (iconsCache) {
@@ -40,78 +40,43 @@ export const loadReactIcons = (): Promise<ReactIconsMap> => {
     return iconsLoading;
   }
 
-  iconsLoading = Promise.all([
-    import('react-icons/fi'),
-    import('react-icons/fa'),
-    import('react-icons/md'),
-    import('react-icons/ai'),
-    import('react-icons/bi'),
-    import('react-icons/bs'),
-    import('react-icons/cg'),
-    import('react-icons/di'),
-    import('react-icons/fc'),
-    import('react-icons/gi'),
-    import('react-icons/go'),
-    import('react-icons/gr'),
-    import('react-icons/hi'),
-    import('react-icons/im'),
-    import('react-icons/io'),
-    import('react-icons/io5'),
-    import('react-icons/ri'),
-    import('react-icons/si'),
-    import('react-icons/tb'),
-    import('react-icons/ti'),
-    import('react-icons/vsc'),
-    import('react-icons/wi'),
-  ]).then(([Fi, Fa, Md, Ai, Bi, Bs, Cg, Di, Fc, Gi, Go, Gr, Hi, Im, Io, Io5, Ri, Si, Tb, Ti, Vsc, Wi]) => {
-    iconsCache = {
-      Fi,
-      Fa,
-      Md,
-      Ai,
-      Bi,
-      Bs,
-      Cg,
-      Di,
-      Fc,
-      Gi,
-      Go,
-      Gr,
-      Hi,
-      Im,
-      Io,
-      Io5,
-      Ri,
-      Si,
-      Tb,
-      Ti,
-      Vsc,
-      Wi,
-    };
-    return iconsCache;
-  });
+  iconsLoading = (ICON_PACKS_FILE ? loadExternalReactIcons() : loadInlineReactIcons())
+    .catch((error) => {
+      // eslint-disable-next-line no-console
+      console.error('[extension-icons] Failed to load react-icons packs:', error);
+      return iconPackStubs;
+    })
+    .then((icons) => {
+      iconsCache = icons;
+      for (const listener of iconListeners) {
+        listener(icons);
+      }
+      return icons;
+    });
 
   return iconsLoading;
 };
 
-export const useReactIcons = (): ReactIconsMap | null => {
+export const useReactIcons = (enabled = true): ReactIconsMap | null => {
   const [icons, setIcons] = useState<ReactIconsMap | null>(iconsCache);
   const mountedRef = useRef(true);
 
   useEffect(() => {
     mountedRef.current = true;
-    if (iconsCache) {
-      return;
-    }
-    void loadReactIcons().then((loaded) => {
+    const listener = (loaded: ReactIconsMap) => {
       if (mountedRef.current) {
         setIcons(loaded);
       }
-    });
+    };
+    iconListeners.add(listener);
+    if (enabled) {
+      void loadReactIcons();
+    }
     return () => {
       mountedRef.current = false;
+      iconListeners.delete(listener);
     };
-  }, []);
+  }, [enabled]);
 
   return icons;
 };

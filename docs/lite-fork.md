@@ -54,7 +54,8 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `vite.config.renderer.ts` | Standalone renderer build (replaces `electron-vite`) so the SPA can be served without any Electron tooling. Mirrors the 0.93.0 `renderer` config: startup-loader plugin, `progress.html` entry, esbuild minify and the `/api` + `/socket.io` dev proxy, plus the `__LITE_FORK__` define. |
 | `dist-lite/` | Reproducible distribution: `build.sh` compiles `out/server/runner-lite.js` into a standalone executable with Bun embedded, `package.sh` stages assets + tarball + sha256, `install.sh` installs it. See `dist-lite/README.md`. |
 | `src/main/fork/bun-fetch.ts` | Bun-native `fetch` wrapper: per-request proxy/TLS, 120 s stream watchdog, leak-free cancellation. Inert outside Bun. |
-| `src/main/fork/context-usage.ts` | Turns the live context-window usage into a short `<ContextUsage used=… max=… percent=… level=…>` note. `getContextTokens` is the single source of the prompt-size number: the last `usageReport` (`sent + received + cacheRead`) plus `estimateContextMessageTokens` over the messages appended after it — the same estimator auto-compaction uses, so the note and the compaction threshold cannot disagree. `getContextUsage` adds the percentage and the 50 % / 70 % / 85 % level; `appendContextUsageNote` merges the note into a trailing `user` message. Guarded by unit tests plus an integration test that runs the note path through `prepareMessagesForModel`. |
+| `src/main/fork/context-usage.ts` | Turns the live context-window usage into a short `<ContextUsage used=… max=… percent=… level=…>` note. `getContextTokens` is the single source of the prompt-size number: the last `usageReport` (`sent + received + cacheRead`) plus `estimateContextMessageTokens` over the messages appended after it — the same estimator auto-compaction uses, so the note and the compaction threshold cannot disagree. `getContextUsage` adds the percentage and the 50 % / 70 % / 85 % level; `appendContextUsageNote` merges the note into a trailing `user` message. The `tight` / `critical` directives point the model at the `compact` tool (with a `focus` prompt). Guarded by unit tests plus an integration test that runs the note path through `prepareMessagesForModel`. |
+| `src/main/fork/compact-tool.ts` | Agent-callable `compact` tool (bare name, no group prefix). The model calls it when context is tight: `mode` defaults to `summary` (LLM summary through `task.compactConversation`), `focus` is an append prompt rendered into `{{customInstructions}}` of `compact-conversation.hbs` so the summary keeps what matters next, and `mode: "smart"` prunes old tool output in place (`smartCompactConversation`) with `keepRecent` as the protected window. The tool only records a request in a `WeakMap<Task, …>`; the agent loop applies it right after the step (`applyCompactionRequest`) against the in-memory history and reloads `contextMessages`/`messages`/`resultMessages`, so the current step is never lost and compaction never runs inside a tool call (no deadlock with `waitForAgentCompletion`, no nested agent run). No approval gate — compaction is checkpointed and undoable. |
 | `docs/lite-fork.md` | This document. |
 
 ### Modified files (small, isolated — review on upstream merge)
@@ -71,7 +72,7 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `src/main/server/cloudflare-tunnel-manager.ts` | Imports `cloudflared` lazily at `start()` (with a local type) and throws a clear error when the package is missing, so the dependency can be optional. |
 | `src/main/store/store.ts` | Aider-backed modes (`code`/`ask`/`architect`/`context`) are mapped to `agent` **when read** while `AIDER_DESK_LITE=true`. Nothing is written, so the same data dir opened with the full build still shows the user's own choice. |
 | `src/main/task/task.ts` | `shouldStartAider()` refuses to spawn the connector in the lite profile and explains why once per project (warning level) instead of failing later; `getCurrentMode()` reads a task persisted in an aider mode as `agent` (read-time only, nothing written); `restartAiderConnector()` stays inert with a log message; the aider spawn in `updateTask()`'s mode-change path is skipped. `RESPONSE_CHUNK_FLUSH_INTERVAL_MS` is 30 ms instead of 10 ms: every flush is a socket.io event plus an awaited `onResponseChunk` extension dispatch, and the renderer coalesces message updates at 32 ms anyway, so 10 ms only tripled transport work without changing what the user sees. Marked `// fork:`. |
-| `src/main/agent/agent.ts` | `// fork:` only, two spots: `getBaseModelCallParams` appends the `<ContextUsage>` note to the messages of every model call, **after** `prepareMessagesForModel` has placed the cache-control breakpoint — the note is ephemeral (never persisted, never part of the next step's history) and keeps the cached prompt prefix intact; and `shouldCompact` reads its prompt size from `getContextTokens` instead of repeating the `usageReport` + trailing-message arithmetic. Other `prepareMessagesForModel` callers (task name, commit message, context generation) are unaffected. |
+| `src/main/agent/agent.ts` | `// fork:` only, four spots: `getBaseModelCallParams` appends the `<ContextUsage>` note to the messages of every model call, **after** `prepareMessagesForModel` has placed the cache-control breakpoint — the note is ephemeral (never persisted, never part of the next step's history) and keeps the cached prompt prefix intact; `shouldCompact` reads its prompt size from `getContextTokens` instead of repeating the `usageReport` + trailing-message arithmetic; `getAvailableTools` adds the fork's `compact` tool; and the loop calls `applyCompactionRequest` before `compactMessagesIfNeeded` to run a compaction the agent requested through that tool. Other `prepareMessagesForModel` callers (task name, commit message, context generation) are unaffected. |
 | `src/main/agent/mcp-manager.ts` | `${projectDir}` / `${taskDir}` are also substituted in `command`, `url` and `headers`, not just `env` / `args`, so a scoped server no longer receives the literal placeholder. 0.93.0 moved interpolation into a private `interpolateServerConfig` method; the fork only extends that method (upstream still resolves `env` / `args` alone), so the merge stays shallow. Building the toolset also waits at most `AIDER_DESK_MCP_INIT_TIMEOUT_MS` (20 s) per connector and evicts a connector that failed or timed out instead of caching its rejected promise for the rest of the session, and reports the missing servers to the task log. Both are generic upstream-worthy fixes inside `createToolset` / `initMcpConnectors`. |
 | `vite.config.renderer.ts`, `src/renderer/src/utils/lite-fork.ts` | `__LITE_FORK__` is defined from `process.env.AIDER_DESK_LITE === 'true'`; the UI then hides aider modes, drops the Aider option from the onboarding path choice (`OnboardingPathChoice`) and leaves the revamped wizard's agent default in place. |
 | `.gitignore` | Also ignores top-level `resources/probe-*` archives (upstream only ignored `resources/*/probe*`). |
@@ -133,9 +134,34 @@ src/main/fork/runner-lite.ts (this fork) ─┘                          out/ser
 | Agent mode — search tools degrade with a clear error | `probe` binary (semantic code / task search) |
 | Custom LLM via the OpenAI-compatible provider (`OPENAI_API_BASE`) | Built-in OpenAI provider — never contacts `api.openai.com` |
 
+### Agent-initiated compaction
+
+The agent gets a `compact` tool (`src/main/fork/compact-tool.ts`) so it can free
+context window space itself — proactively, with a focus prompt, instead of only
+reacting to automatic compaction when the threshold is hit.
+
+| Argument | Meaning |
+| --- | --- |
+| `mode` | `summary` (default) replaces the history with an LLM summary through `task.compactConversation`; `smart` prunes old tool output in place (`task.smartCompactConversation`, no LLM call). |
+| `focus` | Append prompt for summary compaction: rendered into `{{customInstructions}}` of `compact-conversation.hbs` (`[ADDITIONAL INSTRUCTIONS]`) so the summary keeps what matters next, e.g. "keep the API decisions and file paths for the auth refactor". |
+| `keepRecent` | Smart mode only: number of most recent messages left untouched (`protectedMessageCount`, default 10). |
+
+The tool call itself does not compact. `execute` only records a request in a
+`WeakMap<Task, CompactRequest>`; the agent loop consumes it in
+`applyCompactionRequest` right before `compactMessagesIfNeeded` — on the
+authoritative in-memory `contextMessages`/`resultMessages`/`messages` arrays —
+then reloads them and updates the durability checkpoint
+(`durabilityManager.replaceConversation`). That keeps the current step, the
+durable-mode persistence and the nested summary run (`waitForAgentCompletion:
+false`) safe: nothing compacts while a tool call is executing. For summary mode
+the conversation restarts from the summary plus a trailing user message
+("Continue the work based on the compacted summary ..."). There is no approval
+gate — compaction is checkpointed and undoable.
+
 ---
 
 ## Network behavior
+
 
 The lite profile runs on Bun, whose native `fetch` ignores `undici`'s global
 dispatcher. `NetworkManager` therefore installs a Bun-specific wrapper

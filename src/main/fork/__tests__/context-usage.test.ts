@@ -80,7 +80,7 @@ describe('context-usage', () => {
 
     expect(note).toBe(
       '<ContextUsage used="96000" max="128000" percent="75" level="tight">\n' +
-        'Context is tight. Consolidate findings, avoid large file dumps, and record progress in the TODO list so a compaction does not lose it.\n' +
+        'Context is tight. Consolidate findings, avoid large file dumps, record progress in the TODO list, and consider calling the `compact` tool with a `focus` prompt describing what to keep before a large sub-task.\n' +
         '</ContextUsage>',
     );
   });

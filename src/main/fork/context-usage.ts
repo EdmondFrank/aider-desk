@@ -27,8 +27,9 @@ const DIRECTIVES: Record<ContextUsageLevel, string> = {
   [ContextUsageLevel.Moderate]:
     'Context is moderately full. Prefer targeted reads and searches over dumping whole files, and do not re-read files already in context.',
   [ContextUsageLevel.Tight]:
-    'Context is tight. Consolidate findings, avoid large file dumps, and record progress in the TODO list so a compaction does not lose it.',
-  [ContextUsageLevel.Critical]: 'Context is nearly full. Finish the current sub-task, summarize the state, and expect automatic compaction before continuing.',
+    'Context is tight. Consolidate findings, avoid large file dumps, record progress in the TODO list, and consider calling the `compact` tool with a `focus` prompt describing what to keep before a large sub-task.',
+  [ContextUsageLevel.Critical]:
+    'Context is nearly full. Finish the current sub-task, then call the `compact` tool with a `focus` prompt describing what to keep, or expect automatic compaction before continuing.',
 };
 
 // History messages carry the usage report of the model call that produced them; prepared

@@ -95,6 +95,7 @@ import { MemoryManager } from '@/memory/memory-manager';
 import { PromptsManager } from '@/prompts';
 import { AIDER_DESK_PROJECT_RULES_DIR } from '@/constants';
 import { appendContextUsageNote, getContextTokens, getContextUsage } from '@/fork/context-usage';
+import { applyCompactionRequest, createCompactToolset } from '@/fork/compact-tool';
 import { Task } from '@/task';
 import { Store } from '@/store';
 import logger from '@/logger';
@@ -504,6 +505,9 @@ export class Agent {
     // Add helper tools
     const helperTools = createHelpersToolset();
     Object.assign(toolSet, helperTools);
+
+    // fork: agent-initiated compaction tool
+    Object.assign(toolSet, createCompactToolset(task, promptContext));
 
     // Add provider-specific tools
     const providerTools = await this.modelManager.getProviderTools(provider, model);
@@ -1328,6 +1332,21 @@ export class Agent {
           if (extensionStepStartedResult.messages) {
             messages = extensionStepStartedResult.messages as ModelMessage[];
           }
+        }
+
+        // fork: apply a compaction the agent requested through the `compact` tool
+        if (!retryWithoutAdvancingStep) {
+          await applyCompactionRequest({
+            task,
+            profile,
+            contextMessages,
+            contextFiles,
+            messages,
+            resultMessages,
+            promptContext,
+            abortSignal: effectiveAbortSignal,
+            prepareMessages: (taskArg, profileArg, msgs, files) => this.prepareMessages(taskArg, profileArg, msgs, files),
+          });
         }
 
         if (!retryWithoutAdvancingStep || needsCompactionCheck) {

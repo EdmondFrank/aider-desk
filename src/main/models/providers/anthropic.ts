@@ -1,4 +1,3 @@
-import { createAnthropic } from '@ai-sdk/anthropic';
 import { AnthropicProvider, isAnthropicProvider, LlmProvider } from '@common/agent';
 import { Model, ProviderProfile, Reasoning, SettingsData } from '@common/types';
 
@@ -80,7 +79,7 @@ export const getAnthropicAiderMapping = (provider: ProviderProfile, modelId: str
 };
 
 // === LLM Creation Functions ===
-export const createAnthropicLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createAnthropicLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as AnthropicProvider;
   let apiKey = provider.apiKey;
 
@@ -96,6 +95,7 @@ export const createAnthropicLlm = (profile: ProviderProfile, model: Model, setti
     throw new Error('Anthropic API key is required in Providers settings or Aider environment variables (ANTHROPIC_API_KEY)');
   }
 
+  const { createAnthropic } = await import('@ai-sdk/anthropic');
   const anthropicProvider = createAnthropic({
     apiKey,
     headers: profile.headers,

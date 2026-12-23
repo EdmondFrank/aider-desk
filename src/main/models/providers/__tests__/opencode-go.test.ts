@@ -72,9 +72,9 @@ describe('createOpencodeGoLlm', () => {
     vi.restoreAllMocks();
   });
 
-  it('includes x-opencode-session header when sessionId is provided (openai-responses)', () => {
+  it('includes x-opencode-session header when sessionId is provided (openai-responses)', async () => {
     const model: Model = { id: 'grok-4.5', providerId: 'opencode-go-profile' };
-    createOpencodeGoLlm(profile, model, settings, '/project', undefined, undefined, undefined, undefined, 'test-session-123');
+    await createOpencodeGoLlm(profile, model, settings, '/project', undefined, undefined, undefined, undefined, 'test-session-123');
 
     expect(mockCreateOpenAI).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -87,9 +87,9 @@ describe('createOpencodeGoLlm', () => {
     );
   });
 
-  it('includes x-opencode-session header when sessionId is provided (anthropic)', () => {
+  it('includes x-opencode-session header when sessionId is provided (anthropic)', async () => {
     const model: Model = { id: 'minimax-m3', providerId: 'opencode-go-profile' };
-    createOpencodeGoLlm(profile, model, settings, '/project', undefined, undefined, undefined, undefined, 'test-session-456');
+    await createOpencodeGoLlm(profile, model, settings, '/project', undefined, undefined, undefined, undefined, 'test-session-456');
 
     expect(mockCreateAnthropic).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -102,9 +102,9 @@ describe('createOpencodeGoLlm', () => {
     );
   });
 
-  it('includes x-opencode-session header when sessionId is provided (openai-compatible)', () => {
+  it('includes x-opencode-session header when sessionId is provided (openai-compatible)', async () => {
     const model: Model = { id: 'other-model', providerId: 'opencode-go-profile' };
-    createOpencodeGoLlm(profile, model, settings, '/project', undefined, undefined, undefined, undefined, 'test-session-789');
+    await createOpencodeGoLlm(profile, model, settings, '/project', undefined, undefined, undefined, undefined, 'test-session-789');
 
     expect(mockCreateOpenAICompatible).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -117,9 +117,9 @@ describe('createOpencodeGoLlm', () => {
     );
   });
 
-  it('does NOT include x-opencode-session header when sessionId is not provided', () => {
+  it('does NOT include x-opencode-session header when sessionId is not provided', async () => {
     const model: Model = { id: 'grok-4.5', providerId: 'opencode-go-profile' };
-    createOpencodeGoLlm(profile, model, settings, '/project');
+    await createOpencodeGoLlm(profile, model, settings, '/project');
 
     expect(mockCreateOpenAI).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -131,7 +131,7 @@ describe('createOpencodeGoLlm', () => {
     expect(calledHeaders).not.toHaveProperty('x-opencode-session');
   });
 
-  it('preserves existing profile headers when adding x-opencode-session', () => {
+  it('preserves existing profile headers when adding x-opencode-session', async () => {
     const profileWithHeaders: ProviderProfile = {
       ...profile,
       headers: {
@@ -140,7 +140,7 @@ describe('createOpencodeGoLlm', () => {
       },
     };
     const model: Model = { id: 'grok-4.5', providerId: 'opencode-go-profile' };
-    createOpencodeGoLlm(profileWithHeaders, model, settings, '/project', undefined, undefined, undefined, undefined, 'session-abc');
+    await createOpencodeGoLlm(profileWithHeaders, model, settings, '/project', undefined, undefined, undefined, undefined, 'session-abc');
 
     expect(mockCreateOpenAI).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -228,24 +228,27 @@ describe('OpenCode Go model endpoints', () => {
 
   it.each(['grok-4.7', 'gpt-6-luna', 'gpt-5.6-luna', 'muse-spark-1.3-contributor', 'muse-spark-1.2-contributor'])(
     'routes %s to OpenAI Responses',
-    (modelId) => {
-      createOpencodeGoLlm(profile, { id: modelId, providerId: profile.id }, settings, '/project');
+    async (modelId) => {
+      await createOpencodeGoLlm(profile, { id: modelId, providerId: profile.id }, settings, '/project');
 
       expect(mockCreateOpenAI).toHaveBeenCalledWith(expect.objectContaining({ baseURL: 'https://opencode.ai/inference/go/openai/v1' }));
       expect(mockOpenAiResponses).toHaveBeenCalledWith(modelId);
     },
   );
 
-  it.each(['claude-haiku-5-5', 'minimax-m3', 'minimax-m2.7', 'qwen3.8-max', 'qwen3.8-flash', 'qwen3.7-plus'])('routes %s to Anthropic Messages', (modelId) => {
-    createOpencodeGoLlm(profile, { id: modelId, providerId: profile.id }, settings, '/project');
+  it.each(['claude-haiku-5-5', 'minimax-m3', 'minimax-m2.7', 'qwen3.8-max', 'qwen3.8-flash', 'qwen3.7-plus'])(
+    'routes %s to Anthropic Messages',
+    async (modelId) => {
+      await createOpencodeGoLlm(profile, { id: modelId, providerId: profile.id }, settings, '/project');
 
-    expect(mockCreateAnthropic).toHaveBeenCalledWith(expect.objectContaining({ baseURL: 'https://opencode.ai/inference/go/anthropic/v1' }));
-    expect(mockAnthropicModel).toHaveBeenCalledWith(modelId);
-  });
+      expect(mockCreateAnthropic).toHaveBeenCalledWith(expect.objectContaining({ baseURL: 'https://opencode.ai/inference/go/anthropic/v1' }));
+      expect(mockAnthropicModel).toHaveBeenCalledWith(modelId);
+    },
+  );
 
-  it('routes Gemini to the Google endpoint with session and custom headers', () => {
+  it('routes Gemini to the Google endpoint with session and custom headers', async () => {
     const model: Model = { id: 'gemini-4-argon', providerId: profile.id };
-    createOpencodeGoLlm(
+    await createOpencodeGoLlm(
       { ...profile, headers: { 'custom-header': 'custom-value' } },
       model,
       settings,
@@ -293,8 +296,8 @@ describe('OpenCode Go model endpoints', () => {
     'iceman-contributor-free',
     'longcat-2.5-free',
     'unknown-model',
-  ])('routes %s to Chat Completions', (modelId) => {
-    createOpencodeGoLlm(profile, { id: modelId, providerId: profile.id }, settings, '/project');
+  ])('routes %s to Chat Completions', async (modelId) => {
+    await createOpencodeGoLlm(profile, { id: modelId, providerId: profile.id }, settings, '/project');
 
     expect(mockCreateOpenAICompatible).toHaveBeenCalledWith(expect.objectContaining({ baseURL: 'https://opencode.ai/inference/go/openai/v1' }));
     expect(mockCompatibleModel).toHaveBeenCalledWith(modelId);

@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 import { CerebrasProvider, isCerebrasProvider } from '@common/agent';
-import { createCerebras } from '@ai-sdk/cerebras';
 
 import type { LanguageModel } from 'ai';
 
@@ -83,7 +82,7 @@ export const getCerebrasAiderMapping = (provider: ProviderProfile, modelId: stri
 };
 
 // === LLM Creation Functions ===
-export const createCerebrasLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createCerebrasLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as CerebrasProvider;
   let apiKey = provider.apiKey;
 
@@ -99,6 +98,7 @@ export const createCerebrasLlm = (profile: ProviderProfile, model: Model, settin
     throw new Error('Cerebras API key is required in Providers settings or Aider environment variables (CEREBRAS_API_KEY)');
   }
 
+  const { createCerebras } = await import('@ai-sdk/cerebras');
   const cerebrasProvider = createCerebras({
     apiKey,
     headers: profile.headers,

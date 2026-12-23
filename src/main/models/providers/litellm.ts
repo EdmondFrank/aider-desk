@@ -1,4 +1,3 @@
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { isLitellmProvider, LitellmProvider } from '@common/agent';
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 
@@ -165,7 +164,7 @@ export const getLitellmAiderMapping = (provider: ProviderProfile, modelId: strin
 };
 
 // === LLM Creation Functions ===
-export const createLitellmLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createLitellmLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as LitellmProvider;
   let apiKey = provider.apiKey;
   let baseUrl = provider.baseUrl;
@@ -192,6 +191,7 @@ export const createLitellmLlm = (profile: ProviderProfile, model: Model, setting
     throw new Error('Base URL is required for LiteLLM provider');
   }
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: 'litellm',
     apiKey,

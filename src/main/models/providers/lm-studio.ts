@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 import { isLmStudioProvider, LmStudioProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import type { LanguageModel } from 'ai';
 
@@ -74,7 +73,7 @@ export const getLmStudioAiderMapping = (provider: ProviderProfile, modelId: stri
 };
 
 // === LLM Creation Functions ===
-export const createLmStudioLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createLmStudioLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as LmStudioProvider;
   let baseUrl = provider.baseUrl;
 
@@ -90,6 +89,7 @@ export const createLmStudioLlm = (profile: ProviderProfile, model: Model, settin
     throw new Error('Base URL is required for LMStudio provider. Set it in Providers settings or via the LMSTUDIO_API_BASE environment variable.');
   }
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const lmStudioProvider = createOpenAICompatible({
     name: 'lmstudio',
     baseURL: baseUrl,

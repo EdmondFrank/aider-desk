@@ -1,6 +1,5 @@
 import { Model, ModelInfo, ProviderProfile, Reasoning, ReasoningEffort, SettingsData } from '@common/types';
 import { isZaiPlanProvider, LlmProvider, ZaiPlanProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import { getDefaultUsageReport } from './default';
 
@@ -83,7 +82,7 @@ const getZaiPlanAiderMapping = (provider: ProviderProfile, modelId: string, sett
 };
 
 // === LLM Creation Functions ===
-const createZaiPlanLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createZaiPlanLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as ZaiPlanProvider;
   let apiKey = provider.apiKey;
 
@@ -101,6 +100,7 @@ const createZaiPlanLlm = (profile: ProviderProfile, model: Model, settings: Sett
 
   // Use createOpenAICompatible to get a provider instance, then get the model
   // ZAI uses specific base URL for chat completions
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: provider.name,
     apiKey,

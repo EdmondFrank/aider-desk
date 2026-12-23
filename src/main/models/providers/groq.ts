@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 import { GroqProvider, isGroqProvider } from '@common/agent';
-import { createGroq } from '@ai-sdk/groq';
 
 import type { LanguageModel } from 'ai';
 
@@ -84,7 +83,7 @@ export const getGroqAiderMapping = (provider: ProviderProfile, modelId: string):
 };
 
 // === LLM Creation Functions ===
-export const createGroqLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createGroqLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as GroqProvider;
   let apiKey = provider.apiKey;
 
@@ -100,6 +99,7 @@ export const createGroqLlm = (profile: ProviderProfile, model: Model, settings: 
     throw new Error('Groq API key is required in Providers settings or Aider environment variables (GROQ_API_KEY)');
   }
 
+  const { createGroq } = await import('@ai-sdk/groq');
   const groqProvider = createGroq({
     apiKey,
     headers: profile.headers,

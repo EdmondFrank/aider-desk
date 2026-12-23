@@ -1,6 +1,5 @@
 import { Model, ModelInfo, ProviderProfile, SettingsData } from '@common/types';
 import { isSyntheticProvider, SyntheticProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import { getDefaultUsageReport } from './default';
 
@@ -77,7 +76,7 @@ const getSyntheticAiderMapping = (provider: ProviderProfile, modelId: string, se
   };
 };
 
-const createSyntheticLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createSyntheticLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as SyntheticProvider;
   let apiKey = provider.apiKey;
 
@@ -93,6 +92,7 @@ const createSyntheticLlm = (profile: ProviderProfile, model: Model, settings: Se
     throw new Error(`API key is required for ${provider.name}. Check Providers settings or Aider environment variables (SYNTHETIC_API_KEY).`);
   }
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: provider.name,
     apiKey,

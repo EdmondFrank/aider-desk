@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 import { isOllamaProvider, OllamaProvider } from '@common/agent';
-import { createOllama } from 'ollama-ai-provider-v2';
 import { simulateStreamingMiddleware, wrapLanguageModel } from 'ai';
 
 import type { LanguageModel } from 'ai';
@@ -76,7 +75,7 @@ export const getOllamaAiderMapping = (provider: ProviderProfile, modelId: string
 };
 
 // === LLM Creation Functions ===
-export const createOllamaLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createOllamaLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as OllamaProvider;
   let baseUrl = provider.baseUrl;
 
@@ -97,6 +96,7 @@ export const createOllamaLlm = (profile: ProviderProfile, model: Model, settings
     normalized = `${normalized}/api`;
   }
 
+  const { createOllama } = await import('ollama-ai-provider-v2');
   const ollamaInstance = createOllama({
     baseURL: normalized,
     headers: profile.headers,

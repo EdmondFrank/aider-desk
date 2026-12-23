@@ -1,6 +1,5 @@
 import { Model, ModelModality, ProviderProfile, SettingsData } from '@common/types';
 import { isMorseProvider, MorseProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import { getDefaultModelInfo, getDefaultUsageReport } from './default';
 
@@ -133,7 +132,7 @@ const getMorseAiderMapping = (provider: ProviderProfile, modelId: string, settin
   };
 };
 
-const createMorseLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createMorseLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as MorseProvider;
   let apiKey = provider.apiKey;
 
@@ -149,6 +148,7 @@ const createMorseLlm = (profile: ProviderProfile, model: Model, settings: Settin
     throw new Error(`API key is required for ${provider.name}. Check Providers settings or Aider environment variables (MORSE_API_KEY).`);
   }
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: provider.name,
     apiKey,

@@ -1,6 +1,5 @@
 import { Model, ModelModality, ProviderProfile, SettingsData } from '@common/types';
 import { isOpenLlmProvider, OpenLlmProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import type { LanguageModel } from 'ai';
 
@@ -135,9 +134,10 @@ export const getOpenLlmAiderMapping = (profile: ProviderProfile, modelId: string
 };
 
 // === LLM Creation Functions ===
-export const createOpenLlmLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createOpenLlmLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as OpenLlmProvider;
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const openLlmProvider = createOpenAICompatible({
     name: 'openllm',
     baseURL: getBaseUrl(provider, settings, projectDir),

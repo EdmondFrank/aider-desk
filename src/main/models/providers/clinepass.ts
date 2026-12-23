@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 import { ClinePassProvider, isClinePassProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import type { LanguageModel } from 'ai';
 
@@ -234,7 +233,7 @@ export const getClinePassAiderMapping = (provider: ProviderProfile, modelId: str
   };
 };
 
-export const createClinePassLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createClinePassLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as ClinePassProvider;
   const apiKey = resolveApiKey(provider, settings, projectDir);
 
@@ -242,6 +241,7 @@ export const createClinePassLlm = (profile: ProviderProfile, model: Model, setti
     throw new Error('ClinePass API key is required in Providers settings or Aider environment variables (CLINE_API_KEY)');
   }
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: 'clinepass',
     apiKey,

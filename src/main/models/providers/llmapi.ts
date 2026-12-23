@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData, UsageReportData } from '@common/types';
 import { isLlmApiProvider, LlmApiProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import type { LanguageModel, LanguageModelUsage } from 'ai';
 
@@ -114,7 +113,7 @@ export const getLlmApiAiderMapping = (provider: ProviderProfile, modelId: string
 };
 
 // === LLM Creation Functions ===
-export const createLlmApiLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createLlmApiLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as LlmApiProvider;
   let apiKey = provider.apiKey;
 
@@ -130,6 +129,7 @@ export const createLlmApiLlm = (profile: ProviderProfile, model: Model, settings
     throw new Error('LLMAPI API key is required in Providers settings or Aider environment variables (LLMAPI_API_KEY)');
   }
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const llmApiProvider = createOpenAICompatible({
     name: 'llmapi',
     apiKey,

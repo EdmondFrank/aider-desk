@@ -1,6 +1,5 @@
 import { Model, ModelInfo, ProviderProfile, SettingsData } from '@common/types';
 import { BedrockProvider, isBedrockProvider } from '@common/agent';
-import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 
 import type { InferenceProfileSummary } from '@aws-sdk/client-bedrock';
 import type { LanguageModel } from 'ai';
@@ -235,6 +234,7 @@ export const createBedrockLlm = async (profile: ProviderProfile, model: Model, s
 
   const credentialProvider = !accessKeyId && !secretAccessKey ? (await import('@aws-sdk/credential-providers')).fromNodeProviderChain() : undefined;
 
+  const { createAmazonBedrock } = await import('@ai-sdk/amazon-bedrock');
   const bedrockProviderInstance = createAmazonBedrock({
     region,
     headers: profile.headers,

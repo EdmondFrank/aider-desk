@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData, UsageReportData } from '@common/types';
 import { isOpenRouterProvider, LlmProvider, OpenRouterProvider } from '@common/agent';
-import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 
 import type { LanguageModel, LanguageModelUsage } from 'ai';
 
@@ -124,7 +123,7 @@ export const getOpenRouterAiderMapping = (provider: ProviderProfile, modelId: st
 };
 
 // === LLM Creation Functions ===
-export const createOpenRouterLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createOpenRouterLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as OpenRouterProvider;
   let apiKey = provider.apiKey;
 
@@ -150,6 +149,7 @@ export const createOpenRouterLlm = (profile: ProviderProfile, model: Model, sett
   const quantizations = providerOverrides?.quantizations ?? provider.quantizations;
   const sort = providerOverrides?.sort ?? provider.sort;
 
+  const { createOpenRouter } = await import('@openrouter/ai-sdk-provider');
   const openRouter = createOpenRouter({
     apiKey,
     compatibility: 'strict',

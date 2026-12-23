@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, ReasoningEffort, SettingsData, Reasoning, TlsPolicyRegistrar } from '@common/types';
 import { isOpenAiCompatibleProvider, LlmProvider, OpenAiCompatibleProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import type { JSONValue, SharedV4ProviderOptions } from '@ai-sdk/provider';
 import type { LanguageModel, ToolSet } from 'ai';
@@ -105,7 +104,7 @@ const getOpenAiCompatibleAiderMapping = (provider: ProviderProfile, modelId: str
 };
 
 // === LLM Creation Functions ===
-const createOpenAiCompatibleLlm = (
+const createOpenAiCompatibleLlm = async (
   profile: ProviderProfile,
   model: Model,
   settings: SettingsData,
@@ -114,7 +113,7 @@ const createOpenAiCompatibleLlm = (
   _systemPrompt?: string,
   _providerMetadata?: unknown,
   tlsRegistrar?: TlsPolicyRegistrar,
-): LanguageModel => {
+): Promise<LanguageModel> => {
   const provider = profile.provider as OpenAiCompatibleProvider;
   let apiKey = provider.apiKey;
   let baseUrl = provider.baseUrl;
@@ -145,6 +144,7 @@ const createOpenAiCompatibleLlm = (
   const trackTokenUsage = providerOverrides?.trackTokenUsage ?? provider.trackTokenUsage;
 
   // Use createOpenAICompatible to get a provider instance, then get the model
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: provider.name,
     apiKey,

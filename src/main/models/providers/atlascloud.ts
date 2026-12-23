@@ -1,6 +1,5 @@
 import { Model, ModelModality, ProviderProfile, SettingsData } from '@common/types';
 import { isAtlasCloudProvider, AtlasCloudProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import { getDefaultModelInfo, getDefaultUsageReport } from './default';
 
@@ -133,7 +132,7 @@ const getAtlasCloudAiderMapping = (provider: ProviderProfile, modelId: string, s
   };
 };
 
-const createAtlasCloudLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createAtlasCloudLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as AtlasCloudProvider;
   let apiKey = provider.apiKey;
 
@@ -149,6 +148,7 @@ const createAtlasCloudLlm = (profile: ProviderProfile, model: Model, settings: S
     throw new Error(`API key is required for ${provider.name}. Check Providers settings or Aider environment variables (ATLASCLOUD_API_KEY).`);
   }
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: provider.name,
     apiKey,

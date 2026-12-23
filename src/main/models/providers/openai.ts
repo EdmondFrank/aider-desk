@@ -1,4 +1,3 @@
-import { createOpenAI } from '@ai-sdk/openai';
 import { DEFAULT_VOICE_SYSTEM_INSTRUCTIONS, isOpenAiProvider, LlmProvider, OpenAiProvider, OpenAiVoiceModel } from '@common/agent';
 import { Reasoning, Model, ProviderProfile, ReasoningEffort, SettingsData, VoiceSession } from '@common/types';
 
@@ -97,7 +96,7 @@ export const getOpenAiAiderMapping = (provider: ProviderProfile, modelId: string
 };
 
 // === LLM Creation Functions ===
-export const createOpenAiLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createOpenAiLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as OpenAiProvider;
   let apiKey = provider.apiKey;
 
@@ -113,6 +112,7 @@ export const createOpenAiLlm = (profile: ProviderProfile, model: Model, settings
     throw new Error('OpenAI API key is required in Providers settings or Aider environment variables (OPENAI_API_KEY)');
   }
 
+  const { createOpenAI } = await import('@ai-sdk/openai');
   const openAIProvider = createOpenAI({
     apiKey,
     headers: profile.headers,
@@ -175,7 +175,7 @@ export const getOpenAiProviderOptions = (provider: LlmProvider, model: Model, re
 };
 
 // === Provider Tools Functions ===
-export const getOpenAiProviderTools = (provider: LlmProvider, model: Model): ToolSet => {
+export const getOpenAiProviderTools = async (provider: LlmProvider, model: Model): Promise<ToolSet> => {
   if (!isOpenAiProvider(provider)) {
     return {};
   }
@@ -190,6 +190,7 @@ export const getOpenAiProviderTools = (provider: LlmProvider, model: Model): Too
     return {};
   }
 
+  const { createOpenAI } = await import('@ai-sdk/openai');
   const openaiProvider = createOpenAI({
     apiKey: openAiProvider.apiKey,
   });

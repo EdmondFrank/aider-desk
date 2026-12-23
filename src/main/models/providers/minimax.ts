@@ -1,4 +1,3 @@
-import { createAnthropic } from '@ai-sdk/anthropic';
 import { isMinimaxProvider, MinimaxProvider, LlmProvider } from '@common/agent';
 import { Model, ProviderProfile, Reasoning, SettingsData } from '@common/types';
 
@@ -130,7 +129,7 @@ export const getMinimaxAiderMapping = (provider: ProviderProfile, modelId: strin
 };
 
 // === LLM Creation Functions ===
-export const createMinimaxLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createMinimaxLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as MinimaxProvider;
   let apiKey = provider.apiKey;
 
@@ -146,6 +145,7 @@ export const createMinimaxLlm = (profile: ProviderProfile, model: Model, setting
     throw new Error('Minimax API key is required in Providers settings or Aider environment variables (MINIMAX_API_KEY)');
   }
 
+  const { createAnthropic } = await import('@ai-sdk/anthropic');
   const anthropicProvider = createAnthropic({
     apiKey,
     baseURL: 'https://api.minimax.io/anthropic/v1',

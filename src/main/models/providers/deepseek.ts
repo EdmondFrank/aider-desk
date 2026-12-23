@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, Reasoning, SettingsData } from '@common/types';
 import { DeepseekProvider, isDeepseekProvider, LlmProvider } from '@common/agent';
-import { createDeepSeek } from '@ai-sdk/deepseek';
 
 import type { SharedV4ProviderOptions } from '@ai-sdk/provider';
 import type { LanguageModel } from 'ai';
@@ -70,7 +69,7 @@ export const getDeepseekAiderMapping = (provider: ProviderProfile, modelId: stri
 };
 
 // === LLM Creation Functions ===
-export const createDeepseekLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createDeepseekLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as DeepseekProvider;
   let apiKey = provider.apiKey;
 
@@ -86,6 +85,7 @@ export const createDeepseekLlm = (profile: ProviderProfile, model: Model, settin
     throw new Error('Deepseek API key is required in Providers settings or Aider environment variables (DEEPSEEK_API_KEY)');
   }
 
+  const { createDeepSeek } = await import('@ai-sdk/deepseek');
   const deepseekProvider = createDeepSeek({
     apiKey,
     headers: profile.headers,

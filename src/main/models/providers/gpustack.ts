@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 import { GpustackProvider, isGpustackProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import type { LanguageModel } from 'ai';
 
@@ -97,7 +96,7 @@ const getGpustackAiderMapping = (provider: ProviderProfile, modelId: string, set
 };
 
 // === LLM Creation Functions ===
-const createGpustackLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createGpustackLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as GpustackProvider;
   let apiKey = provider.apiKey;
   let baseUrl = provider.baseUrl;
@@ -128,6 +127,7 @@ const createGpustackLlm = (profile: ProviderProfile, model: Model, settings: Set
 
   // Use createOpenAICompatible to get a provider instance, then get the model
   // GPUStack uses /v1-openai prefix for OpenAI compatibility
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: provider.name,
     apiKey,

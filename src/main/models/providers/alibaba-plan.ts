@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, Reasoning, SettingsData } from '@common/types';
 import { isAlibabaPlanProvider, AlibabaPlanProvider, LlmProvider } from '@common/agent';
-import { createAlibaba } from '@ai-sdk/alibaba';
 
 import type { SharedV4ProviderOptions } from '@ai-sdk/provider';
 import type { LanguageModel } from 'ai';
@@ -74,7 +73,7 @@ const getAlibabaPlanAiderMapping = (provider: ProviderProfile, modelId: string, 
   };
 };
 
-const createAlibabaPlanLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createAlibabaPlanLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as AlibabaPlanProvider;
   let apiKey = provider.apiKey;
 
@@ -90,6 +89,7 @@ const createAlibabaPlanLlm = (profile: ProviderProfile, model: Model, settings: 
     throw new Error(`API key is required for ${provider.name}. Check Providers settings or Aider environment variables (ALIBABA_PLAN_API_KEY).`);
   }
 
+  const { createAlibaba } = await import('@ai-sdk/alibaba');
   const alibabaPlanProvider = createAlibaba({
     apiKey,
     baseURL: ALIBABA_PLAN_BASE_URL,

@@ -1,9 +1,5 @@
 import { Model, ProviderProfile, SettingsData, TlsPolicyRegistrar } from '@common/types';
 import { isOpenCodeGoProvider, LlmProvider, OpenCodeGoProvider } from '@common/agent';
-import { createOpenAI } from '@ai-sdk/openai';
-import { createAnthropic } from '@ai-sdk/anthropic';
-import { createGoogle } from '@ai-sdk/google';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import { getDefaultModelInfo, getDefaultUsageReport } from './default';
 
@@ -137,7 +133,7 @@ export const getOpencodeGoAiderMapping = (provider: ProviderProfile, modelId: st
 };
 
 // === LLM Creation Functions ===
-export const createOpencodeGoLlm = (
+export const createOpencodeGoLlm = async (
   profile: ProviderProfile,
   model: Model,
   settings: SettingsData,
@@ -147,7 +143,7 @@ export const createOpencodeGoLlm = (
   _providerMetadata?: unknown,
   _tlsRegistrar?: TlsPolicyRegistrar,
   sessionId?: string,
-): LanguageModel => {
+): Promise<LanguageModel> => {
   const provider = profile.provider as OpenCodeGoProvider;
   let apiKey = provider.apiKey;
 
@@ -173,6 +169,7 @@ export const createOpencodeGoLlm = (
 
   switch (endpointType) {
     case ModelEndpointType.OpenAIResponses: {
+      const { createOpenAI } = await import('@ai-sdk/openai');
       const openai = createOpenAI({
         apiKey,
         baseURL: OPENAI_BASE_URL,
@@ -181,6 +178,7 @@ export const createOpencodeGoLlm = (
       return openai.responses(modelId);
     }
     case ModelEndpointType.Anthropic: {
+      const { createAnthropic } = await import('@ai-sdk/anthropic');
       const anthropic = createAnthropic({
         apiKey,
         baseURL: ANTHROPIC_BASE_URL,
@@ -189,6 +187,7 @@ export const createOpencodeGoLlm = (
       return anthropic(modelId);
     }
     case ModelEndpointType.Gemini: {
+      const { createGoogle } = await import('@ai-sdk/google');
       const google = createGoogle({
         apiKey,
         baseURL: GOOGLE_BASE_URL,
@@ -197,6 +196,7 @@ export const createOpencodeGoLlm = (
       return google(modelId);
     }
     default: {
+      const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
       const compatible = createOpenAICompatible({
         name: 'opencode-go',
         apiKey,

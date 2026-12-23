@@ -1,8 +1,8 @@
 import { ContextUserMessage, Model, ProviderProfile, ReasoningEffort, SettingsData, UsageReportData } from '@common/types';
 import { isRequestyProvider, LlmProvider, RequestyProvider } from '@common/agent';
-import { createRequesty, type RequestyProviderMetadata } from '@requesty/ai-sdk';
 import { v4 as uuidv4 } from 'uuid';
 
+import type { RequestyProviderMetadata } from '@requesty/ai-sdk';
 import type { LanguageModel, LanguageModelUsage, ModelMessage } from 'ai';
 
 import { AIDER_DESK_TITLE, AIDER_DESK_WEBSITE } from '@/constants';
@@ -125,7 +125,7 @@ export const getRequestyAiderMapping = (provider: ProviderProfile, modelId: stri
 };
 
 // === LLM Creation Functions ===
-export const createRequestyLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createRequestyLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as RequestyProvider;
   let apiKey = provider.apiKey;
 
@@ -145,6 +145,7 @@ export const createRequestyLlm = (profile: ProviderProfile, model: Model, settin
   const useAutoCache = providerOverrides?.useAutoCache ?? provider.useAutoCache;
   const reasoningEffort = providerOverrides?.reasoningEffort ?? provider.reasoningEffort;
 
+  const { createRequesty } = await import('@requesty/ai-sdk');
   const requestyProvider = createRequesty({
     apiKey,
     compatibility: 'strict',

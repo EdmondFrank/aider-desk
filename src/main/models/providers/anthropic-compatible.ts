@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, Reasoning, SettingsData, TlsPolicyRegistrar } from '@common/types';
 import { isAnthropicCompatibleProvider, AnthropicCompatibleProvider, LlmProvider } from '@common/agent';
-import { createAnthropic } from '@ai-sdk/anthropic';
 
 import type { LanguageModel, ToolSet } from 'ai';
 import type { SharedV4ProviderOptions } from '@ai-sdk/provider';
@@ -114,7 +113,7 @@ const getAnthropicCompatibleAiderMapping = (provider: ProviderProfile, modelId: 
 };
 
 // === LLM Creation Functions ===
-const createAnthropicCompatibleLlm = (
+const createAnthropicCompatibleLlm = async (
   profile: ProviderProfile,
   model: Model,
   settings: SettingsData,
@@ -123,7 +122,7 @@ const createAnthropicCompatibleLlm = (
   _systemPrompt?: string,
   _providerMetadata?: unknown,
   tlsRegistrar?: TlsPolicyRegistrar,
-): LanguageModel => {
+): Promise<LanguageModel> => {
   const provider = profile.provider as AnthropicCompatibleProvider;
   let apiKey = provider.apiKey;
   let baseUrl = provider.baseUrl;
@@ -156,6 +155,7 @@ const createAnthropicCompatibleLlm = (
 
   // Use createAnthropic with custom baseURL to get a provider instance, then get the model.
   // The @ai-sdk/anthropic SDK only appends `/messages` to the baseURL, so it must include `/v1`.
+  const { createAnthropic } = await import('@ai-sdk/anthropic');
   const anthropicProvider = createAnthropic({
     apiKey,
     baseURL: ensureV1Suffix(baseUrl),

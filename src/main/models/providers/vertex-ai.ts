@@ -1,6 +1,5 @@
 import { Model, ModelInfo, ProviderProfile, Reasoning, SettingsData, UsageReportData } from '@common/types';
 import { isVertexAiProvider, LlmProvider, VertexAiProvider } from '@common/agent';
-import { createVertex } from '@ai-sdk/google-vertex';
 
 import type { GoogleAuth as GoogleAuthType } from 'google-auth-library';
 import type { LanguageModel, LanguageModelUsage } from 'ai';
@@ -120,7 +119,7 @@ export const getVertexAiAiderMapping = (provider: ProviderProfile, modelId: stri
 };
 
 // === LLM Creation Functions ===
-export const createVertexAiLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createVertexAiLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as VertexAiProvider;
   let project = provider.project;
   let location = provider.location;
@@ -149,6 +148,7 @@ export const createVertexAiLlm = (profile: ProviderProfile, model: Model, settin
     location = 'global';
   }
 
+  const { createVertex } = await import('@ai-sdk/google-vertex');
   const vertexProvider = createVertex({
     project,
     location,

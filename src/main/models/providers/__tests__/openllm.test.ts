@@ -275,11 +275,11 @@ describe('OPENLLM_BASE_URL', () => {
     expect(explicit.environmentVariables).toEqual({ OPENAI_API_BASE: 'http://127.0.0.1:9999/v1', OPENAI_API_KEY: 'sk-llm-env' });
   });
 
-  it('applies the same precedence in Agent mode', () => {
+  it('applies the same precedence in Agent mode', async () => {
     mockEnv({ OPENLLM_API_KEY: 'sk-llm-env', OPENLLM_BASE_URL: 'https://www.openllm.sh/v1' });
 
-    createOpenLlmLlm(createProfile({ baseUrl: '' }), { id: 'plus', providerId: 'openllm-test' }, settings, '/project');
-    createOpenLlmLlm(createProfile({ baseUrl: 'http://127.0.0.1:9999/v1' }), { id: 'plus', providerId: 'openllm-test' }, settings, '/project');
+    await createOpenLlmLlm(createProfile({ baseUrl: '' }), { id: 'plus', providerId: 'openllm-test' }, settings, '/project');
+    await createOpenLlmLlm(createProfile({ baseUrl: 'http://127.0.0.1:9999/v1' }), { id: 'plus', providerId: 'openllm-test' }, settings, '/project');
 
     expect(mockCreateOpenAICompatible).toHaveBeenNthCalledWith(1, expect.objectContaining({ baseURL: 'https://www.openllm.sh/v1', apiKey: 'sk-llm-env' }));
     expect(mockCreateOpenAICompatible).toHaveBeenNthCalledWith(2, expect.objectContaining({ baseURL: 'http://127.0.0.1:9999/v1', apiKey: 'sk-llm-env' }));
@@ -361,8 +361,8 @@ describe('getOpenLlmAiderMapping', () => {
 });
 
 describe('createOpenLlmLlm', () => {
-  it('omits the api key when none is configured', () => {
-    createOpenLlmLlm(createProfile(), { id: 'ultra', providerId: 'openllm-test' }, settings, '/project');
+  it('omits the api key when none is configured', async () => {
+    await createOpenLlmLlm(createProfile(), { id: 'ultra', providerId: 'openllm-test' }, settings, '/project');
 
     expect(mockCreateOpenAICompatible).toHaveBeenCalledWith(
       expect.objectContaining({

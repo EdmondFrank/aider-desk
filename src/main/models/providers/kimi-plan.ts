@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 import { isKimiPlanProvider, KimiPlanProvider } from '@common/agent';
-import { createAnthropic } from '@ai-sdk/anthropic';
 
 import type { LanguageModel } from 'ai';
 
@@ -101,7 +100,7 @@ const getKimiPlanAiderMapping = (provider: ProviderProfile, modelId: string, set
 };
 
 // === LLM Creation Functions ===
-const createKimiPlanLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createKimiPlanLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as KimiPlanProvider;
   let apiKey = provider.apiKey;
 
@@ -118,6 +117,7 @@ const createKimiPlanLlm = (profile: ProviderProfile, model: Model, settings: Set
   }
 
   // Use createAnthropic with Kimi's base URL
+  const { createAnthropic } = await import('@ai-sdk/anthropic');
   const kimiPlanProvider = createAnthropic({
     apiKey,
     baseURL: KIMI_PLAN_BASE_URL,

@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, SettingsData } from '@common/types';
 import { MistralProvider, isMistralProvider } from '@common/agent';
-import { createMistral } from '@ai-sdk/mistral';
 
 import type { LanguageModel } from 'ai';
 
@@ -87,7 +86,7 @@ export const getMistralAiderMapping = (provider: ProviderProfile, modelId: strin
 };
 
 // === LLM Creation Functions ===
-export const createMistralLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createMistralLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as MistralProvider;
   let apiKey = provider.apiKey;
 
@@ -103,6 +102,7 @@ export const createMistralLlm = (profile: ProviderProfile, model: Model, setting
     throw new Error('Mistral API key is required in Providers settings or Aider environment variables (MISTRAL_API_KEY)');
   }
 
+  const { createMistral } = await import('@ai-sdk/mistral');
   const mistralProvider = createMistral({
     apiKey,
     headers: profile.headers,

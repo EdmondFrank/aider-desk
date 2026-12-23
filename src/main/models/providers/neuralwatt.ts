@@ -1,6 +1,5 @@
 import { Model, ProviderProfile, Reasoning, SettingsData } from '@common/types';
 import { isNeuralwattProvider, LlmProvider, NeuralwattProvider } from '@common/agent';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
 import type { LanguageModel } from 'ai';
 import type { SharedV4ProviderOptions } from '@ai-sdk/provider';
@@ -134,7 +133,7 @@ const getNeuralwattAiderMapping = (provider: ProviderProfile, modelId: string): 
   };
 };
 
-const createNeuralwattLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createNeuralwattLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as NeuralwattProvider;
   let apiKey = provider.apiKey;
 
@@ -150,6 +149,7 @@ const createNeuralwattLlm = (profile: ProviderProfile, model: Model, settings: S
     throw new Error('Neuralwatt API key is required in Providers settings or Aider environment variables (NEURALWATT_API_KEY)');
   }
 
+  const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
   const compatibleProvider = createOpenAICompatible({
     name: 'neuralwatt',
     apiKey,

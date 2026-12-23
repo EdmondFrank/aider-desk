@@ -1,4 +1,3 @@
-import { createAzure } from '@ai-sdk/azure';
 import { Model, ProviderProfile, ReasoningEffort, SettingsData, Reasoning } from '@common/types';
 import { AzureProvider, isAzureProvider, LlmProvider } from '@common/agent';
 import { type OpenAIResponsesProviderOptions } from '@ai-sdk/openai';
@@ -53,7 +52,7 @@ export const getAzureAiderMapping = (provider: ProviderProfile, modelId: string)
 };
 
 // === LLM Creation Functions ===
-export const createAzureLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+export const createAzureLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as AzureProvider;
   let apiKey = provider.apiKey;
   let resourceName = provider.resourceName;
@@ -82,6 +81,7 @@ export const createAzureLlm = (profile: ProviderProfile, model: Model, settings:
     throw new Error('Azure OpenAI resource name is required in Providers settings or Aider environment variables (AZURE_API_BASE)');
   }
 
+  const { createAzure } = await import('@ai-sdk/azure');
   const azureProvider = createAzure({
     resourceName,
     apiKey,

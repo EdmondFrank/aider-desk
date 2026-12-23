@@ -1,9 +1,8 @@
 import { ContextUserMessage, Model, ModelInfo, ProviderProfile, SettingsData, UsageReportData, VoiceSession, Reasoning } from '@common/types';
 import { DEFAULT_VOICE_SYSTEM_INSTRUCTIONS, GeminiProvider, GeminiVoiceModel, isGeminiProvider, LlmProvider } from '@common/agent';
-import { createGoogle, google, type GoogleLanguageModelOptions } from '@ai-sdk/google';
-import { Modality } from '@google/genai';
 import { v4 as uuidv4 } from 'uuid';
 
+import type { GoogleLanguageModelOptions } from '@ai-sdk/google';
 import type { LanguageModel, LanguageModelUsage, ModelMessage, ToolSet } from 'ai';
 import type { SharedV4ProviderOptions } from '@ai-sdk/provider';
 
@@ -88,7 +87,7 @@ const getGeminiAiderMapping = (provider: ProviderProfile, modelId: string): Aide
 };
 
 // === LLM Creation Functions ===
-const createGeminiLlm = (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): LanguageModel => {
+const createGeminiLlm = async (profile: ProviderProfile, model: Model, settings: SettingsData, projectDir: string): Promise<LanguageModel> => {
   const provider = profile.provider as GeminiProvider;
   let apiKey = provider.apiKey;
   let baseUrl = provider.customBaseUrl;
@@ -113,6 +112,7 @@ const createGeminiLlm = (profile: ProviderProfile, model: Model, settings: Setti
     }
   }
 
+  const { createGoogle } = await import('@ai-sdk/google');
   const googleProvider = createGoogle({
     apiKey,
     baseURL: baseUrl || undefined,
@@ -190,7 +190,7 @@ const getGeminiProviderOptions = (llmProvider: LlmProvider, model: Model, reason
 };
 
 // === Provider Tools Functions ===
-const getGeminiProviderTools = (provider: LlmProvider, model: Model): ToolSet => {
+const getGeminiProviderTools = async (provider: LlmProvider, model: Model): Promise<ToolSet> => {
   if (!isGeminiProvider(provider)) {
     return {};
   }
@@ -202,6 +202,8 @@ const getGeminiProviderTools = (provider: LlmProvider, model: Model): ToolSet =>
   if (!useSearchGrounding) {
     return {};
   }
+
+  const { google } = await import('@ai-sdk/google');
 
   return {
     google_search: google.tools.googleSearch({}),
@@ -255,7 +257,7 @@ const createGeminiVoiceSession = async (profile: ProviderProfile, settings: Sett
   }
 
   try {
-    const { GoogleGenAI } = await import('@google/genai');
+    const { GoogleGenAI, Modality } = await import('@google/genai');
     const client = new GoogleGenAI({
       apiKey,
     });

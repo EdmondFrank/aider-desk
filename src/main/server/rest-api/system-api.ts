@@ -9,6 +9,7 @@ import { BaseApi } from './base-api';
 
 import { EventsHandler } from '@/events-handler';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
+import { collectMemorySnapshot } from '@/diagnostics';
 
 const DownloadFileSchema = z.object({
   path: z
@@ -106,6 +107,14 @@ export class SystemApi extends BaseApi {
       this.handleRequest(async (_req, res) => {
         this.eventsHandler.clearSystemLogs();
         res.status(200).json({ success: true });
+      }),
+    );
+
+    // fork: diagnostics memory snapshot (see docs/lite-fork.md)
+    router.get(
+      '/system/memory',
+      this.handleRequest(async (_req, res) => {
+        res.status(200).json(collectMemorySnapshot());
       }),
     );
 

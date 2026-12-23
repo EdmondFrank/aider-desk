@@ -23,7 +23,7 @@ import { NetworkManager } from '@/network-manager';
 import { EventsHandler } from '@/events-handler';
 import { PromptsManager } from '@/prompts';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
-import { startEventLoopMonitor, stopEventLoopMonitor } from '@/diagnostics';
+import { registerMemoryCounters, startEventLoopMonitor, startMemoryMonitor, stopEventLoopMonitor, stopMemoryMonitor } from '@/diagnostics';
 
 export interface ManagersResult {
   eventsHandler: EventsHandler;
@@ -140,6 +140,25 @@ export const initManagers = async (store: Store, windowManager?: WindowManager):
     pythonInstaller,
   );
 
+  // fork: diagnostics counters for long-running memory investigations
+  registerMemoryCounters('tasks', () => {
+    const projects = projectManager.getProjects();
+    let tasks = 0;
+    let busyTasks = 0;
+    let contextMessages = 0;
+    for (const project of projects) {
+      project.forEachTask((task) => {
+        tasks += 1;
+        if (task.isBusy()) {
+          busyTasks += 1;
+        }
+        contextMessages += task.getContextMessageCount();
+      }, false);
+    }
+    return { projects: projects.length, tasks, busyTasks, contextMessages };
+  });
+  startMemoryMonitor();
+
   // Initialize terminal manager
   const terminalManager = new TerminalManager(eventManager, telemetryManager);
 
@@ -226,6 +245,7 @@ export const initManagers = async (store: Store, windowManager?: WindowManager):
       }
       await shutdown.track('dataManager', () => dataManager.close(), { manager: 'dataManager' });
       stopEventLoopMonitor();
+      stopMemoryMonitor();
     } catch (error) {
       logger.error('Error during cleanup:', {
         error: error instanceof Error ? error.message : String(error),

@@ -113,3 +113,89 @@ export const recordDbWrite = (label: string, bytes: number, durationMs: number):
     flushReport();
   }
 };
+
+// --- Memory sampler ---------------------------------------------------------
+// fork: memory sampler for long-running soak diagnostics (see docs/lite-fork.md)
+
+export type MemorySnapshot = {
+  rssMb: number;
+  heapTotalMb: number;
+  heapUsedMb: number;
+  externalMb: number;
+  arrayBuffersMb: number;
+  counters: Record<string, number>;
+};
+
+type MemoryCountersProvider = () => Record<string, number>;
+
+const toMb = (bytes: number): number => Math.round(bytes / (1024 * 1024));
+
+const memoryCounters = new Map<string, MemoryCountersProvider>();
+let memoryTimer: NodeJS.Timeout | null = null;
+
+export const registerMemoryCounters = (name: string, provider: MemoryCountersProvider): void => {
+  memoryCounters.set(name, provider);
+};
+
+export const collectMemorySnapshot = (): MemorySnapshot => {
+  const usage = process.memoryUsage();
+  const counters: Record<string, number> = {};
+  for (const [name, provider] of memoryCounters) {
+    try {
+      Object.assign(counters, provider());
+    } catch {
+      counters[`${name}Errors`] = 1;
+    }
+  }
+  return {
+    rssMb: toMb(usage.rss),
+    heapTotalMb: toMb(usage.heapTotal),
+    heapUsedMb: toMb(usage.heapUsed),
+    externalMb: toMb(usage.external),
+    arrayBuffersMb: toMb(usage.arrayBuffers),
+    counters,
+  };
+};
+
+const logMemorySnapshot = (label: string): MemorySnapshot => {
+  const snapshot = collectMemorySnapshot();
+  logger.info(`[Diagnostics] ${label}`, snapshot);
+  return snapshot;
+};
+
+type GcRuntime = typeof globalThis & { Bun?: { gc?: (force: boolean) => void } };
+
+const handleMemorySignal = (): void => {
+  const before = collectMemorySnapshot();
+  (globalThis as GcRuntime).Bun?.gc?.(true);
+  const after = collectMemorySnapshot();
+  logger.info('[Diagnostics] Memory snapshot (SIGUSR2)', { before, after });
+};
+
+/**
+ * Periodically logs process memory usage plus counters registered through
+ * registerMemoryCounters. Sends a GC'd before/after snapshot on SIGUSR2.
+ * No-op unless AIDER_DESK_DIAGNOSTICS=true.
+ */
+export const startMemoryMonitor = (intervalMs = 30000): void => {
+  if (!DIAGNOSTICS_MODE || memoryTimer) {
+    return;
+  }
+
+  memoryTimer = setInterval(() => {
+    logMemorySnapshot('Memory');
+  }, intervalMs);
+  memoryTimer.unref?.();
+
+  process.on('SIGUSR2', handleMemorySignal);
+
+  logger.info('[Diagnostics] Memory monitor started', { intervalMs, snapshotOnSignal: 'SIGUSR2' });
+};
+
+export const stopMemoryMonitor = (): void => {
+  if (memoryTimer) {
+    clearInterval(memoryTimer);
+    memoryTimer = null;
+  }
+  process.off('SIGUSR2', handleMemorySignal);
+};

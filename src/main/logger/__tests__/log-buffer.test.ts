@@ -26,4 +26,29 @@ describe('LogBuffer', () => {
       logBuffer.close();
     }
   });
+
+  it('drops the oldest entries once the row cap is exceeded', async () => {
+    const logBuffer = new LogBuffer(5);
+    await logBuffer.init();
+
+    const ids: number[] = [];
+    try {
+      for (let index = 0; index < 12; index += 1) {
+        const id = logBuffer.add({
+          timestamp: '2026-07-24T00:00:00.000Z',
+          level: 'info',
+          message: `Log ${index}`,
+        });
+        ids.push(id as number);
+      }
+
+      const { logs, hasMore } = logBuffer.getPaged(undefined, 100);
+      expect(hasMore).toBe(false);
+      expect(logs).toHaveLength(5);
+      expect(logs.map((log) => log.message)).toEqual(['Log 7', 'Log 8', 'Log 9', 'Log 10', 'Log 11']);
+      expect(ids).toHaveLength(12);
+    } finally {
+      logBuffer.close();
+    }
+  });
 });

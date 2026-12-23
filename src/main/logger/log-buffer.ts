@@ -4,6 +4,10 @@ import { SystemLogEntry, SystemLogsResponse, SystemLogLevel } from '@common/type
 
 const DEFAULT_PAGE_SIZE = 100;
 
+// fork: cap the in-memory log table so a long-running server does not keep every log line
+// (including full response text in step logs) for its whole lifetime
+export const MAX_LOG_ENTRIES = 1000;
+
 /**
  * JSON.stringify replacement that handles circular references.
  * Returns a string representation with "[Circular]" markers instead of throwing.
@@ -27,6 +31,8 @@ const safeStringify = (obj: unknown): string => {
  */
 export class LogBuffer {
   private db: DatabaseSync | null = null;
+
+  constructor(private readonly maxEntries: number = MAX_LOG_ENTRIES) {}
 
   /**
    * Initialize the database connection and clear existing logs.
@@ -73,7 +79,11 @@ export class LogBuffer {
 
     const stmt = this.db.prepare(sql);
     const result = stmt.run(entry.timestamp, entry.level, entry.message, entry.extension || null, metadata);
-    return result.lastInsertRowid as number;
+    const id = result.lastInsertRowid as number;
+    if (id > this.maxEntries) {
+      this.db.prepare('DELETE FROM system_logs WHERE id <= ?').run(id - this.maxEntries);
+    }
+    return id;
   }
 
   /**

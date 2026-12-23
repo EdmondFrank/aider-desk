@@ -204,6 +204,7 @@ export class Task {
   private pendingRuns = 0;
   private lastRunError: string | null = null;
   private closed = false;
+  private lastActivityAt = Date.now();
   private statusChangeListeners = new Set<() => void>();
   private pendingCommandImages?: string[];
   private fileWatchHandle: WatchHandle | null = null;
@@ -490,6 +491,7 @@ export class Task {
   }
 
   public async saveTask(updates?: Partial<TaskData>, updateTimestamps = true): Promise<TaskData> {
+    this.touchActivity();
     if (this.isInternal()) {
       // Internal task is not saved
       return this.task;
@@ -595,6 +597,7 @@ export class Task {
 
   public async init(readonly = false) {
     this.closed = false;
+    this.touchActivity();
     if (this.initialized) {
       logger.debug('Task already initialized, skipping', {
         baseDir: this.project.baseDir,
@@ -1055,6 +1058,35 @@ export class Task {
     return !!this.closed;
   }
 
+  public touchActivity(): void {
+    this.lastActivityAt = Date.now();
+  }
+
+  public getLastActivityAt(): number {
+    return this.lastActivityAt;
+  }
+
+  public async unloadIfIdle(idleTimeoutMs: number): Promise<boolean> {
+    if (!this.initialized || this.isInternal() || this.isClosed() || this.isBusy() || this.currentQuestion) {
+      return false;
+    }
+    if (this.task.state === DefaultTaskState.InProgress || this.connectors.length > 0) {
+      return false;
+    }
+
+    const idleMs = Date.now() - this.lastActivityAt;
+    if (idleMs < idleTimeoutMs) {
+      return false;
+    }
+
+    logger.info('Unloading idle task context from memory', { baseDir: this.project.baseDir, taskId: this.taskId, idleMs });
+    await this.close(false, false);
+    await this.contextManager.unload();
+    this.autocompletionAllFiles = null;
+    this.lastActivityAt = Date.now();
+    return true;
+  }
+
   public getCurrentQuestion(): QuestionData | null {
     return this.currentQuestion;
   }
@@ -1144,6 +1176,7 @@ export class Task {
     sendNotification = true,
     images?: string[],
   ): Promise<ContextMessage[]> {
+    this.touchActivity();
     if (this.currentQuestion) {
       if (await this.answerQuestion('n', prompt)) {
         logger.debug('Processed by the answerQuestion function.');
@@ -3010,7 +3043,12 @@ export class Task {
   }
 
   public getContextMessages() {
+    this.touchActivity();
     return this.contextManager.getContextMessages();
+  }
+
+  public getContextMessageCount(): number {
+    return this.contextManager.getMessageCount();
   }
 
   public getSkillManager(): SkillManager {
@@ -3303,6 +3341,7 @@ export class Task {
   }
 
   public async clearContext(addToHistory = false, updateContextInfo = true, updateTaskState = true, createSnapshot = true, preserveExecution = false) {
+    this.touchActivity();
     logger.info('Clearing context:', {
       baseDir: this.project.baseDir,
       addToHistory,
@@ -3331,6 +3370,7 @@ export class Task {
   }
 
   public async resetContext() {
+    this.touchActivity();
     logger.debug('Reset task context', {
       baseDir: this.project.baseDir,
       taskId: this.taskId,
@@ -4807,6 +4847,7 @@ ${error.stderr}`,
   }
 
   public async updateTask(updates: Partial<TaskData>, updateTimestamps = true): Promise<TaskData> {
+    this.touchActivity();
     const previousTaskString = JSON.stringify(this.task);
 
     // Handle worktree configuration changes

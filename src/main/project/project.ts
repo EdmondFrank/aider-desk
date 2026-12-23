@@ -40,6 +40,7 @@ import {
   AIDER_DESK_WATCH_FILES_LOCK,
   DISABLE_RECOVERY,
   LEGACY_AIDER_INPUT_HISTORY_FILE,
+  TASK_IDLE_TIMEOUT_MS,
 } from '@/constants';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
 import { determineMainModel } from '@/utils';
@@ -53,6 +54,7 @@ export class Project {
   private readonly tasks = new Map<string, Task>();
   private readonly deferredTasks = new Map<string, Partial<TaskData>>();
   private tasksReloadingPromise: Promise<TaskData[]> | null = null;
+  private taskIdleTimer: NodeJS.Timeout | null = null;
 
   private connectors: Connector[] = [];
   private inputHistoryFile = AIDER_DESK_INPUT_HISTORY_FILE;
@@ -82,6 +84,32 @@ export class Project {
       // the window before anyone awaits it
       logger.debug('Task loading failed before any caller awaited it', { baseDir: this.baseDir, error });
     });
+
+    // fork: unload idle task contexts so the server does not keep every task's conversation
+    // in memory for its whole lifetime (mirrors the renderer's 30 minute task unload)
+    if (TASK_IDLE_TIMEOUT_MS > 0) {
+      const checkIntervalMs = Math.min(60_000, Math.max(1_000, Math.round(TASK_IDLE_TIMEOUT_MS / 2)));
+      this.taskIdleTimer = setInterval(() => {
+        void this.unloadIdleTasks();
+      }, checkIntervalMs);
+      this.taskIdleTimer.unref?.();
+    }
+  }
+
+  private async unloadIdleTasks(): Promise<void> {
+    for (const task of Array.from(this.tasks.values())) {
+      try {
+        if (await task.unloadIfIdle(TASK_IDLE_TIMEOUT_MS)) {
+          logger.info('Unloaded idle task', { baseDir: this.baseDir, taskId: task.taskId });
+        }
+      } catch (error) {
+        logger.error('Failed to unload idle task', {
+          baseDir: this.baseDir,
+          taskId: task.taskId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   }
 
   public isStarted(): boolean {
@@ -847,6 +875,11 @@ export class Project {
   }
 
   async close() {
+    if (this.taskIdleTimer) {
+      clearInterval(this.taskIdleTimer);
+      this.taskIdleTimer = null;
+    }
+
     const track = <T>(stage: string, run: () => T | Promise<T>) => shutdown.track(`project.${stage}`, run, { baseDir: this.baseDir });
     await track('startup', () => this.startPromise);
     this.startPromise = null;

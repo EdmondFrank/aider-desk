@@ -58,6 +58,17 @@ export const PRODUCT_TELEMETRY_DISTINCT_ID = 'aiderdesk-global';
 
 export const DIAGNOSTICS_MODE = process.env.AIDER_DESK_DIAGNOSTICS === 'true';
 
+// fork: idle task unload timeout, mirrors the renderer's 30 minute TASK_INACTIVITY_TIMEOUT_MS;
+// 0 disables the server-side unload timer
+export const TASK_IDLE_TIMEOUT_MS = (() => {
+  const raw = process.env.AIDER_DESK_TASK_IDLE_TIMEOUT_MS;
+  if (!raw) {
+    return 30 * 60 * 1000;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed : 30 * 60 * 1000;
+})();
+
 // Database pragmas, overridable for diagnostics/benchmarking (e.g. comparing WAL vs the
 // legacy rollback journal to approximate slow-I/O platforms). Values are validated against
 // an allowlist because they are interpolated into PRAGMA statements.

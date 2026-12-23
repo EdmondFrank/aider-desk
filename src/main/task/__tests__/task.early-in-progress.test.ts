@@ -41,6 +41,7 @@ const createFakeTask = (state: TaskData['state'] = DefaultTaskState.ReadyForRevi
     isCompacting: false,
     queuedPrompts: [],
     isPromptRunning: vi.fn(() => false),
+    touchActivity: vi.fn(),
     agent: { isRunning: vi.fn(() => false), runAgent },
     saveTask,
     runPromptInAgent,

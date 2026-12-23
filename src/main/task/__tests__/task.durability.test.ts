@@ -269,6 +269,7 @@ it('uses fresh execution attempts when rerunning the same user message and rejec
     task: { name: 'Existing task', agentProfileId: profile.id, state: DefaultTaskState.ReadyForReview },
     queuedPrompts: [],
     isPromptRunning: vi.fn(() => false),
+    touchActivity: vi.fn(),
     getTaskAgentProfile: vi.fn(async () => profile),
     addUserMessage: vi.fn(),
     addLogMessage: vi.fn(),

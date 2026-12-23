@@ -32,6 +32,7 @@ it('replaces and persists context without cancelling the active execution, but e
   const task = {
     project: { baseDir: '/project' },
     taskId: 'task',
+    touchActivity: vi.fn(),
     durabilityManager: manager,
     runCommand: vi.fn(async () => undefined),
     eventManager: { sendClearTask: vi.fn() },

@@ -362,6 +362,10 @@ export class ContextManager {
     }
   }
 
+  getMessageCount(): number {
+    return this.messages.length;
+  }
+
   async getContextMessages(): Promise<ContextMessage[]> {
     if (!this.loaded) {
       await this.load();
@@ -923,6 +927,24 @@ export class ContextManager {
     } finally {
       this.enableAutosave();
     }
+  }
+
+  public async unload(): Promise<void> {
+    if (!this.loaded) {
+      return;
+    }
+
+    if (this.autosaveEnabled) {
+      await this.debouncedAutosave.flush();
+    }
+    this.debouncedAutosave.cancel();
+    this.disableAutosave();
+    this.messages = [];
+    this.files = [];
+    this.undoSnapshot = null;
+    this.loadPromise = null;
+    this.loaded = false;
+    logger.debug('Task context unloaded from memory', { taskId: this.taskId });
   }
 
   async reloadFromDisk(): Promise<boolean> {

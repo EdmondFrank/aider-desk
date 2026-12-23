@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 226
+      "installCount": 227
     },
     {
       "id": "verifier",
@@ -627,7 +627,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 91
+      "installCount": 92
     },
     {
       "id": "doom",

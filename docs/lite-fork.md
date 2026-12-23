@@ -56,6 +56,11 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `src/main/fork/bun-fetch.ts` | Bun-native `fetch` wrapper: per-request proxy/TLS, 120 s stream watchdog, leak-free cancellation. Inert outside Bun. |
 | `src/main/fork/context-usage.ts` | Turns the live context-window usage into a short `<ContextUsage used=… max=… percent=… level=…>` note. `getContextTokens` is the single source of the prompt-size number: the last `usageReport` (`sent + received + cacheRead`) plus `estimateContextMessageTokens` over the messages appended after it — the same estimator auto-compaction uses, so the note and the compaction threshold cannot disagree. `getContextUsage` adds the percentage and the 50 % / 70 % / 85 % level; `appendContextUsageNote` merges the note into a trailing `user` message. The `tight` / `critical` directives point the model at the `compact` tool (with a `focus` prompt). Guarded by unit tests plus an integration test that runs the note path through `prepareMessagesForModel`. |
 | `src/main/fork/compact-tool.ts` | Agent-callable `compact` tool (bare name, no group prefix). The model calls it when context is tight: `mode` defaults to `summary` (LLM summary through `task.compactConversation`), `focus` is an append prompt rendered into `{{customInstructions}}` of `compact-conversation.hbs` so the summary keeps what matters next, and `mode: "smart"` prunes old tool output in place (`smartCompactConversation`) with `keepRecent` as the protected window. The tool only records a request in a `WeakMap<Task, …>`; the agent loop applies it right after the step (`applyCompactionRequest`) against the in-memory history and reloads `contextMessages`/`messages`/`resultMessages`, so the current step is never lost and compaction never runs inside a tool call (no deadlock with `waitForAgentCompletion`, no nested agent run). No approval gate — compaction is checkpointed and undoable. |
+| `src/renderer/src/utils/extension-icons-inline.ts` | The inline `react-icons` pack loader (22 namespace dynamic imports). Used by the dev server and the Electron build; swapped for a stub in the lite renderer build. |
+| `src/renderer/src/utils/icon-pack-keys.ts` | The list of 22 `react-icons` pack keys, shared by the loader and the build plugin. |
+| `scripts/icon-packs-plugin.ts`, `scripts/icon-packs-react-shim.ts` | Vite plugin that bundles the 22 `react-icons` packs into one hashed, lazily loaded asset (`assets/icon-packs-<hash>.js`) with esbuild and replaces the inline loader with a stub in the lite build. The shim forwards the packs' `react` import to the renderer's React instance (`globalThis.__AIDER_DESK_REACT__`). |
+| `src/renderer/src/utils/__tests__/extension-icons.test.ts` | Unit tests for the on-demand icon pack loader and its `enabled` gate. |
+| `scripts/soak-memory.mjs` | Runtime-memory soak harness. Starts a stub OpenAI-compatible streaming server plus the lite server on a throwaway `AIDER_DESK_DATA_DIR`/`AIDER_DESK_PORT` with `AIDER_DESK_DIAGNOSTICS=true`, registers the stub provider via `POST /api/providers`, opens a temp project, runs N prompts (4 KB prompt / 4 KB reply by default) through one or more tasks, samples RSS via `ps` and `GET /api/system/memory`, and forces GC with `SIGUSR2` at start/end to report retained growth. Kills the app, stub and temp dir on exit (`SOAK_KEEP=1` keeps them). |
 | `docs/lite-fork.md` | This document. |
 
 ### Modified files (small, isolated — review on upstream merge)
@@ -74,16 +79,26 @@ Bun is the only supported runtime: the fork has no Node entry point.
 | `src/main/task/task.ts` | `shouldStartAider()` refuses to spawn the connector in the lite profile and explains why once per project (warning level) instead of failing later; `getCurrentMode()` reads a task persisted in an aider mode as `agent` (read-time only, nothing written); `restartAiderConnector()` stays inert with a log message; the aider spawn in `updateTask()`'s mode-change path is skipped. `RESPONSE_CHUNK_FLUSH_INTERVAL_MS` is 30 ms instead of 10 ms: every flush is a socket.io event plus an awaited `onResponseChunk` extension dispatch, and the renderer coalesces message updates at 32 ms anyway, so 10 ms only tripled transport work without changing what the user sees. Marked `// fork:`. |
 | `src/main/agent/agent.ts` | `// fork:` only, four spots: `getBaseModelCallParams` appends the `<ContextUsage>` note to the messages of every model call, **after** `prepareMessagesForModel` has placed the cache-control breakpoint — the note is ephemeral (never persisted, never part of the next step's history) and keeps the cached prompt prefix intact; `shouldCompact` reads its prompt size from `getContextTokens` instead of repeating the `usageReport` + trailing-message arithmetic; `getAvailableTools` adds the fork's `compact` tool; and the loop calls `applyCompactionRequest` before `compactMessagesIfNeeded` to run a compaction the agent requested through that tool. Other `prepareMessagesForModel` callers (task name, commit message, context generation) are unaffected. |
 | `src/main/agent/mcp-manager.ts` | `${projectDir}` / `${taskDir}` are also substituted in `command`, `url` and `headers`, not just `env` / `args`, so a scoped server no longer receives the literal placeholder. 0.93.0 moved interpolation into a private `interpolateServerConfig` method; the fork only extends that method (upstream still resolves `env` / `args` alone), so the merge stays shallow. Building the toolset also waits at most `AIDER_DESK_MCP_INIT_TIMEOUT_MS` (20 s) per connector and evicts a connector that failed or timed out instead of caching its rejected promise for the rest of the session, and reports the missing servers to the task log. Both are generic upstream-worthy fixes inside `createToolset` / `initMcpConnectors`. |
-| `vite.config.renderer.ts`, `src/renderer/src/utils/lite-fork.ts` | `__LITE_FORK__` is defined from `process.env.AIDER_DESK_LITE === 'true'`; the UI then hides aider modes, drops the Aider option from the onboarding path choice (`OnboardingPathChoice`) and leaves the revamped wizard's agent default in place. |
+| `vite.config.renderer.ts`, `src/renderer/src/utils/lite-fork.ts` | `__LITE_FORK__` is defined from `process.env.AIDER_DESK_LITE === 'true'`; the UI then hides aider modes, drops the Aider option from the onboarding path choice (`OnboardingPathChoice`) and leaves the revamped wizard's agent default in place. The build config is async and builds the icon pack asset (`buildIconPacks()`), injects `__ICON_PACKS_FILE__` and adds `iconPacksPlugin()` (emits the asset, stubs the inline loader). |
+| `src/renderer/src/utils/extension-icons.ts` | `loadReactIcons()` now `import()`s the prebuilt `assets/icon-packs-<hash>.js` asset (`__ICON_PACKS_FILE__`, resolved against `document.baseURI`) and falls back to the inline loader when the constant is empty (dev server, Electron build). A failed load falls back to `iconPackStubs`. `useReactIcons(enabled = true)` only kicks off the load when enabled and shares the resolved packs with every mounted hook. |
+| `src/renderer/src/hooks/useModes.ts`, `src/renderer/src/contexts/ExtensionsContext.tsx`, `src/renderer/src/components/extensions/useExtensionComponentsWrapper.tsx` | Icon packs load on demand: `useModes` only enables them for a custom mode whose `icon` is not in `MODE_ICONS`; `useExtensions` reads the cached packs without loading; `useExtensionComponentsWrapper` only enables the load once its placement actually has a component to render. |
+| `src/renderer/src/env.d.ts` | Declares the injected `__ICON_PACKS_FILE__` global. |
 | `.gitignore` | Also ignores top-level `resources/probe-*` archives (upstream only ignored `resources/*/probe*`). |
 | `.husky/pre-commit` | Runs `bun x lint-staged && bun run typecheck && bun run test` — Bun is the profile's runtime, so the hooks go through Bun. |
 | `packages/extensions/extensions/code-mode-lua/` | UI extension rendering `mcp-hub` `code_mode` tool messages with Lua highlighting (fork feature). |
 | `src/main/network-manager.ts` | Installs the Bun-native fetch wrapper ahead of everything else in the lite profile; the undici dispatcher path stays for Node/Electron. |
-| `src/main/managers.ts` | HTTP server `keepAliveTimeout`/`headersTimeout` raised and `TCP_NODELAY` enabled. |
+| `src/main/managers.ts` | HTTP server `keepAliveTimeout`/`headersTimeout` raised and `TCP_NODELAY` enabled. Also wires the diagnostics memory monitor and a `tasks` counter (`projects`, `tasks`, `busyTasks`, `contextMessages`) after the project manager is created, and stops the monitor during cleanup. |
+| `src/main/diagnostics/index.ts` | Adds the opt-in memory sampler (`AIDER_DESK_DIAGNOSTICS=true`): `startMemoryMonitor()` logs `[Diagnostics] Memory` (rss/heap/external/arrayBuffers MB + registered counters) every 30 s and snapshots before/after `Bun.gc(true)` on `SIGUSR2`; `registerMemoryCounters()` and `collectMemorySnapshot()` expose the same data to the REST endpoint. Everything is a no-op without the env var. |
+| `src/main/server/rest-api/system-api.ts` | `GET /api/system/memory` returns `collectMemorySnapshot()` (diagnostics data, no-op-safe). |
+| `src/main/task/task.ts`, `src/main/task/context-manager.ts` | `getContextMessageCount()` / `getMessageCount()` expose the in-memory context length to the diagnostics counters. Idle tasks are evicted from memory: `Task.touchActivity()` / `getLastActivityAt()` track last use, `Task.unloadIfIdle()` closes a non-busy, non-in-progress task (skips internal/connected/question tasks) and `ContextManager.unload()` flushes any pending autosave then drops `messages` / `files` / `undoSnapshot` and resets `loaded`; the next `load()` / prompt re-initializes and reloads from `context.json`. |
+| `src/main/project/project.ts` | Runs an unref'd idle-task timer (check interval `min(60 s, timeout / 2)`) that calls `unloadIdleTasks()`; the timer is cleared in `close()`. |
+| `src/main/logger/log-buffer.ts` | The in-memory `system_logs` table now keeps at most `MAX_LOG_ENTRIES` (1000) rows: each insert prunes rows with `id <= lastId - cap`, so the `:memory:` log DB no longer grows for the server's lifetime. |
+| `src/main/constants.ts` | `TASK_IDLE_TIMEOUT_MS` from `AIDER_DESK_TASK_IDLE_TIMEOUT_MS` (default 30 min, `0` disables). |
 | `src/main/connector/connector-manager.ts` | Shorter Socket.IO `pingInterval` (25 s) / `pingTimeout` (60 s) so a dead browser client is detected in about a minute instead of ten. `perMessageDeflate` (1 KiB threshold, `serverNoContextTakeover`) is upstream 0.97.0's. |
 | `src/main/server/rest-api/prompt-api.ts` | 15 s `: ping` keep-alive on the `run-prompt` SSE stream. |
 | `src/main/models/model-manager.ts` | Conditional GET (`If-None-Match` / `If-Modified-Since`) for `models.dev`; compact cache writes. |
 | `src/renderer/src/api/browser-api.ts`, `readonly-browser-api.ts` | Socket.IO connects over WebSocket first, with polling as fallback. |
+| `src/main/models/providers/*.ts` (30 files) | The provider SDK creator (`@ai-sdk/*`, `@openrouter/ai-sdk-provider`, `@requesty/ai-sdk`, `ollama-ai-provider-v2`, `@google/genai` `Modality`) is imported with `await import()` inside the function that uses it (`create*Llm`, `get*ProviderTools`) instead of at module load, so the server no longer `require()`s any provider SDK at startup — a strategy loads its SDK the first time a model is created for that provider. Those functions are now `async` (the strategy interface already allows `LanguageModel | Promise<LanguageModel>` / `ToolSet | Promise<ToolSet>`); `opencode-go.test.ts` and `openllm.test.ts` await the calls. `gemini.ts` also moved `Modality` into the existing dynamic `@google/genai` import. |
 | `src/main/models/providers/vertex-ai.ts` | `@google-cloud/aiplatform` and `google-auth-library` (together ~430 ms / ~150 MB when required) are imported dynamically inside `loadVertexAIModels` instead of at module load. The module is only needed for Vertex model discovery. |
 | `src/main/models/providers/bedrock.ts` | `@aws-sdk/client-bedrock` and `@aws-sdk/credential-providers` are imported dynamically inside `loadBedrockModels` / `createBedrockLlm`; `createBedrockLlm` is now async (the `createLlm` contract already allows a promise). ~100 ms / ~35 MB less at startup. |
 | `src/renderer/src/components/common/DiffViewer/PierreDiffViewer.tsx`, `DiffViewer/index.tsx`, `src/renderer/src/App.tsx` | The worker-pool provider moved from the app root into `PierreDiffViewer`, and the barrel exports the lazy wrapper. `@pierre/diffs`/shiki leaves the entry chunk. `PierreDiffViewer` also forces the unified style on phones (upstream's modal already does this; kept as a safety net for other callers). |
@@ -215,6 +230,8 @@ time rather than being listed directly in the toolset.
 | `AIDER_DESK_PROJECTS` | – | Comma-separated project paths to open at startup. |
 | `AIDER_DESK_MEMORY_ENABLED` | `false` (lite) | Set to `true` to re-enable memory embeddings. |
 | `AIDER_DESK_MCP_INIT_TIMEOUT_MS` | `20000` | Per-connector budget for the MCP handshake + `tools/list` while a prompt starts. A connector that misses it is left out of that run and retried on the next prompt instead of stalling the turn for the 10 minute tool timeout. `0` disables the bound. |
+| `AIDER_DESK_DIAGNOSTICS` | `false` | Opt-in runtime diagnostics: event-loop lag warnings, DB write metrics, and the fork's memory sampler (`[Diagnostics] Memory` every 30 s) + `SIGUSR2` GC before/after snapshots. No-op when unset. |
+| `AIDER_DESK_TASK_IDLE_TIMEOUT_MS` | `1800000` (30 min) | Idle time after which a non-busy task's in-memory context is unloaded (mirrors the renderer's `TASK_INACTIVITY_TIMEOUT_MS`). `0` disables the server-side eviction timer. |
 | `AIDER_DESK_LITE` | `true` in the lite build | Set by the lite entry point and by `build:renderer`. Baked into the renderer bundle as `__LITE_FORK__` (hides aider modes) and read at runtime to map saved aider modes to `agent`. |
 | `AIDER_DESK_USERNAME` / `AIDER_DESK_PASSWORD` | – | Enable HTTP Basic Auth. |
 | `AIDER_DESK_READONLY` | `false` | Read-only mode (requires `AIDER_DESK_PROJECTS`). |
@@ -283,10 +300,12 @@ cp "$HOME/Library/Application Support/aider-desk/"{config.json,models.json,aider
 | `npm run build:lite` | `build:renderer` then the server bundle + `resources/` copy. Bypasses the `build:server` hooks, so the Electron-only `postbuild:server` (`npm rebuild`, ~90 s here) never runs. |
 | `npm run start:lite` | Run the lite server with Bun. |
 | `npm run start:server` | (Upstream) run `out/server/runner.js` — still tries to bootstrap Python/Aider. |
+| `bun scripts/soak-memory.mjs` | Runtime-memory soak: stub LLM + lite server on temp dirs, prompts via REST. `SOAK_PROMPTS` (20), `SOAK_TASKS` (1), `SOAK_PROMPT_CHARS`/`SOAK_RESPONSE_CHARS` (4000), `SOAK_SAMPLE_MS` (5000), `SOAK_PROMPT_DELAY_MS` (0), `SOAK_IDLE_WAIT_MS` (0, waits then samples + re-prompts the first task), `SOAK_KEEP=1` keeps the temp dir. Needs `out/server` built first. |
 
-Build cost on an M-series Mac (`bun 1.3`): renderer ~35 s, server bundle ~1.5 s, `bun build
---compile` ~1.6 s. The renderer dominates — it is Vite/Rollup with the React Compiler babel pass
-(~9 s of the total). Every job Bun can take is already Bun: dependencies (`install:lite`),
+Build cost on an M-series Mac (`bun 1.3`): renderer ~19 s (was ~35 s before the react-icons
+packs left the Vite module graph), server bundle ~1.5 s, `bun build --compile` ~1.6 s. The
+renderer still dominates — it is Vite/Rollup with the React Compiler babel pass (~9 s of the
+total). Every job Bun can take is already Bun: dependencies (`install:lite`),
 the final executable (`dist-lite/scripts/build-lite-dist.ts`). Bun's bundler cannot replace Vite
 for the SPA (no React Compiler babel plugin, no PostCSS/Tailwind config, no plugin API/HMR).
 
@@ -318,8 +337,15 @@ Memory embeddings (`@huggingface/transformers`, `@lancedb/lancedb`) are not ship
 | App bring-up after entry runs | **~88 ms** |
 | Memory footprint — Bun | **~333 MB** |
 | Server bundle `require()` (module eval) | ~1.09 s, 341 MB RSS (was ~1.24 s, 395 MB) |
-| Renderer entry chunk | 20.07 MB (was 20.02 MB on 0.95.0) |
+| Server chunk `require()` after lazy provider SDKs | 356–403 ms / 176–195 MB RSS (was 408–518 ms / 190–207 MB; 4 runs each, Bun 1.4) |
+| Renderer entry chunk | **5.63 MB raw / 1.72 MB gzip** (was 20.07 MB raw / 4.86 MB gzip) |
+| Renderer JS fetched at startup | **5.63 MB raw / 1.72 MB gzip** (was ~31.5 MB raw / ~9.5 MB gzip: entry + the 6.6 MB `gi` and 4.9 MB `si` pack chunks) |
+| Icon packs (lazy) | `assets/icon-packs-<hash>.js`, 28.65 MB raw / ~8.4 MB gzip — fetched only when a custom mode names a non-built-in icon or an extension UI component is rendered |
 | Idle CPU | ~0.2% |
+| Runtime soak (200 prompts × 4 KB prompt / 4 KB reply, 1 task) | RSS 334 → 953 MB before GC (3.1 MB/prompt of uncollected garbage); **post-GC RSS 190 → 318 MB (+128 MB, 0.64 MB/prompt)**; post-GC heapUsed 73 → 95 MB (+22 MB, 0.11 MB/prompt); `contextMessages` 400 |
+| Runtime soak (40 prompts × 100 chars) | Post-GC heapUsed +18 MB (still ~0.45 MB/prompt retained with near-empty text); post-GC RSS +52 MB |
+| Idle task unload (5 tasks × 30 prompts, 2 s idle timeout) | `contextMessages` 180 → 0 after idle (5 tasks unloaded, logged as `Unloaded idle task`); post-GC RSS 204 → 249 MB (+45 MB for 150 prompts, 0.30 MB/prompt vs 0.64 MB/prompt before); resuming a prompt on an evicted task reloads its context and continues (6 → 8 messages) |
+| Runtime soak side effects (200 prompts) | Server log 3.6 MB (18 KB/prompt — the `:memory:` system-log SQLite keeps every row, never pruned); `messages` table 200 rows, DB 4.4 MB; task `context.json` 1.8 MB; 2 LLM requests per prompt (agent step + task-state classification call) |
 | Bare Bun baseline | ~22 MB |
 
 Most of the residual memory is the eagerly-loaded AI-provider SDK graph (~135 MB by
@@ -371,23 +397,17 @@ itself). See *Optional next steps*.
 
 ## Optional next steps
 
-- **Stop forcing full `react-icons` packs into the entry chunk** (biggest remaining
-  renderer win, ~13.8 MB of the 18.8 MB entry). `utils/extension-icons.ts` dynamically
-  imports 22 packs (`import('react-icons/md')`, …) to resolve extension icon names at
-  runtime. Because the same packs are also statically imported by app components, Rollup
-  must put the *entire* pack (all 4000+ icons) into the entry chunk; without the dynamic
-  namespace imports, tree-shaking keeps only the used icons (~12 KB each in an isolated
-  esbuild check). Fixing this needs a design decision — e.g. a separately built,
-  lazily-fetched icon pack bundle, or resolving extension icons from a curated registry —
-  and then also deferring `useReactIcons()` in `ExtensionsContext` so the packs load on
-  demand rather than at startup.
-- **Lazy-load AI providers** — `model-manager.ts` statically imports all ~28 provider
-  strategies, pulling in every `@ai-sdk/*` SDK at startup. The heavy cloud SDKs
-  (Vertex, Bedrock) are already deferred per provider; deferring the remaining
-  `@ai-sdk/*` strategies would save a further ~180 ms / ~40 MB, at the cost of touching
-  ~29 shared files (higher merge conflict).
+- **Attribute per-prompt retained memory** — a 100-char-text soak still retains ~0.45 MB heap/prompt; candidates are the log buffer, `context.json`/undo snapshot copies (`[...this.messages]`) and the TPS counter's per-message map. Needs a `--heap-prof` pass before changing runtime behaviour.
+- **Skip redundant task-state generation** — every prompt triggers a second `generateText` call to classify task state (2 requests/prompt in the soak). Consider skipping when the stop reason already determines the state.
+- **Lazy-load `@ai-sdk/mcp`** — `mcp-manager.ts` still imports it at module load
+  (~0.9 MB package) even when no MCP server is configured.
+- **Split the icon pack asset per pack** — the lazy `assets/icon-packs-<hash>.js` is
+  28.65 MB raw / ~8.4 MB gzip because it carries all 22 packs (`gi` and `si` are ~60 %).
+  Loading only the pack named by an icon's prefix (e.g. `Fa*` → `fa`) would cut that; it
+  needs a lazy registry because extensions read `props.icons` synchronously.
 - **Remove Electron entirely** — delete `src/main/index.ts`, `ipc-handlers.ts`,
   `window-manager.ts`, `progress-window.ts`, `src/preload/`, `electron.vite.config.ts`,
   `electron-builder.yml` and the Electron dev dependencies.
-- **Shrink the renderer bundle** — the main SPA chunk is ~20 MB; code-splitting heavy
-  viewers (diff/mermaid/shiki) would improve browser load time.
+- **Shrink the renderer bundle further** — the main SPA chunk is 5.63 MB now (was 20 MB);
+  what is left is CodeMirror, zod, the markdown pipeline and radix/popper, with no single
+  >1 MB static outlier.

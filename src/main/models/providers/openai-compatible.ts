@@ -142,6 +142,18 @@ const createOpenAiCompatibleLlm = async (
 
   const providerOverrides = model.providerOverrides as Partial<OpenAiCompatibleProvider> | undefined;
   const trackTokenUsage = providerOverrides?.trackTokenUsage ?? provider.trackTokenUsage;
+  // fork: opt-in Responses API support for custom endpoints
+  const useResponsesApi = providerOverrides?.useResponsesApi ?? provider.useResponsesApi;
+
+  if (useResponsesApi) {
+    const { createOpenAI } = await import('@ai-sdk/openai');
+    const openaiProvider = createOpenAI({
+      apiKey,
+      baseURL: baseUrl,
+      headers: profile.headers,
+    });
+    return openaiProvider.responses(model.id);
+  }
 
   // Use createOpenAICompatible to get a provider instance, then get the model
   const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible');
@@ -167,6 +179,8 @@ const getOpenAiCompatibleProviderOptions = (provider: LlmProvider, model: Model,
   const providerOverrides = model.providerOverrides as Partial<OpenAiCompatibleProvider> | undefined;
   const reasoningEffort = providerOverrides?.reasoningEffort ?? openAiCompatibleProvider.reasoningEffort;
   const extraBody = providerOverrides?.extraBody ?? openAiCompatibleProvider.extraBody;
+  // fork: Responses API provider options live under the `openai` key
+  const useResponsesApi = providerOverrides?.useResponsesApi ?? openAiCompatibleProvider.useResponsesApi;
 
   const providerOptions: Record<string, JSONValue> = {};
 
@@ -194,7 +208,7 @@ const getOpenAiCompatibleProviderOptions = (provider: LlmProvider, model: Model,
       hasExtraBody: !!extraBody,
     });
     return {
-      [provider.name]: providerOptions,
+      [useResponsesApi ? 'openai' : provider.name]: providerOptions,
     } satisfies SharedV4ProviderOptions;
   }
 

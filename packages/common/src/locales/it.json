@@ -491,6 +491,8 @@
     "baseUrl": "URL di base",
     "modelName": "Nome del modello",
     "baseUrlPlaceholder": "ad es. http://localhost:8080/v1",
+    "useResponsesApi": "Usa API Responses (/v1/responses)",
+    "useResponsesApiTooltip": "Invia le richieste all'API Responses di OpenAI (<URL di base>/responses) invece di Chat Completions. Abilita questa opzione per gateway o proxy personalizzati che implementano l'API Responses.",
     "useWebSearch": "Usa ricerca web",
     "useWebSearchTooltip": "Quando abilitato, il modello utilizzerà lo strumento di ricerca web di OpenAI per accedere a informazioni aggiornate da Internet.",
     "storeResponses": "Archivia le risposte",

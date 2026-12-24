@@ -266,6 +266,8 @@ export interface OpenAiCompatibleProvider extends LlmProviderBase {
   reasoningEffort?: ReasoningEffort;
   trackTokenUsage?: boolean;
   extraBody?: Record<string, unknown>;
+  // fork: send requests to the OpenAI Responses API (/responses) on this custom endpoint
+  useResponsesApi?: boolean;
   sslVerify?: boolean;
   caCertPath?: string;
 }

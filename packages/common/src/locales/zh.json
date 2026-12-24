@@ -491,6 +491,8 @@
     "baseUrl": "基础 URL",
     "modelName": "模型",
     "baseUrlPlaceholder": "例如 http://localhost:8080/v1",
+    "useResponsesApi": "使用 Responses API (/v1/responses)",
+    "useResponsesApiTooltip": "将请求发送到 OpenAI Responses API（<基础 URL>/responses）而不是 Chat Completions。适用于实现 Responses API 的自定义网关或代理。",
     "useWebSearch": "使用网络搜索",
     "useWebSearchTooltip": "启用后，模型将使用 OpenAI 的网络搜索工具来访问互联网上的当前信息。",
     "storeResponses": "存储响应",

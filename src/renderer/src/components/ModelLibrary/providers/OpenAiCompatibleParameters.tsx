@@ -5,6 +5,8 @@ import { OpenAiCompatibleProvider } from '@common/agent';
 import { OpenAiCompatibleAdvancedSettings } from './OpenAiCompatibleAdvancedSettings';
 import { TlsSettings } from './TlsSettings';
 
+import { Checkbox } from '@/components/common/Checkbox';
+import { InfoIcon } from '@/components/common/InfoIcon';
 import { Input } from '@/components/common/Input';
 import { useEffectiveEnvironmentVariable } from '@/hooks/useEffectiveEnvironmentVariable';
 
@@ -26,6 +28,10 @@ export const OpenAiCompatibleParameters = ({ provider, onChange }: Props) => {
     onChange({ ...provider, baseUrl: e.target.value });
   };
 
+  const handleUseResponsesApiChange = (checked: boolean) => {
+    onChange({ ...provider, useResponsesApi: checked });
+  };
+
   const handleApiKeyChange = (e: ChangeEvent<HTMLInputElement>) => {
     onChange({ ...provider, apiKey: e.target.value });
   };
@@ -39,6 +45,10 @@ export const OpenAiCompatibleParameters = ({ provider, onChange }: Props) => {
         onChange={handleBaseUrlChange}
         placeholder={openAiApiBaseEnv ? t('settings.agent.envVarFoundPlaceholder', { source: openAiApiBaseEnv.source }) : t('openai.baseUrlPlaceholder')}
       />
+      <div className="flex items-center space-x-2">
+        <Checkbox label={t('openai.useResponsesApi')} checked={provider.useResponsesApi ?? false} onChange={handleUseResponsesApiChange} size="md" />
+        <InfoIcon tooltip={t('openai.useResponsesApiTooltip')} />
+      </div>
       <TlsSettings provider={provider} onChange={onChange} />
       <Input
         label={t('openai.apiKey')}

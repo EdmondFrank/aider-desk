@@ -495,6 +495,8 @@
     "baseUrl": "기본 URL",
     "modelName": "모델 이름",
     "baseUrlPlaceholder": "예: http://localhost:8080/v1",
+    "useResponsesApi": "Responses API 사용 (/v1/responses)",
+    "useResponsesApiTooltip": "Chat Completions 대신 OpenAI Responses API(<기본 URL>/responses)로 요청을 보냅니다. Responses API를 구현한 사용자 지정 게이트웨이나 프록시에 사용하세요.",
     "useWebSearch": "웹 검색 사용",
     "useWebSearchTooltip": "활성화하면 모델이 OpenAI의 웹 검색 도구를 사용하여 인터넷에서 최신 정보를 가져옵니다.",
     "storeResponses": "응답 저장",

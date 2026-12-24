@@ -266,6 +266,7 @@ export interface OpenAiCompatibleProvider extends LlmProviderBase {
   reasoningEffort?: ReasoningEffort;
   trackTokenUsage?: boolean;
   extraBody?: Record<string, unknown>;
+  useResponsesApi?: boolean;
   sslVerify?: boolean;
   caCertPath?: string;
 }
